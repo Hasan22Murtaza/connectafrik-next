@@ -8,6 +8,10 @@ import {
 } from '@/lib/api-utils'
 import { requireOrgRole, writeGschAuditLog } from '@/lib/gsch/auth'
 import { GSCH_BUSINESS_PROFILE_SELECT } from '@/lib/gsch/selects'
+import {
+  parseSectorSelections,
+  replaceEntitySectorAssignments,
+} from '@/lib/gsch/sectors'
 
 function parseStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
@@ -30,6 +34,7 @@ export async function GET(request: NextRequest) {
     const q = searchParams.get('q')?.trim() || ''
     const country = searchParams.get('country')?.trim() || ''
     const sector = searchParams.get('sector')?.trim() || ''
+    const sectorId = searchParams.get('sector_id')?.trim() || ''
     const seeking = searchParams.get('seeking')?.trim() || ''
     const offering = searchParams.get('offering')?.trim() || ''
     const mine = searchParams.get('mine') === '1'
@@ -66,6 +71,20 @@ export async function GET(request: NextRequest) {
     if (sector) query = query.contains('industry_sectors', [sector])
     if (seeking) query = query.contains('seeking', [seeking])
     if (offering) query = query.contains('offering', [offering])
+
+    if (sectorId) {
+      const { data: assigns } = await supabase
+        .from('gsch_sector_assignments')
+        .select('entity_id')
+        .eq('entity_type', 'business_profile')
+        .eq('sector_id', sectorId)
+      const ids = [...new Set((assigns || []).map((a) => a.entity_id))]
+      if (ids.length === 0) {
+        return jsonResponse({ data: [], page, pageSize: limit, hasMore: false })
+      }
+      query = query.in('id', ids)
+    }
+
     if (q) {
       query = query.or(
         `display_name.ilike.%${q}%,tagline.ilike.%${q}%,description.ilike.%${q}%,city.ilike.%${q}%`
@@ -152,6 +171,22 @@ export async function POST(request: NextRequest) {
         .single()
       if (error) return errorResponse(error.message, 400)
 
+      if (body.sector_selections !== undefined) {
+        const selections = parseSectorSelections(body.sector_selections)
+        const sync = await replaceEntitySectorAssignments(
+          supabase,
+          'business_profile',
+          data.id,
+          selections
+        )
+        if (sync.error) return errorResponse(sync.error, 400)
+        await supabase
+          .from('gsch_business_profiles')
+          .update({ industry_sectors: sync.sectorNames })
+          .eq('id', data.id)
+        data.industry_sectors = sync.sectorNames
+      }
+
       await writeGschAuditLog(supabase, {
         actor_id: user.id,
         action: 'business_profile_updated',
@@ -191,6 +226,22 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) return errorResponse(error.message, 400)
+
+    if (body.sector_selections !== undefined) {
+      const selections = parseSectorSelections(body.sector_selections)
+      const sync = await replaceEntitySectorAssignments(
+        supabase,
+        'business_profile',
+        data.id,
+        selections
+      )
+      if (sync.error) return errorResponse(sync.error, 400)
+      await supabase
+        .from('gsch_business_profiles')
+        .update({ industry_sectors: sync.sectorNames })
+        .eq('id', data.id)
+      data.industry_sectors = sync.sectorNames
+    }
 
     await writeGschAuditLog(supabase, {
       actor_id: user.id,

@@ -53,11 +53,14 @@ export default function DiscoverCitiesPanel() {
     q: '',
     country: '',
     continent: '',
-    industry: '',
+    sector_id: '',
     savedOnly: false,
   })
   const [applied, setApplied] = useState(filters)
   const [followBusyId, setFollowBusyId] = useState<string | null>(null)
+  const [sectorOptions, setSectorOptions] = useState<
+    { id: string; name: string }[]
+  >([])
 
   const activeFilterCount = countActiveFilters({
     ...applied,
@@ -71,7 +74,7 @@ export default function DiscoverCitiesPanel() {
         q: applied.q || undefined,
         country: applied.country || undefined,
         continent: applied.continent || undefined,
-        industry: applied.industry || undefined,
+        sector_id: applied.sector_id || undefined,
         saved: applied.savedOnly || tab === 'saved' ? '1' : undefined,
         page,
         limit: view === 'map' ? 50 : 12,
@@ -90,6 +93,22 @@ export default function DiscoverCitiesPanel() {
     if (authLoading || !user) return
     load()
   }, [authLoading, user?.id, load])
+
+  useEffect(() => {
+    if (authLoading || !user) return
+    ;(async () => {
+      try {
+        const payload = await apiClient.get<{ data: { id: string; name: string }[] }>(
+          '/api/gsch/sectors'
+        )
+        setSectorOptions(
+          (payload?.data || []).map((s) => ({ id: s.id, name: s.name }))
+        )
+      } catch {
+        setSectorOptions([])
+      }
+    })()
+  }, [authLoading, user?.id])
 
   async function toggleFollow(city: GschCity) {
     setFollowBusyId(city.id)
@@ -121,7 +140,7 @@ export default function DiscoverCitiesPanel() {
       q: '',
       country: '',
       continent: '',
-      industry: '',
+      sector_id: '',
       savedOnly: false,
     }
     setFilters(empty)
@@ -264,16 +283,22 @@ export default function DiscoverCitiesPanel() {
           </select>
         </div>
         <div>
-          <label className={GSCH_LABEL} htmlFor="gsch-discover-industry">
-            Industry
+          <label className={GSCH_LABEL} htmlFor="gsch-discover-sector">
+            Sector
           </label>
-          <input
-            id="gsch-discover-industry"
-            className={GSCH_FIELD}
-            placeholder="Industry"
-            value={filters.industry}
-            onChange={(e) => setFilters((f) => ({ ...f, industry: e.target.value }))}
-          />
+          <select
+            id="gsch-discover-sector"
+            className={`${GSCH_SELECT} w-full`}
+            value={filters.sector_id}
+            onChange={(e) => setFilters((f) => ({ ...f, sector_id: e.target.value }))}
+          >
+            <option value="">All sectors</option>
+            {sectorOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
         </div>
       </GschFilterDrawer>
 

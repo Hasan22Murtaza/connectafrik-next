@@ -8,6 +8,11 @@ import {
 } from '@/lib/api-utils'
 import { requireOrgRole, writeGschAuditLog } from '@/lib/gsch/auth'
 import { GSCH_BUSINESS_PROFILE_SELECT } from '@/lib/gsch/selects'
+import {
+  listEntitySectorAssignments,
+  parseSectorSelections,
+  replaceEntitySectorAssignments,
+} from '@/lib/gsch/sectors'
 
 function parseStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
@@ -36,7 +41,12 @@ export async function GET(
       .maybeSingle()
     if (error) return errorResponse(error.message, 400)
     if (!data) return errorResponse('Business profile not found', 404)
-    return jsonResponse(data)
+    const assignments = await listEntitySectorAssignments(
+      supabase,
+      'business_profile',
+      id
+    )
+    return jsonResponse({ ...data, sector_assignments: assignments.data })
   } catch (error: any) {
     if (error?.message === 'Unauthorized') return unauthorizedResponse()
     return errorResponse(error?.message || 'Failed to load business profile', 500)
@@ -100,18 +110,56 @@ export async function PATCH(
     }
     if (body.is_published != null) patch.is_published = Boolean(body.is_published)
 
-    if (Object.keys(patch).length === 0) {
+    if (Object.keys(patch).length === 0 && body.sector_selections === undefined) {
       return errorResponse('No valid fields to update', 400)
     }
 
-    const { data, error } = await supabase
-      .from('gsch_business_profiles')
-      .update(patch)
-      .eq('id', id)
-      .select(GSCH_BUSINESS_PROFILE_SELECT)
-      .single()
+    let data = null as any
+    if (Object.keys(patch).length > 0) {
+      const result = await supabase
+        .from('gsch_business_profiles')
+        .update(patch)
+        .eq('id', id)
+        .select(GSCH_BUSINESS_PROFILE_SELECT)
+        .single()
+      if (result.error) return errorResponse(result.error.message, 400)
+      data = result.data
+    }
 
-    if (error) return errorResponse(error.message, 400)
+    if (body.sector_selections !== undefined) {
+      const selections = parseSectorSelections(body.sector_selections)
+      const sync = await replaceEntitySectorAssignments(
+        supabase,
+        'business_profile',
+        id,
+        selections
+      )
+      if (sync.error) return errorResponse(sync.error, 400)
+      const result = await supabase
+        .from('gsch_business_profiles')
+        .update({ industry_sectors: sync.sectorNames })
+        .eq('id', id)
+        .select(GSCH_BUSINESS_PROFILE_SELECT)
+        .single()
+      if (result.error) return errorResponse(result.error.message, 400)
+      data = result.data
+    }
+
+    if (!data) {
+      const result = await supabase
+        .from('gsch_business_profiles')
+        .select(GSCH_BUSINESS_PROFILE_SELECT)
+        .eq('id', id)
+        .single()
+      if (result.error) return errorResponse(result.error.message, 400)
+      data = result.data
+    }
+
+    const assignments = await listEntitySectorAssignments(
+      supabase,
+      'business_profile',
+      id
+    )
 
     await writeGschAuditLog(supabase, {
       actor_id: user.id,
@@ -121,7 +169,7 @@ export async function PATCH(
       metadata: patch,
     })
 
-    return jsonResponse(data)
+    return jsonResponse({ ...data, sector_assignments: assignments.data })
   } catch (error: any) {
     if (error?.message === 'Unauthorized') return unauthorizedResponse()
     return errorResponse(error?.message || 'Failed to update business profile', 500)

@@ -8,6 +8,8 @@ export type ProfileLocationValue = {
   state: string
   zipcode: string
   country: string
+  /** ISO 3166-1 alpha-2 when available from Places. */
+  countryCode?: string | null
   latitude?: number | null
   longitude?: number | null
 }
@@ -19,6 +21,7 @@ export const emptyProfileLocation = (): ProfileLocationValue => ({
   state: '',
   zipcode: '',
   country: '',
+  countryCode: null,
   latitude: null,
   longitude: null,
 })

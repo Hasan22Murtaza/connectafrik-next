@@ -26,6 +26,12 @@ import {
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
+import SectorAssignmentFields, {
+  buildSectorSelections,
+} from '@/features/gsch/components/SectorAssignmentFields'
+import GschPlaceAutocomplete, {
+  type GschPlaceSelection,
+} from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
   GSCH_COUNT_BADGE,
@@ -38,6 +44,7 @@ import {
   type GschCity,
   type GschOrganization,
   type GschPaginated,
+  type GschSectorAssignment,
 } from '@/shared/types/gsch'
 
 const EMPTY_FORM = {
@@ -50,9 +57,25 @@ const EMPTY_FORM = {
   population: '',
   official_website: '',
   mayor_name: '',
-  major_industries: '',
   collaboration_interests: '',
   is_published: false,
+  latitude: null as number | null,
+  longitude: null as number | null,
+}
+
+function assignmentsToState(assignments: GschSectorAssignment[] | undefined) {
+  const sectorIds: string[] = []
+  const subMap: Record<string, string[]> = {}
+  for (const a of assignments || []) {
+    if (!sectorIds.includes(a.sector_id)) sectorIds.push(a.sector_id)
+    if (a.sub_sector_id) {
+      if (!subMap[a.sector_id]) subMap[a.sector_id] = []
+      if (!subMap[a.sector_id].includes(a.sub_sector_id)) {
+        subMap[a.sector_id].push(a.sub_sector_id)
+      }
+    }
+  }
+  return { sectorIds, subMap }
 }
 
 export default function CitiesManagePanel() {
@@ -72,6 +95,10 @@ export default function CitiesManagePanel() {
   const [filters, setFilters] = useState({ q: '', country: '' })
   const [applied, setApplied] = useState(filters)
   const [form, setForm] = useState(EMPTY_FORM)
+  const [sectorIds, setSectorIds] = useState<string[]>([])
+  const [subSectorIdsBySector, setSubSectorIdsBySector] = useState<
+    Record<string, string[]>
+  >({})
 
   const activeFilterCount = countActiveFilters(applied)
 
@@ -112,10 +139,24 @@ export default function CitiesManagePanel() {
       ...EMPTY_FORM,
       organization_id: orgs[0]?.id || '',
     })
+    setSectorIds([])
+    setSubSectorIdsBySector({})
     setShowForm(true)
   }
 
-  function openEdit(city: GschCity) {
+  function applyPlace(place: GschPlaceSelection) {
+    setForm((f) => ({
+      ...f,
+      name: place.name || f.name,
+      country: place.country || f.country,
+      continent: place.continent || f.continent,
+      state_province: place.state || f.state_province,
+      latitude: place.latitude,
+      longitude: place.longitude,
+    }))
+  }
+
+  async function openEdit(city: GschCity) {
     setEditingId(city.id)
     setForm({
       organization_id: city.organization_id || '',
@@ -127,11 +168,24 @@ export default function CitiesManagePanel() {
       population: city.population != null ? String(city.population) : '',
       official_website: city.official_website || '',
       mayor_name: city.mayor_name || '',
-      major_industries: (city.major_industries || []).join(', '),
       collaboration_interests: (city.collaboration_interests || []).join(', '),
       is_published: city.is_published,
+      latitude: city.latitude,
+      longitude: city.longitude,
     })
+    setSectorIds([])
+    setSubSectorIdsBySector({})
     setShowForm(true)
+    try {
+      const detail = await apiClient.get<
+        GschCity & { sector_assignments?: GschSectorAssignment[] }
+      >(`/api/gsch/cities/${city.id}`)
+      const mapped = assignmentsToState(detail.sector_assignments)
+      setSectorIds(mapped.sectorIds)
+      setSubSectorIdsBySector(mapped.subMap)
+    } catch {
+      /* keep empty sector selection */
+    }
   }
 
   async function save() {
@@ -150,9 +204,11 @@ export default function CitiesManagePanel() {
       population: form.population ? Number(form.population) : null,
       official_website: form.official_website.trim() || null,
       mayor_name: form.mayor_name.trim() || null,
-      major_industries: form.major_industries,
       collaboration_interests: form.collaboration_interests,
       is_published: form.is_published,
+      latitude: form.latitude,
+      longitude: form.longitude,
+      sector_selections: buildSectorSelections(sectorIds, subSectorIdsBySector),
     }
     try {
       if (editingId) {
@@ -359,14 +415,15 @@ export default function CitiesManagePanel() {
             </select>
           </div>
           <div>
-            <label htmlFor="gsch-city-name" className="mb-1 block text-sm font-medium text-content">
-              City name
-            </label>
-            <input
+            <GschPlaceAutocomplete
               id="gsch-city-name"
-              className={GSCH_FIELD}
+              label="City name"
               value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              onChange={(name) => setForm((f) => ({ ...f, name }))}
+              onPlaceSelect={applyPlace}
+              placeholder="Search for a city…"
+              required
+              disabled={busy}
             />
           </div>
           <div>
@@ -375,9 +432,11 @@ export default function CitiesManagePanel() {
             </label>
             <input
               id="gsch-city-country"
-              className={GSCH_FIELD}
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               value={form.country}
-              onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+              disabled
+              readOnly
+              placeholder="Filled from city"
             />
           </div>
           <div>
@@ -386,9 +445,9 @@ export default function CitiesManagePanel() {
             </label>
             <select
               id="gsch-city-continent"
-              className={GSCH_FIELD}
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               value={form.continent}
-              onChange={(e) => setForm((f) => ({ ...f, continent: e.target.value }))}
+              disabled
             >
               <option value="">Select…</option>
               {GSCH_CONTINENTS.map((c) => (
@@ -404,9 +463,11 @@ export default function CitiesManagePanel() {
             </label>
             <input
               id="gsch-city-state"
-              className={GSCH_FIELD}
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               value={form.state_province}
-              onChange={(e) => setForm((f) => ({ ...f, state_province: e.target.value }))}
+              disabled
+              readOnly
+              placeholder="Filled from city"
             />
           </div>
           <div>
@@ -454,16 +515,15 @@ export default function CitiesManagePanel() {
               onChange={(e) => setForm((f) => ({ ...f, mayor_name: e.target.value }))}
             />
           </div>
-          <div>
-            <label htmlFor="gsch-city-industries" className="mb-1 block text-sm font-medium text-content">
-              Major industries
-            </label>
-            <input
-              id="gsch-city-industries"
-              className={GSCH_FIELD}
-              value={form.major_industries}
-              onChange={(e) => setForm((f) => ({ ...f, major_industries: e.target.value }))}
-              placeholder="tech, tourism, agriculture"
+          <div className="sm:col-span-2">
+            <SectorAssignmentFields
+              sectorIds={sectorIds}
+              onSectorIdsChange={setSectorIds}
+              subSectorIdsBySector={subSectorIdsBySector}
+              onSubSectorIdsBySectorChange={setSubSectorIdsBySector}
+              sectorLabel="Sector & industry"
+              multipleSectors={false}
+              disabled={busy}
             />
           </div>
           <div className="sm:col-span-2">

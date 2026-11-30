@@ -25,6 +25,7 @@ import {
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
+import GschPlaceAutocomplete from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
   GSCH_COUNT_BADGE,
@@ -497,17 +498,34 @@ export default function OpportunitiesPanel() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
-          <div className="grid gap-2 sm:grid-cols-3">
+          <GschPlaceAutocomplete
+            label="Location"
+            value={form.location_label}
+            onChange={(location_label) => setForm((f) => ({ ...f, location_label }))}
+            onPlaceSelect={(place) =>
+              setForm((f) => ({
+                ...f,
+                location_label: place.formattedAddress || place.name || f.location_label,
+                country: place.country || f.country,
+                continent: place.continent || f.continent,
+              }))
+            }
+            placeholder="Search city or place…"
+            types="(cities)"
+            disabled={submitting}
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
             <input
-              className={GSCH_FIELD}
-              placeholder="Country"
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
+              placeholder="Filled from location"
               value={form.country}
-              onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+              disabled
+              readOnly
             />
             <select
-              className={GSCH_SELECT}
+              className={`${GSCH_SELECT} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               value={form.continent}
-              onChange={(e) => setForm((f) => ({ ...f, continent: e.target.value }))}
+              disabled
             >
               <option value="">Continent</option>
               {GSCH_CONTINENTS.map((c) => (
@@ -516,14 +534,6 @@ export default function OpportunitiesPanel() {
                 </option>
               ))}
             </select>
-            <input
-              className={GSCH_FIELD}
-              placeholder="Location label"
-              value={form.location_label}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, location_label: e.target.value }))
-              }
-            />
           </div>
           <input
             className={GSCH_FIELD}

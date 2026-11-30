@@ -97,10 +97,6 @@ export type NotificationType =
   | 'gsch_project_info_request'
   | 'gsch_trade_enquiry'
   | 'gsch_trade_enquiry_response'
-  | 'gsch_education_application'
-  | 'gsch_tourism_partnership'
-  | 'gsch_innovation_submission'
-  | 'gsch_climate_interest'
   | 'gsch_agreement_update'
   | 'gsch_event_published'
   | 'gsch_event_registration'
@@ -168,10 +164,6 @@ export const CANONICAL_NOTIFICATION_TYPES = [
   'gsch_project_info_request',
   'gsch_trade_enquiry',
   'gsch_trade_enquiry_response',
-  'gsch_education_application',
-  'gsch_tourism_partnership',
-  'gsch_innovation_submission',
-  'gsch_climate_interest',
   'gsch_agreement_update',
   'gsch_event_published',
   'gsch_event_registration',

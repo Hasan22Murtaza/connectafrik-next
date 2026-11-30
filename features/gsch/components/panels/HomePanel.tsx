@@ -7,20 +7,16 @@ import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import BusinessProfileCard from '@/features/gsch/components/BusinessProfileCard'
 import CityCard from '@/features/gsch/components/CityCard'
-import ClimateProjectCard from '@/features/gsch/components/ClimateProjectCard'
-import EducationProgramCard from '@/features/gsch/components/EducationProgramCard'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import EventCard from '@/features/gsch/components/EventCard'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschStatCard from '@/features/gsch/components/GschStatCard'
 import GschWorldMap from '@/features/gsch/components/GschWorldMap'
-import InnovationChallengeCard from '@/features/gsch/components/InnovationChallengeCard'
 import MatchCard from '@/features/gsch/components/MatchCard'
 import OpportunityCard from '@/features/gsch/components/OpportunityCard'
 import ProjectCard from '@/features/gsch/components/ProjectCard'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
-import TourismInitiativeCard from '@/features/gsch/components/TourismInitiativeCard'
 import {
   GSCH_CARD,
   GSCH_COUNT_BADGE,
@@ -100,10 +96,6 @@ export default function HomePanel() {
   const opportunities = summary.trending_opportunities || []
   const featuredProjects = summary.featured_projects || []
   const recentBusiness = summary.recent_business_profiles || []
-  const educationHighlights = summary.education_highlights || []
-  const tourismHighlights = summary.tourism_highlights || []
-  const innovationHighlights = summary.innovation_highlights || []
-  const climateHighlights = summary.climate_highlights || []
   const upcomingEvents = summary.upcoming_events || []
   const analytics = summary.analytics_snapshot
   const pendingPartnerships = summary.pending_partnership_requests || 0
@@ -174,8 +166,8 @@ export default function HomePanel() {
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-content-secondary">
               Register your organization, complete verification, publish city profiles, and
-              discover international partnerships across investment, education, tourism, and
-              smart-city development.
+              discover international partnerships across investment, business, and
+              sector collaborations.
             </p>
             {cta.pending_count > 0 ? (
               <p className="mt-3 text-xs text-content-tertiary">
@@ -401,58 +393,6 @@ export default function HomePanel() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recentBusiness.map((profile) => (
               <BusinessProfileCard key={profile.id} profile={profile} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {educationHighlights.length > 0 ? (
-        <section>
-          <GschSectionHeader title="Education exchange">
-            <SectionLink href="/global-hub/education">View all</SectionLink>
-          </GschSectionHeader>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {educationHighlights.map((program) => (
-              <EducationProgramCard key={program.id} program={program} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {tourismHighlights.length > 0 ? (
-        <section>
-          <GschSectionHeader title="Tourism collaboration">
-            <SectionLink href="/global-hub/tourism">View all</SectionLink>
-          </GschSectionHeader>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tourismHighlights.map((initiative) => (
-              <TourismInitiativeCard key={initiative.id} initiative={initiative} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {innovationHighlights.length > 0 ? (
-        <section>
-          <GschSectionHeader title="Smart cities innovation">
-            <SectionLink href="/global-hub/smart-cities">View all</SectionLink>
-          </GschSectionHeader>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {innovationHighlights.map((challenge) => (
-              <InnovationChallengeCard key={challenge.id} challenge={challenge} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {climateHighlights.length > 0 ? (
-        <section>
-          <GschSectionHeader title="Climate & sustainability">
-            <SectionLink href="/global-hub/climate">View all</SectionLink>
-          </GschSectionHeader>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {climateHighlights.map((project) => (
-              <ClimateProjectCard key={project.id} project={project} />
             ))}
           </div>
         </section>

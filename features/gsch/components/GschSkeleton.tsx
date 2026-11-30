@@ -126,6 +126,7 @@ function DetailSkeleton() {
 }
 
 export type GschSkeletonVariant =
+  | 'block'
   | 'card'
   | 'stat'
   | 'table'
@@ -141,6 +142,13 @@ export default function GschSkeleton({
   variant?: GschSkeletonVariant
   className?: string
 }) {
+  if (variant === 'block') {
+    return (
+      <div aria-busy="true" aria-label="Loading">
+        <Shimmer className={className || 'h-10 w-full'} />
+      </div>
+    )
+  }
   if (variant === 'dashboard') return <DashboardSkeleton />
   if (variant === 'detail') return <DetailSkeleton />
   if (variant === 'table') return <TableSkeleton rows={count} />

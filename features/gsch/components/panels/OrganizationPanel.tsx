@@ -24,6 +24,9 @@ import {
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
+import GschPlaceAutocomplete, {
+  type GschPlaceSelection,
+} from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
   GSCH_COUNT_BADGE,
@@ -325,14 +328,34 @@ export default function OrganizationPanel() {
             </select>
           </div>
           <div>
+            <GschPlaceAutocomplete
+              id="gsch-org-city"
+              label="City"
+              value={form.city}
+              onChange={(city) => setForm((f) => ({ ...f, city }))}
+              onPlaceSelect={(place: GschPlaceSelection) =>
+                setForm((f) => ({
+                  ...f,
+                  city: place.name || f.city,
+                  country: place.country || f.country,
+                  state_province: place.state || f.state_province,
+                }))
+              }
+              placeholder="Search for a city…"
+              disabled={busy}
+            />
+          </div>
+          <div>
             <label htmlFor="gsch-org-country" className="mb-1 block text-sm font-medium text-content">
               Country
             </label>
             <input
               id="gsch-org-country"
-              className={GSCH_FIELD}
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               value={form.country}
-              onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+              disabled
+              readOnly
+              placeholder="Filled from city"
               required
             />
           </div>
@@ -342,20 +365,11 @@ export default function OrganizationPanel() {
             </label>
             <input
               id="gsch-org-state"
-              className={GSCH_FIELD}
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               value={form.state_province}
-              onChange={(e) => setForm((f) => ({ ...f, state_province: e.target.value }))}
-            />
-          </div>
-          <div>
-            <label htmlFor="gsch-org-city" className="mb-1 block text-sm font-medium text-content">
-              City
-            </label>
-            <input
-              id="gsch-org-city"
-              className={GSCH_FIELD}
-              value={form.city}
-              onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+              disabled
+              readOnly
+              placeholder="Filled from city"
             />
           </div>
           <div>

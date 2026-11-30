@@ -74,6 +74,11 @@ export const GSCH_NAV_GROUPS: GschNavGroup[] = [
         label: 'Agreements',
         match: ['/global-hub/agreements'],
       },
+      {
+        href: '/global-hub/events',
+        label: 'Events',
+        match: ['/global-hub/events'],
+      },
     ],
   },
   {
@@ -102,29 +107,9 @@ export const GSCH_NAV_GROUPS: GschNavGroup[] = [
     label: 'Sectors',
     items: [
       {
-        href: '/global-hub/education',
-        label: 'Education',
-        match: ['/global-hub/education'],
-      },
-      {
-        href: '/global-hub/tourism',
-        label: 'Tourism',
-        match: ['/global-hub/tourism'],
-      },
-      {
-        href: '/global-hub/smart-cities',
-        label: 'Smart Cities',
-        match: ['/global-hub/smart-cities'],
-      },
-      {
-        href: '/global-hub/climate',
-        label: 'Climate',
-        match: ['/global-hub/climate'],
-      },
-      {
-        href: '/global-hub/events',
-        label: 'Events',
-        match: ['/global-hub/events'],
+        href: '/global-hub/sectors',
+        label: 'Sectors',
+        match: ['/global-hub/sectors'],
       },
     ],
   },

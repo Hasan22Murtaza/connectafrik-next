@@ -7,6 +7,10 @@ import {
   unauthorizedResponse,
 } from '@/lib/api-utils'
 import { requireOrgRole, writeGschAuditLog } from '@/lib/gsch/auth'
+import {
+  parseSectorSelections,
+  replaceEntitySectorAssignments,
+} from '@/lib/gsch/sectors'
 
 const CITY_LIST_SELECT = `
   id, organization_id, name, country, continent, state_province,
@@ -40,6 +44,7 @@ export async function GET(request: NextRequest) {
     const country = searchParams.get('country')?.trim() || ''
     const continent = searchParams.get('continent')?.trim() || ''
     const industry = searchParams.get('industry')?.trim() || ''
+    const sectorId = searchParams.get('sector_id')?.trim() || ''
     const saved = searchParams.get('saved') === '1' || searchParams.get('saved') === 'true'
     const mine = searchParams.get('mine') === '1'
     const page = Math.max(parseInt(searchParams.get('page') || '0', 10) || 0, 0)
@@ -81,6 +86,20 @@ export async function GET(request: NextRequest) {
     if (country) query = query.ilike('country', `%${country}%`)
     if (continent) query = query.ilike('continent', `%${continent}%`)
     if (industry) query = query.contains('major_industries', [industry])
+
+    if (sectorId) {
+      const { data: assigns } = await supabase
+        .from('gsch_sector_assignments')
+        .select('entity_id')
+        .eq('entity_type', 'city')
+        .eq('sector_id', sectorId)
+      const ids = [...new Set((assigns || []).map((a) => a.entity_id))]
+      if (ids.length === 0) {
+        return jsonResponse({ data: [], page, pageSize: limit, hasMore: false })
+      }
+      query = query.in('id', ids)
+    }
+
     if (q) {
       query = query.or(
         `name.ilike.%${q}%,description.ilike.%${q}%,country.ilike.%${q}%,state_province.ilike.%${q}%`
@@ -191,6 +210,24 @@ export async function POST(request: NextRequest) {
             interest_label: String(i.interest_label).trim(),
           }))
       )
+    }
+
+    if (body.sector_selections !== undefined) {
+      const selections = parseSectorSelections(body.sector_selections)
+      const sync = await replaceEntitySectorAssignments(
+        supabase,
+        'city',
+        data.id,
+        selections
+      )
+      if (sync.error) return errorResponse(sync.error, 400)
+      if (sync.sectorNames.length > 0) {
+        await supabase
+          .from('gsch_cities')
+          .update({ major_industries: sync.sectorNames })
+          .eq('id', data.id)
+        data.major_industries = sync.sectorNames
+      }
     }
 
     await writeGschAuditLog(supabase, {

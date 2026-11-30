@@ -46,6 +46,8 @@ const TONE: Record<string, string> = {
   done: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   skipped: 'bg-surface-secondary text-content-secondary',
   comment: 'bg-surface-secondary text-content-secondary',
+  archived: 'bg-surface-secondary text-content-secondary',
+  inactive: 'bg-surface-secondary text-content-secondary',
 }
 
 export default function StatusBadge({ status }: { status: string }) {

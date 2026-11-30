@@ -18,6 +18,7 @@ import { GschSidebar } from './GschSidebar'
 
 function gschNavTourKey(href: string) {
   if (href === '/global-hub') return 'home'
+  if (href.startsWith('/global-hub/sectors')) return 'sectors'
   return href.replace('/global-hub/', '').split('/')[0] || 'home'
 }
 
@@ -36,7 +37,7 @@ function GschMobileNav() {
         const active = isGschNavActive(pathname, item, search)
         return (
           <Link
-            key={item.href}
+            key={`${item.href}-${item.label}`}
             href={item.href}
             data-tour={`gsch-nav-${gschNavTourKey(item.href.split('?')[0])}`}
             aria-current={active ? 'page' : undefined}

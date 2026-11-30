@@ -7,6 +7,11 @@ import {
   unauthorizedResponse,
 } from '@/lib/api-utils'
 import { canManageCity, writeGschAuditLog } from '@/lib/gsch/auth'
+import {
+  listEntitySectorAssignments,
+  parseSectorSelections,
+  replaceEntitySectorAssignments,
+} from '@/lib/gsch/sectors'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -52,10 +57,13 @@ export async function GET(request: NextRequest, { params }: Params) {
       .eq('user_id', user.id)
       .maybeSingle()
 
+    const assignments = await listEntitySectorAssignments(supabase, 'city', id)
+
     return jsonResponse({
       ...data,
       is_followed: Boolean(follow),
       can_manage: await canManageCity(supabase, id, user.id),
+      sector_assignments: assignments.data,
     })
   } catch (error: any) {
     if (error?.message === 'Unauthorized') return unauthorizedResponse()
@@ -133,7 +141,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       allowed.is_published = Boolean(body.is_published)
     }
 
-    if (Object.keys(allowed).length === 0 && body.interests === undefined) {
+    if (
+      Object.keys(allowed).length === 0 &&
+      body.interests === undefined &&
+      body.sector_selections === undefined
+    ) {
       return errorResponse('No valid updates provided.', 400)
     }
 
@@ -163,6 +175,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       }
     }
 
+    if (body.sector_selections !== undefined) {
+      const selections = parseSectorSelections(body.sector_selections)
+      const sync = await replaceEntitySectorAssignments(
+        supabase,
+        'city',
+        id,
+        selections
+      )
+      if (sync.error) return errorResponse(sync.error, 400)
+      if (sync.sectorNames.length >= 0) {
+        await supabase
+          .from('gsch_cities')
+          .update({ major_industries: sync.sectorNames })
+          .eq('id', id)
+      }
+    }
+
     if (!data) {
       const result = await supabase
         .from('gsch_cities')
@@ -173,6 +202,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       data = result.data
     }
 
+    const assignments = await listEntitySectorAssignments(supabase, 'city', id)
+
     await writeGschAuditLog(supabase, {
       actor_id: user.id,
       action: 'city_updated',
@@ -181,7 +212,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       metadata: { fields: Object.keys(allowed) },
     })
 
-    return jsonResponse(data)
+    return jsonResponse({ ...data, sector_assignments: assignments.data })
   } catch (error: any) {
     if (error?.message === 'Unauthorized') return unauthorizedResponse()
     return errorResponse(error?.message || 'Failed to update city', 500)

@@ -85,10 +85,6 @@ export default function AnalyticsDashboardPanel() {
     { label: 'Active partnerships', value: data.active_partnerships },
     { label: 'Investment projects', value: data.investment_projects_published },
     { label: 'Business profiles', value: data.business_profiles_published },
-    { label: 'Education programs', value: data.education_programs },
-    { label: 'Tourism initiatives', value: data.tourism_initiatives },
-    { label: 'Innovation challenges', value: data.innovation_challenges },
-    { label: 'Climate projects', value: data.climate_projects },
     { label: 'Opportunities', value: data.opportunities },
     { label: 'Published events', value: data.events },
   ]

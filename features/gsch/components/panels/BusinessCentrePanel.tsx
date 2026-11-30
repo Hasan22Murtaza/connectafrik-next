@@ -25,6 +25,10 @@ import {
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
+import SectorAssignmentFields, {
+  buildSectorSelections,
+} from '@/features/gsch/components/SectorAssignmentFields'
+import GschPlaceAutocomplete from '@/features/gsch/components/GschPlaceAutocomplete'
 import TradeEnquiriesPanel from '@/features/gsch/components/panels/TradeEnquiriesPanel'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
@@ -40,6 +44,7 @@ import {
   type GschBusinessProfile,
   type GschOrganization,
   type GschPaginated,
+  type GschSectorAssignment,
 } from '@/shared/types/gsch'
 
 type Tab = 'discover' | 'profile' | 'enquiries'
@@ -52,7 +57,6 @@ const EMPTY_FORM = {
   website: '',
   country: '',
   city: '',
-  industry_sectors: '',
   seeking: [] as string[],
   offering: [] as string[],
   export_markets: '',
@@ -61,6 +65,21 @@ const EMPTY_FORM = {
   employee_range: '',
   year_established: '',
   is_published: false,
+}
+
+function assignmentsToState(assignments: GschSectorAssignment[] | undefined) {
+  const sectorIds: string[] = []
+  const subMap: Record<string, string[]> = {}
+  for (const a of assignments || []) {
+    if (!sectorIds.includes(a.sector_id)) sectorIds.push(a.sector_id)
+    if (a.sub_sector_id) {
+      if (!subMap[a.sector_id]) subMap[a.sector_id] = []
+      if (!subMap[a.sector_id].includes(a.sub_sector_id)) {
+        subMap[a.sector_id].push(a.sub_sector_id)
+      }
+    }
+  }
+  return { sectorIds, subMap }
 }
 
 function toggleInList(list: string[], value: string) {
@@ -95,6 +114,14 @@ export default function BusinessCentrePanel() {
   })
   const [applied, setApplied] = useState(filters)
   const [form, setForm] = useState(EMPTY_FORM)
+  const [sectorIds, setSectorIds] = useState<string[]>([])
+  const [subSectorIdsBySector, setSubSectorIdsBySector] = useState<
+    Record<string, string[]>
+  >({})
+  const [filterSectorId, setFilterSectorId] = useState('')
+  const [sectorOptions, setSectorOptions] = useState<
+    { id: string; name: string }[]
+  >([])
 
   const activeFilterCount = countActiveFilters(applied)
 
@@ -109,6 +136,21 @@ export default function BusinessCentrePanel() {
     }
   }, [])
 
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const payload = await apiClient.get<{ data: { id: string; name: string }[] }>(
+          '/api/gsch/sectors'
+        )
+        setSectorOptions(
+          (payload?.data || []).map((s) => ({ id: s.id, name: s.name }))
+        )
+      } catch {
+        setSectorOptions([])
+      }
+    })()
+  }, [])
+
   const loadDiscover = useCallback(async () => {
     setLoading(true)
     try {
@@ -118,6 +160,7 @@ export default function BusinessCentrePanel() {
       if (applied.country) params.set('country', applied.country)
       if (applied.seeking) params.set('seeking', applied.seeking)
       if (applied.offering) params.set('offering', applied.offering)
+      if (filterSectorId) params.set('sector_id', filterSectorId)
       const data = await apiClient.get<GschPaginated<GschBusinessProfile>>(
         `/api/gsch/business-profiles?${params.toString()}`
       )
@@ -128,7 +171,7 @@ export default function BusinessCentrePanel() {
     } finally {
       setLoading(false)
     }
-  }, [applied])
+  }, [applied, filterSectorId])
 
   const loadMyProfile = useCallback(async () => {
     setLoading(true)
@@ -164,7 +207,6 @@ export default function BusinessCentrePanel() {
       website: profile.website || '',
       country: profile.country || '',
       city: profile.city || '',
-      industry_sectors: (profile.industry_sectors || []).join(', '),
       seeking: profile.seeking || [],
       offering: profile.offering || [],
       export_markets: (profile.export_markets || []).join(', '),
@@ -187,13 +229,27 @@ export default function BusinessCentrePanel() {
       country: orgs[0]?.country || '',
       city: orgs[0]?.city || '',
     })
+    setSectorIds([])
+    setSubSectorIdsBySector({})
     setShowForm(true)
   }
 
-  function openEdit(profile: GschBusinessProfile) {
+  async function openEdit(profile: GschBusinessProfile) {
     setEditingId(profile.id)
     setForm(profileToForm(profile))
+    setSectorIds([])
+    setSubSectorIdsBySector({})
     setShowForm(true)
+    try {
+      const detail = await apiClient.get<
+        GschBusinessProfile & { sector_assignments?: GschSectorAssignment[] }
+      >(`/api/gsch/business-profiles/${profile.id}`)
+      const mapped = assignmentsToState(detail.sector_assignments)
+      setSectorIds(mapped.sectorIds)
+      setSubSectorIdsBySector(mapped.subMap)
+    } catch {
+      /* keep empty */
+    }
   }
 
   async function saveProfile(e: React.FormEvent) {
@@ -206,6 +262,7 @@ export default function BusinessCentrePanel() {
     const payload = {
       ...form,
       year_established: form.year_established || null,
+      sector_selections: buildSectorSelections(sectorIds, subSectorIdsBySector),
     }
     try {
       if (editingId) {
@@ -281,6 +338,7 @@ export default function BusinessCentrePanel() {
     const empty = { q: '', country: '', seeking: '', offering: '' }
     setFilters(empty)
     setApplied(empty)
+    setFilterSectorId('')
     setFiltersOpen(false)
   }
 
@@ -429,6 +487,24 @@ export default function BusinessCentrePanel() {
                 value={filters.country}
                 onChange={(e) => setFilters((f) => ({ ...f, country: e.target.value }))}
               />
+            </div>
+            <div>
+              <label className={GSCH_LABEL} htmlFor="gsch-biz-sector">
+                Sector
+              </label>
+              <select
+                id="gsch-biz-sector"
+                className={`${GSCH_SELECT} w-full`}
+                value={filterSectorId}
+                onChange={(e) => setFilterSectorId(e.target.value)}
+              >
+                <option value="">Sector (any)</option>
+                {sectorOptions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className={GSCH_LABEL} htmlFor="gsch-biz-seeking">
@@ -616,31 +692,48 @@ export default function BusinessCentrePanel() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
-          <div className="grid gap-2 sm:grid-cols-3">
-            <input
-              className={GSCH_FIELD}
-              placeholder="Country"
-              value={form.country}
-              onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
-            />
-            <input
-              className={GSCH_FIELD}
-              placeholder="City"
+          <div className="grid gap-2 sm:grid-cols-2">
+            <GschPlaceAutocomplete
+              label="City"
               value={form.city}
-              onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+              onChange={(city) => setForm((f) => ({ ...f, city }))}
+              onPlaceSelect={(place) =>
+                setForm((f) => ({
+                  ...f,
+                  city: place.name || f.city,
+                  country: place.country || f.country,
+                }))
+              }
+              placeholder="Search for a city…"
+              disabled={submitting}
             />
-            <input
-              className={GSCH_FIELD}
-              placeholder="Website"
-              value={form.website}
-              onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))}
-            />
+            <div>
+              <label className={GSCH_LABEL} htmlFor="gsch-biz-form-country">
+                Country
+              </label>
+              <input
+                id="gsch-biz-form-country"
+                className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
+                placeholder="Filled from city"
+                value={form.country}
+                disabled
+                readOnly
+              />
+            </div>
           </div>
           <input
             className={GSCH_FIELD}
-            placeholder="Industry sectors (comma-separated)"
-            value={form.industry_sectors}
-            onChange={(e) => setForm((f) => ({ ...f, industry_sectors: e.target.value }))}
+            placeholder="Website"
+            value={form.website}
+            onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))}
+          />
+          <SectorAssignmentFields
+            sectorIds={sectorIds}
+            onSectorIdsChange={setSectorIds}
+            subSectorIdsBySector={subSectorIdsBySector}
+            onSubSectorIdsBySectorChange={setSubSectorIdsBySector}
+            sectorLabel="Industry sectors"
+            disabled={submitting}
           />
           <div>
             <p className="mb-2 text-sm font-medium text-content">Seeking</p>

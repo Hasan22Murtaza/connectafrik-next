@@ -16,10 +16,6 @@ export async function GET(request: NextRequest) {
       opportunitiesRes,
       projectsRes,
       businessRes,
-      educationRes,
-      tourismRes,
-      innovationRes,
-      climateRes,
       eventsRes,
       analyticsOrgs,
       analyticsVerifiedOrgs,
@@ -112,66 +108,6 @@ export async function GET(request: NextRequest) {
         .order('created_at', { ascending: false })
         .limit(6),
       supabase
-        .from('gsch_education_programs')
-        .select(
-          `
-          id, organization_id, city_id, title, summary, program_type,
-          institution_name, country, continent, location_label,
-          application_deadline, is_published, created_at, tags,
-          organization:gsch_organizations!organization_id(
-            id, name, country, logo_url, verification_status
-          )
-        `
-        )
-        .eq('is_published', true)
-        .order('created_at', { ascending: false })
-        .limit(6),
-      supabase
-        .from('gsch_tourism_initiatives')
-        .select(
-          `
-          id, organization_id, city_id, title, summary, tourism_type,
-          country, continent, location_label, season_label, is_published,
-          created_at, tags,
-          organization:gsch_organizations!organization_id(
-            id, name, country, logo_url, verification_status
-          )
-        `
-        )
-        .eq('is_published', true)
-        .order('created_at', { ascending: false })
-        .limit(6),
-      supabase
-        .from('gsch_innovation_challenges')
-        .select(
-          `
-          id, organization_id, city_id, title, summary, focus_area,
-          country, continent, location_label, submission_deadline, status,
-          is_published, created_at, tags,
-          organization:gsch_organizations!organization_id(
-            id, name, country, logo_url, verification_status
-          )
-        `
-        )
-        .eq('is_published', true)
-        .order('created_at', { ascending: false })
-        .limit(6),
-      supabase
-        .from('gsch_climate_projects')
-        .select(
-          `
-          id, organization_id, city_id, title, summary, climate_type,
-          country, continent, location_label, seeking_partners,
-          estimated_impact, is_published, created_at, tags,
-          organization:gsch_organizations!organization_id(
-            id, name, country, logo_url, verification_status
-          )
-        `
-        )
-        .eq('is_published', true)
-        .order('created_at', { ascending: false })
-        .limit(6),
-      supabase
         .from('gsch_events')
         .select(
           `
@@ -229,10 +165,6 @@ export async function GET(request: NextRequest) {
     }
     if (projectsRes.error) return errorResponse(projectsRes.error.message, 400)
     if (businessRes.error) return errorResponse(businessRes.error.message, 400)
-    if (educationRes.error) return errorResponse(educationRes.error.message, 400)
-    if (tourismRes.error) return errorResponse(tourismRes.error.message, 400)
-    if (innovationRes.error) return errorResponse(innovationRes.error.message, 400)
-    if (climateRes.error) return errorResponse(climateRes.error.message, 400)
     if (eventsRes.error) return errorResponse(eventsRes.error.message, 400)
 
     const memberships = membershipsRes.data || []
@@ -443,14 +375,6 @@ export async function GET(request: NextRequest) {
         []) as unknown as GschHomeSummary['featured_projects'],
       recent_business_profiles: (businessRes.data ||
         []) as unknown as GschHomeSummary['recent_business_profiles'],
-      education_highlights: (educationRes.data ||
-        []) as unknown as GschHomeSummary['education_highlights'],
-      tourism_highlights: (tourismRes.data ||
-        []) as unknown as GschHomeSummary['tourism_highlights'],
-      innovation_highlights: (innovationRes.data ||
-        []) as unknown as GschHomeSummary['innovation_highlights'],
-      climate_highlights: (climateRes.data ||
-        []) as unknown as GschHomeSummary['climate_highlights'],
       upcoming_events: (eventsRes.data ||
         []) as unknown as GschHomeSummary['upcoming_events'],
       map_connections: mapConnections,

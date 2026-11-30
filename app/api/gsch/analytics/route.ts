@@ -34,10 +34,6 @@ export async function GET(request: NextRequest) {
       activePartnerships,
       investmentProjects,
       businessProfiles,
-      educationPrograms,
-      tourismInitiatives,
-      innovationChallenges,
-      climateProjects,
       opportunities,
       events,
     ] = await Promise.all([
@@ -51,18 +47,6 @@ export async function GET(request: NextRequest) {
       countExact(supabase, 'gsch_partnerships', (q) => q.eq('status', 'active')),
       countExact(supabase, 'gsch_projects', (q) => q.eq('is_published', true)),
       countExact(supabase, 'gsch_business_profiles', (q) =>
-        q.eq('is_published', true)
-      ),
-      countExact(supabase, 'gsch_education_programs', (q) =>
-        q.eq('is_published', true)
-      ),
-      countExact(supabase, 'gsch_tourism_initiatives', (q) =>
-        q.eq('is_published', true)
-      ),
-      countExact(supabase, 'gsch_innovation_challenges', (q) =>
-        q.eq('is_published', true)
-      ),
-      countExact(supabase, 'gsch_climate_projects', (q) =>
         q.eq('is_published', true)
       ),
       countExact(supabase, 'gsch_opportunities', (q) =>
@@ -104,10 +88,6 @@ export async function GET(request: NextRequest) {
       active_partnerships: activePartnerships,
       investment_projects_published: investmentProjects,
       business_profiles_published: businessProfiles,
-      education_programs: educationPrograms,
-      tourism_initiatives: tourismInitiatives,
-      innovation_challenges: innovationChallenges,
-      climate_projects: climateProjects,
       opportunities,
       events,
       agreements_by_status,

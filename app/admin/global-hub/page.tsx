@@ -6,15 +6,17 @@ import { AdminLoading } from '@/features/admin/components/AdminLoading'
 import { AdminPageHeader } from '@/features/admin/components/AdminPageHeader'
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
 import AdminOrgTiersPanel from '@/features/gsch/components/panels/AdminOrgTiersPanel'
+import AdminSectorsPanel from '@/features/gsch/components/panels/AdminSectorsPanel'
 import AdminVerificationsPanel from '@/features/gsch/components/panels/AdminVerificationsPanel'
 import ProjectModerationPanel from '@/features/gsch/components/panels/ProjectModerationPanel'
 
-type GschAdminTab = 'orgs' | 'projects' | 'tiers'
+type GschAdminTab = 'orgs' | 'projects' | 'tiers' | 'sectors'
 
 const TABS: { id: GschAdminTab; label: string }[] = [
   { id: 'orgs', label: 'Organizations' },
   { id: 'projects', label: 'Projects' },
   { id: 'tiers', label: 'Tiers' },
+  { id: 'sectors', label: 'Sector Management' },
 ]
 
 export default function AdminGlobalHubPage() {
@@ -29,7 +31,7 @@ export default function AdminGlobalHubPage() {
     <>
       <AdminPageHeader
         title="Global Partnership"
-        description="Review verification requests, investment listings, and organization tiers."
+        description="Review verification requests, investment listings, organization tiers, and development sectors."
         icon={Globe}
       />
 
@@ -63,6 +65,8 @@ export default function AdminGlobalHubPage() {
         <AdminVerificationsPanel />
       ) : tab === 'projects' ? (
         <ProjectModerationPanel />
+      ) : tab === 'sectors' ? (
+        <AdminSectorsPanel />
       ) : (
         <AdminOrgTiersPanel />
       )}

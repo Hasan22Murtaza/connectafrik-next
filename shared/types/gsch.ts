@@ -610,346 +610,6 @@ export interface GschTradeEnquiry {
   > | null
 }
 
-export type GschEducationProgramType =
-  | 'student_exchange'
-  | 'teacher_exchange'
-  | 'research_collaboration'
-  | 'scholarship'
-  | 'innovation_partnership'
-  | 'international_program'
-  | 'other'
-
-export type GschEducationApplicationStatus =
-  | 'submitted'
-  | 'under_review'
-  | 'accepted'
-  | 'declined'
-  | 'withdrawn'
-
-export type GschTourismType =
-  | 'eco'
-  | 'cultural'
-  | 'indigenous'
-  | 'adventure'
-  | 'route'
-  | 'campaign'
-  | 'other'
-
-export type GschTourismPartnershipStatus =
-  | 'submitted'
-  | 'under_review'
-  | 'accepted'
-  | 'declined'
-  | 'withdrawn'
-
-export type GschInnovationFocusArea =
-  | 'ai_transportation'
-  | 'smart_traffic'
-  | 'smart_parking'
-  | 'digital_twins'
-  | 'public_safety'
-  | 'water_management'
-  | 'urban_infrastructure'
-  | 'cybersecurity'
-  | 'other'
-
-export type GschInnovationChallengeStatus = 'draft' | 'open' | 'closed' | 'awarded'
-
-export type GschInnovationSubmissionStatus =
-  | 'submitted'
-  | 'under_review'
-  | 'shortlisted'
-  | 'selected'
-  | 'declined'
-  | 'withdrawn'
-
-export type GschClimateType =
-  | 'renewable_energy'
-  | 'carbon_reduction'
-  | 'waste_management'
-  | 'recycling'
-  | 'water_conservation'
-  | 'climate_adaptation'
-  | 'net_zero'
-  | 'environmental_collaboration'
-  | 'other'
-
-export type GschClimateInterestType =
-  | 'technical_partner'
-  | 'financial_partner'
-  | 'research'
-  | 'general'
-
-export type GschClimateInterestStatus =
-  | 'submitted'
-  | 'under_review'
-  | 'responded'
-  | 'withdrawn'
-  | 'closed'
-
-export const GSCH_EDUCATION_PROGRAM_TYPES: {
-  value: GschEducationProgramType
-  label: string
-}[] = [
-  { value: 'student_exchange', label: 'Student exchange' },
-  { value: 'teacher_exchange', label: 'Teacher exchange' },
-  { value: 'research_collaboration', label: 'Research collaboration' },
-  { value: 'scholarship', label: 'Scholarship' },
-  { value: 'innovation_partnership', label: 'Innovation partnership' },
-  { value: 'international_program', label: 'International program' },
-  { value: 'other', label: 'Other' },
-]
-
-export const GSCH_TOURISM_TYPES: { value: GschTourismType; label: string }[] = [
-  { value: 'eco', label: 'Eco-tourism' },
-  { value: 'cultural', label: 'Cultural' },
-  { value: 'indigenous', label: 'Indigenous' },
-  { value: 'adventure', label: 'Adventure' },
-  { value: 'route', label: 'Route' },
-  { value: 'campaign', label: 'Campaign' },
-  { value: 'other', label: 'Other' },
-]
-
-export const GSCH_INNOVATION_FOCUS_AREAS: {
-  value: GschInnovationFocusArea
-  label: string
-}[] = [
-  { value: 'ai_transportation', label: 'AI transportation' },
-  { value: 'smart_traffic', label: 'Smart traffic' },
-  { value: 'smart_parking', label: 'Smart parking' },
-  { value: 'digital_twins', label: 'Digital twins' },
-  { value: 'public_safety', label: 'Public safety' },
-  { value: 'water_management', label: 'Water management' },
-  { value: 'urban_infrastructure', label: 'Urban infrastructure' },
-  { value: 'cybersecurity', label: 'Cybersecurity' },
-  { value: 'other', label: 'Other' },
-]
-
-export const GSCH_INNOVATION_CHALLENGE_STATUSES: {
-  value: GschInnovationChallengeStatus
-  label: string
-}[] = [
-  { value: 'draft', label: 'Draft' },
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
-  { value: 'awarded', label: 'Awarded' },
-]
-
-export const GSCH_CLIMATE_TYPES: { value: GschClimateType; label: string }[] = [
-  { value: 'renewable_energy', label: 'Renewable energy' },
-  { value: 'carbon_reduction', label: 'Carbon reduction' },
-  { value: 'waste_management', label: 'Waste management' },
-  { value: 'recycling', label: 'Recycling' },
-  { value: 'water_conservation', label: 'Water conservation' },
-  { value: 'climate_adaptation', label: 'Climate adaptation' },
-  { value: 'net_zero', label: 'Net zero' },
-  { value: 'environmental_collaboration', label: 'Environmental collaboration' },
-  { value: 'other', label: 'Other' },
-]
-
-export const GSCH_CLIMATE_INTEREST_TYPES: {
-  value: GschClimateInterestType
-  label: string
-}[] = [
-  { value: 'technical_partner', label: 'Technical partner' },
-  { value: 'financial_partner', label: 'Financial partner' },
-  { value: 'research', label: 'Research' },
-  { value: 'general', label: 'General' },
-]
-
-export const GSCH_CLIMATE_SEEKING_OPTIONS = [
-  { value: 'technical', label: 'Technical' },
-  { value: 'financial', label: 'Financial' },
-  { value: 'research', label: 'Research' },
-  { value: 'implementation', label: 'Implementation' },
-  { value: 'policy', label: 'Policy' },
-] as const
-
-export interface GschEducationProgram {
-  id: string
-  organization_id: string
-  city_id: string | null
-  title: string
-  summary: string | null
-  description: string | null
-  program_type: GschEducationProgramType
-  institution_name: string | null
-  country: string | null
-  continent: string | null
-  location_label: string | null
-  eligibility: string | null
-  duration_label: string | null
-  starts_at: string | null
-  ends_at: string | null
-  application_deadline: string | null
-  external_url: string | null
-  contact_email: string | null
-  tags: string[]
-  is_published: boolean
-  created_by: string
-  created_at: string
-  updated_at: string
-  organization?: Pick<
-    GschOrganization,
-    'id' | 'name' | 'country' | 'logo_url' | 'verification_status'
-  > | null
-  city?: Pick<GschCity, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
-export interface GschEducationApplication {
-  id: string
-  program_id: string
-  applicant_user_id: string
-  organization_id: string | null
-  message: string | null
-  contact_email: string | null
-  status: GschEducationApplicationStatus
-  created_at: string
-  updated_at: string
-  program?: Pick<
-    GschEducationProgram,
-    'id' | 'title' | 'organization_id' | 'program_type'
-  > | null
-  organization?: Pick<GschOrganization, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
-export interface GschTourismInitiative {
-  id: string
-  organization_id: string
-  city_id: string | null
-  title: string
-  summary: string | null
-  description: string | null
-  tourism_type: GschTourismType
-  country: string | null
-  continent: string | null
-  location_label: string | null
-  season_label: string | null
-  partnership_needs: string[]
-  external_url: string | null
-  contact_email: string | null
-  tags: string[]
-  is_published: boolean
-  created_by: string
-  created_at: string
-  updated_at: string
-  organization?: Pick<
-    GschOrganization,
-    'id' | 'name' | 'country' | 'logo_url' | 'verification_status'
-  > | null
-  city?: Pick<GschCity, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
-export interface GschTourismPartnershipRequest {
-  id: string
-  initiative_id: string
-  from_organization_id: string
-  message: string
-  status: GschTourismPartnershipStatus
-  created_by: string
-  created_at: string
-  updated_at: string
-  initiative?: Pick<
-    GschTourismInitiative,
-    'id' | 'title' | 'organization_id' | 'tourism_type'
-  > | null
-  from_organization?: Pick<
-    GschOrganization,
-    'id' | 'name' | 'country' | 'logo_url' | 'verification_status'
-  > | null
-}
-
-export interface GschInnovationChallenge {
-  id: string
-  organization_id: string
-  city_id: string | null
-  title: string
-  summary: string | null
-  description: string | null
-  focus_area: GschInnovationFocusArea
-  country: string | null
-  continent: string | null
-  location_label: string | null
-  prize_or_benefit: string | null
-  submission_deadline: string | null
-  external_url: string | null
-  contact_email: string | null
-  tags: string[]
-  status: GschInnovationChallengeStatus
-  is_published: boolean
-  created_by: string
-  created_at: string
-  updated_at: string
-  organization?: Pick<
-    GschOrganization,
-    'id' | 'name' | 'country' | 'logo_url' | 'verification_status'
-  > | null
-  city?: Pick<GschCity, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
-export interface GschInnovationSubmission {
-  id: string
-  challenge_id: string
-  organization_id: string | null
-  submitter_user_id: string
-  title: string
-  proposal: string
-  document_urls: string[]
-  contact_email: string | null
-  status: GschInnovationSubmissionStatus
-  created_at: string
-  updated_at: string
-  challenge?: Pick<
-    GschInnovationChallenge,
-    'id' | 'title' | 'organization_id' | 'focus_area'
-  > | null
-  organization?: Pick<GschOrganization, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
-export interface GschClimateProject {
-  id: string
-  organization_id: string
-  city_id: string | null
-  title: string
-  summary: string | null
-  description: string | null
-  climate_type: GschClimateType
-  country: string | null
-  continent: string | null
-  location_label: string | null
-  seeking_partners: string[]
-  estimated_impact: string | null
-  external_url: string | null
-  contact_email: string | null
-  tags: string[]
-  is_published: boolean
-  created_by: string
-  created_at: string
-  updated_at: string
-  organization?: Pick<
-    GschOrganization,
-    'id' | 'name' | 'country' | 'logo_url' | 'verification_status'
-  > | null
-  city?: Pick<GschCity, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
-export interface GschClimateInterest {
-  id: string
-  climate_project_id: string
-  organization_id: string | null
-  applicant_user_id: string
-  interest_type: GschClimateInterestType
-  message: string | null
-  status: GschClimateInterestStatus
-  created_at: string
-  updated_at: string
-  climate_project?: Pick<
-    GschClimateProject,
-    'id' | 'title' | 'organization_id' | 'climate_type'
-  > | null
-  organization?: Pick<GschOrganization, 'id' | 'name' | 'country' | 'logo_url'> | null
-}
-
 export type GschAgreementTemplateType =
   | 'sister_city'
   | 'economic'
@@ -1140,10 +800,6 @@ export interface GschAnalyticsSnapshot {
   active_partnerships: number
   investment_projects_published: number
   business_profiles_published: number
-  education_programs: number
-  tourism_initiatives: number
-  innovation_challenges: number
-  climate_projects: number
   opportunities: number
   events: number
   agreements_by_status: Record<string, number>
@@ -1181,10 +837,6 @@ export interface GschHomeSummary {
   trending_opportunities: GschOpportunity[]
   featured_projects: GschProject[]
   recent_business_profiles: GschBusinessProfile[]
-  education_highlights: GschEducationProgram[]
-  tourism_highlights: GschTourismInitiative[]
-  innovation_highlights: GschInnovationChallenge[]
-  climate_highlights: GschClimateProject[]
   upcoming_events?: GschEvent[]
   /** Partnership / match edges for the dashboard map. */
   map_connections?: GschMapConnection[]
@@ -1202,4 +854,80 @@ export interface GschHomeSummary {
   > & {
     pending_agreements?: number
   } | null
+}
+
+/** Entity types that can be linked via gsch_sector_assignments */
+export type GschSectorEntityType =
+  | 'city'
+  | 'organization'
+  | 'business_profile'
+  | 'investment_opportunity'
+  | 'partnership'
+  | 'project'
+  | 'event'
+  | 'opportunity'
+
+export const GSCH_SECTOR_ENTITY_TYPES: {
+  value: GschSectorEntityType
+  label: string
+}[] = [
+  { value: 'city', label: 'City' },
+  { value: 'organization', label: 'Organization' },
+  { value: 'business_profile', label: 'Business profile' },
+  { value: 'investment_opportunity', label: 'Investment opportunity' },
+  { value: 'partnership', label: 'Partnership' },
+  { value: 'project', label: 'Project' },
+  { value: 'event', label: 'Event' },
+  { value: 'opportunity', label: 'Opportunity' },
+]
+
+export interface GschSector {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  icon: string | null
+  color: string | null
+  display_order: number
+  is_featured: boolean
+  is_active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  sub_sector_count?: number
+  city_count?: number
+  organization_count?: number
+  opportunity_count?: number
+  sub_sectors?: GschSubSector[]
+}
+
+export interface GschSubSector {
+  id: string
+  sector_id: string
+  name: string
+  slug: string
+  description: string | null
+  icon: string | null
+  display_order: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+  sector?: Pick<GschSector, 'id' | 'name' | 'slug' | 'color' | 'icon'> | null
+}
+
+export interface GschSectorAssignment {
+  id: string
+  sector_id: string
+  sub_sector_id: string | null
+  entity_type: GschSectorEntityType
+  entity_id: string
+  created_at: string
+  sector?: Pick<GschSector, 'id' | 'name' | 'slug' | 'color' | 'icon'> | null
+  sub_sector?: Pick<GschSubSector, 'id' | 'name' | 'slug' | 'icon'> | null
+}
+
+/** Payload used by forms to set sector + optional sub-sectors for an entity */
+export interface GschSectorSelection {
+  sector_id: string
+  sub_sector_ids?: string[]
 }
