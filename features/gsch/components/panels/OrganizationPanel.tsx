@@ -200,7 +200,7 @@ export default function OrganizationPanel() {
     return (
       <EmptyState
         title="Sign in required"
-        description="Sign in to register and manage organizations on the Global Hub."
+        description="Sign in to register and manage organizations on Global Partnership."
       />
     )
   }

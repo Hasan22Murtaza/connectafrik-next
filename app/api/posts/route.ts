@@ -17,6 +17,16 @@ import type { PostVisibility } from '@/shared/types'
 
 const PAGE_SIZE = 10
 
+/** Fisher–Yates shuffle so each request can return posts in a different order. */
+function shufflePosts<T>(items: T[]): T[] {
+  const arr = [...items]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+
 const POST_SELECT_SINGLE = `
   *,
   author:profiles!posts_author_id_fkey(
@@ -75,7 +85,7 @@ export async function GET(request: NextRequest) {
     const result = await formatPostsForClient(supabase, userId, posts)
 
     return jsonResponse({
-      data: result,
+      data: shufflePosts(result),
       page,
       pageSize: limit,
       hasMore: posts.length === limit,

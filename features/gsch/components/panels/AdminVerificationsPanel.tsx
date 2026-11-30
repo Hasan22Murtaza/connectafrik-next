@@ -118,7 +118,7 @@ export default function AdminVerificationsPanel() {
     return (
       <EmptyState
         title="Admin access required"
-        description="Only platform admins can review Global Hub verification requests."
+        description="Only platform admins can review Global Partnership verification requests."
       />
     )
   }

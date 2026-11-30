@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
       await notifyGschOrgOwners(supabase, body.organization_id, {
         type: 'gsch_event_published',
         title: 'Event published',
-        message: `"${data.title}" is now published on Global Hub Events.`,
+        message: `"${data.title}" is now published on Global Partnership Events.`,
         data: { event_id: data.id },
         excludeUserId: user.id,
       })

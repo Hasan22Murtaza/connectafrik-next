@@ -105,7 +105,7 @@ export function GschSidebar() {
       <div className="mb-5 px-2">
       
         <h2 className="mt-0.5 font-semibold leading-tight text-content">
-          Global Hub
+          Global Partnership
         </h2>
        
       </div>

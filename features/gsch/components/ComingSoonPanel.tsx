@@ -27,7 +27,7 @@ export default function ComingSoonPanel({ module }: { module?: string | null }) 
       </div>
       <h2 className="text-lg font-semibold text-content">{label} is coming soon</h2>
       <p className="mt-2 text-sm leading-relaxed text-content-secondary">
-        All Phase 1–5 Global Hub modules are live. Try Agreements, Events, or Analytics
+        All Phase 1–5 Global Partnership modules are live. Try Agreements, Events, or Analytics
         from the sidebar.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">

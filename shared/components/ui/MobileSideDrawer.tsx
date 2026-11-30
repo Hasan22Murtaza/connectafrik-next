@@ -121,7 +121,7 @@ const MobileSideDrawer: React.FC<MobileSideDrawerProps> = ({
             icon: Award,
           },
           {
-            label: 'Global Hub',
+            label: 'Global Partnership',
             path: '/global-hub',
             icon: Globe,
           },

@@ -133,7 +133,7 @@ export async function PATCH(
       await notifyGschOrgOwners(supabase, existing.organization_id, {
         type: 'gsch_event_published',
         title: 'Event published',
-        message: `"${data.title}" is now published on Global Hub Events.`,
+        message: `"${data.title}" is now published on Global Partnership Events.`,
         data: { event_id: id },
         excludeUserId: user.id,
       })

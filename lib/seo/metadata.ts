@@ -19,9 +19,10 @@ export function displayName(author?: { full_name?: string | null; username?: str
   return author?.full_name?.trim() || author?.username?.trim() || 'CribsTalk member'
 }
 
-export function getNoIndexMetadata(title = SEO_SITE_NAME): Metadata {
+export function getNoIndexMetadata(title?: string): Metadata {
   return {
-    title,
+    // Avoid "CribsTalk | CribsTalk" when no page name is provided.
+    title: title ?? { absolute: SEO_SITE_NAME },
     robots: noIndexNoFollowRobots,
   }
 }

@@ -11,7 +11,7 @@ export const SEO_SITE_NAME = 'CribsTalk'
 export const SEO_SITE_TAGLINE = 'Where Every Voice Finds a Home'
 /** Short slogan for tight UI (footer, email sign-off). */
 export const SEO_SITE_TAGLINE_SHORT = 'Home for Every Voice'
-export const SEO_DEFAULT_TITLE = `${SEO_SITE_NAME} — ${SEO_SITE_TAGLINE}`
+export const SEO_DEFAULT_TITLE = `${SEO_SITE_NAME} | ${SEO_SITE_TAGLINE}`
 export const SEO_DEFAULT_DESCRIPTION =
   'CribsTalk is where every voice finds a home — a social platform for connecting with people, sharing moments, and discovering communities.'
 

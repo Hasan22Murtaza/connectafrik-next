@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   ...getRootMetadata(),
   title: {
     default: SEO_DEFAULT_TITLE,
-    template: `%s | ${SEO_SITE_NAME}`,
+    template: `${SEO_SITE_NAME} | %s`,
   },
   applicationName: SEO_SITE_NAME,
   icons: {

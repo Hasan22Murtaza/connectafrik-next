@@ -12,7 +12,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
     pathPrefixes: [],
     steps: [
       {
-        title: 'Welcome to the Global Hub!',
+        title: 'Welcome to the Global Partnership!',
         description:
           'Connect cities worldwide, create partnerships, explore collaboration opportunities, and build international relationships — all from this hub.',
       },
@@ -92,7 +92,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Organizations',
         description:
-          'Register and manage the organizations that represent your city or institution in the Global Hub.',
+          'Register and manage the organizations that represent your city or institution in the Global Partnership.',
       },
       {
         element: page('primary-cta'),
@@ -428,7 +428,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         element: page('primary-cta'),
         title: 'Create an event',
-        description: 'Publish events hosted by your organization for the global hub community.',
+        description: 'Publish events hosted by your organization for the Global Partnership community.',
         side: 'bottom',
         optional: true,
       },
@@ -453,7 +453,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         element: page('page-header'),
         title: 'Hub analytics',
-        description: 'Use these metrics to understand engagement across the Global Hub.',
+        description: 'Use these metrics to understand engagement across the Global Partnership.',
         side: 'bottom',
       },
     ],

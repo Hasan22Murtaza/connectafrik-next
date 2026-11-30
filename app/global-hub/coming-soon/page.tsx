@@ -10,7 +10,7 @@ function ComingSoonContent() {
   const module = searchParams.get('m')
 
   return (
-    <GschPageShell title="Coming soon" subtitle="This Global Hub module is planned for a later phase.">
+    <GschPageShell title="Coming soon" subtitle="This Global Partnership module is planned for a later phase.">
       <ComingSoonPanel module={module} />
     </GschPageShell>
   )

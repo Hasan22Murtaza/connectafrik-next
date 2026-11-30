@@ -85,7 +85,7 @@ export default function HomePanel() {
     return (
       <EmptyState
         title="Unable to load hub home"
-        description="Something went wrong loading your Global Hub overview. Please try again."
+        description="Something went wrong loading your Global Partnership overview. Please try again."
         action={
           <button type="button" className="btn-primary text-sm" onClick={() => load()}>
             Retry

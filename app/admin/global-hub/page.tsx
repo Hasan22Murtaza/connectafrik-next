@@ -28,7 +28,7 @@ export default function AdminGlobalHubPage() {
   return (
     <>
       <AdminPageHeader
-        title="Global Hub"
+        title="Global Partnership"
         description="Review verification requests, investment listings, and organization tiers."
         icon={Globe}
       />
@@ -36,7 +36,7 @@ export default function AdminGlobalHubPage() {
       <div
         className="mb-5 inline-flex max-w-full flex-wrap rounded-xl border border-gray-200 bg-white p-1 shadow-sm"
         role="tablist"
-        aria-label="Global Hub admin sections"
+        aria-label="Global Partnership admin sections"
       >
         {TABS.map(({ id, label }) => {
           const active = tab === id

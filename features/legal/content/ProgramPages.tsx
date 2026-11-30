@@ -108,7 +108,7 @@ export function SisterCitiesPage() {
       </p>
       <ul>
         <li>
-          <Link href="/global-hub">Open the Global Hub</Link>
+          <Link href="/global-hub">Open the Global Partnership</Link>
         </li>
         <li>
           <Link href="/global-hub/organization">Register an organization</Link>
@@ -135,7 +135,7 @@ export function RegisterCityPage() {
     <Page title="Register a city">
       <p>
         Create and publish a city profile in the{' '}
-        <Link href="/global-hub/organization">Global Hub</Link> after registering your organization.
+        <Link href="/global-hub/organization">Global Partnership</Link> after registering your organization.
         You can also email{' '}
         <a href="mailto:sistercities@cribstalk.com">sistercities@cribstalk.com</a> with the city or
         community name, country, a short description, and the name and role of the person submitting
@@ -153,7 +153,7 @@ export function SisterCityApplyPage() {
   return (
     <Page title="Apply for a partnership">
       <p>
-        Start in the <Link href="/global-hub">Global Hub</Link> by verifying your organization, then
+        Start in the <Link href="/global-hub">Global Partnership</Link> by verifying your organization, then
         explore cities on <Link href="/global-hub/discover">Discover</Link>. You can also email{' '}
         <a href="mailto:sistercities@cribstalk.com">sistercities@cribstalk.com</a> with both
         communities, the kind of exchange you want (education, culture, environment, or another
@@ -169,7 +169,7 @@ export function PartnershipsPage() {
     <Page title="Partnership requests">
       <p>
         Organizations and cities can propose a collaboration in the{' '}
-        <Link href="/global-hub">Global Hub</Link> or by emailing{' '}
+        <Link href="/global-hub">Global Partnership</Link> or by emailing{' '}
         <a href="mailto:partnerships@cribstalk.com">partnerships@cribstalk.com</a> or{' '}
         <a href="mailto:sistercities@cribstalk.com">sistercities@cribstalk.com</a>. Include who you
         represent and what you want to do together.
@@ -188,7 +188,7 @@ export function EconomicDevelopmentPage() {
       <p>
         The sister-cities area can be used to share economic development initiatives, trade
         interests, and innovation projects. Use the{' '}
-        <Link href="/global-hub">Global Hub</Link> to publish city profiles and connect with
+        <Link href="/global-hub">Global Partnership</Link> to publish city profiles and connect with
         partners. Listings and offers must be honest and must follow the{' '}
         <Link href="/tradehub-policy">TradeHub Policy</Link> and{' '}
         <Link href="/marketplace-policy">Marketplace Policy</Link> when something is offered for sale.

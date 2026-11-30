@@ -1156,7 +1156,7 @@ export interface GschAnalyticsSnapshot {
   } | null
 }
 
-/** City-to-city link drawn on the Global Hub map. */
+/** City-to-city link drawn on the Global Partnership map. */
 export interface GschMapConnection {
   id: string
   from_city_id: string
