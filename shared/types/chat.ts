@@ -7,6 +7,9 @@ export interface ChatParticipant {
   id: string
   name: string
   avatarUrl?: string
+  /** Sanitized profile presence; omitted when privacy hides it */
+  status?: PresenceStatus | string | null
+  last_seen?: string | null
 }
 
 export interface ChatMessageMetadata {

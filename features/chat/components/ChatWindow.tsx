@@ -14,6 +14,7 @@ import type {
 } from "@/features/chat/types/chatHeaderOptionsMenu";
 import type { ChatAttachment } from "@/features/chat/services/supabaseMessagingService";
 import { apiClient } from "@/lib/api-client";
+import { supabase } from "@/lib/supabase";
 import { useMembers, type Member } from "@/shared/hooks/useMembers";
 import {
   deriveUserPresence,
@@ -23,6 +24,7 @@ import { useTypingIndicator } from "@/shared/hooks/useTypingIndicator";
 import {
   getPresentUserIds,
   subscribeChatPresenceSync,
+  trackPresence,
 } from "@/shared/services/chatPresenceRealtime";
 import {
   FileUploadResult,
@@ -372,11 +374,29 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const { members } = useMembers(Boolean(forwardingMessage));
 
   const [presentUserIds, setPresentUserIds] = useState<Set<string>>(() => new Set());
+  const [peerPresence, setPeerPresence] = useState<{
+    status: string | null;
+    last_seen: string | null;
+  } | null>(null);
+
   useEffect(() => {
     if (!currentUser?.id) return;
     const tick = () => setPresentUserIds(new Set(getPresentUserIds()));
     tick();
-    return subscribeChatPresenceSync(tick);
+    const unsub = subscribeChatPresenceSync(tick);
+    // Re-assert own presence when tab becomes visible so peer clients see join/sync.
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      tick();
+      void trackPresence(currentUser.id);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
+    return () => {
+      unsub();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
+    };
   }, [currentUser?.id]);
 
   // Typing indicator
@@ -660,20 +680,108 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     return members.find((m) => m.id === primaryParticipant.id) ?? null;
   }, [primaryParticipant?.id, members]);
 
+  // Keep "last seen today at …" fresh without refetching members.
+  const [presenceClockMs, setPresenceClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (isGroupThread || !primaryParticipant?.id) return;
+    const id = window.setInterval(() => setPresenceClockMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, [isGroupThread, primaryParticipant?.id]);
+
+  // Live peer status/last_seen (members list only loads for forward modal).
+  useEffect(() => {
+    if (isGroupThread || !primaryParticipant?.id) {
+      setPeerPresence(null);
+      return;
+    }
+    const peerId = primaryParticipant.id;
+    let cancelled = false;
+
+    const applyRow = (row: { status?: string | null; last_seen?: string | null }) => {
+      if (cancelled) return;
+      setPeerPresence({
+        status: row.status ?? null,
+        last_seen: row.last_seen ?? null,
+      });
+    };
+
+    const fetchPeer = async () => {
+      try {
+        const res = await apiClient.get<{
+          data?: { status?: string | null; last_seen?: string | null };
+          status?: string | null;
+          last_seen?: string | null;
+        }>(`/api/users/${peerId}`);
+        const row = (res as any)?.data ?? res;
+        applyRow({
+          status: row?.status ?? null,
+          last_seen: row?.last_seen ?? null,
+        });
+      } catch {
+        /* keep previous / thread participant fallback */
+      }
+    };
+
+    void fetchPeer();
+
+    const channel = supabase
+      .channel(`peer-presence:${threadId}:${peerId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "profiles",
+          filter: `id=eq.${peerId}`,
+        },
+        (payload) => {
+          const row = payload.new as { status?: string | null; last_seen?: string | null };
+          applyRow(row);
+        }
+      )
+      .subscribe();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void fetchPeer();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") void fetchPeer();
+    }, 45_000);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(poll);
+      try {
+        supabase.removeChannel(channel);
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [isGroupThread, primaryParticipant?.id, threadId]);
+
   const participantPresenceById = useMemo(() => {
     const rec: Record<string, PresenceStatus> = {};
-    thread?.participants?.forEach((p: { id: string }) => {
+    thread?.participants?.forEach((p: ChatParticipant) => {
       if (presentUserIds.has(p.id)) {
         rec[p.id] = "online";
         return;
       }
       const m = members.find((mem) => mem.id === p.id);
-      rec[p.id] = m
-        ? deriveUserPresence({ status: m.status, last_seen: m.last_seen })
-        : "offline";
+      const isPeer = primaryParticipant?.id === p.id;
+      const status =
+        (isPeer ? peerPresence?.status : null) ?? m?.status ?? p.status ?? null;
+      const lastSeen =
+        (isPeer ? peerPresence?.last_seen : null) ?? m?.last_seen ?? p.last_seen ?? null;
+      rec[p.id] =
+        status || lastSeen
+          ? deriveUserPresence({ status, last_seen: lastSeen })
+          : "offline";
     });
     return rec;
-  }, [thread?.participants, members, presentUserIds]);
+  }, [thread?.participants, members, presentUserIds, primaryParticipant?.id, peerPresence]);
 
   const directSubtitle = useMemo(() => {
     if (isGroupThread) return null;
@@ -681,16 +789,29 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     if (presentUserIds.has(primaryParticipant.id)) {
       return "Online";
     }
-    return formatContactPresenceLine(
-      primaryMember?.status ?? null,
-      primaryMember?.last_seen ?? null
-    );
+    // Prefer live peer presence, then members (forward picker), then thread participant snapshot.
+    const status =
+      peerPresence?.status ??
+      primaryMember?.status ??
+      primaryParticipant.status ??
+      null;
+    const lastSeen =
+      peerPresence?.last_seen ??
+      primaryMember?.last_seen ??
+      primaryParticipant.last_seen ??
+      null;
+    return formatContactPresenceLine(status, lastSeen);
   }, [
     isGroupThread,
     primaryParticipant?.id,
+    primaryParticipant?.status,
+    primaryParticipant?.last_seen,
     primaryMember?.status,
     primaryMember?.last_seen,
+    peerPresence?.status,
+    peerPresence?.last_seen,
     presentUserIds,
+    presenceClockMs,
   ]);
 
   /** `/user/[id]` is keyed by the peer's profile id. */
@@ -745,6 +866,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     }>
   >([]);
   const [groupInfoLoading, setGroupInfoLoading] = useState(false);
+  const [groupMemberCount, setGroupMemberCount] = useState(0);
+  const [keyboardInsetPx, setKeyboardInsetPx] = useState(0);
   const [showAddMembersModal, setShowAddMembersModal] = useState(false);
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
   const [memberMenuId, setMemberMenuId] = useState<string | null>(null);
@@ -877,6 +1000,51 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   }, [forwardingMessage]);
 
   useEffect(() => {
+    if (!isGroupThread || !threadId) {
+      setGroupMemberCount(thread?.participants?.length ?? 0);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiClient.get<
+          | Array<{ user_id?: string }>
+          | { data?: Array<{ user_id?: string }> }
+        >(`/api/chat/threads/${threadId}/participants`);
+        const rows = Array.isArray(res) ? res : (res?.data ?? []);
+        if (!cancelled) {
+          setGroupMemberCount(
+            rows.length > 0 ? rows.length : thread?.participants?.length ?? 0
+          );
+        }
+      } catch {
+        if (!cancelled) {
+          setGroupMemberCount(thread?.participants?.length ?? 0);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isGroupThread, threadId, thread?.participants?.length]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const syncKeyboardInset = () => {
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      setKeyboardInsetPx(inset > 40 ? Math.round(inset) : 0);
+    };
+    syncKeyboardInset();
+    vv.addEventListener("resize", syncKeyboardInset);
+    vv.addEventListener("scroll", syncKeyboardInset);
+    return () => {
+      vv.removeEventListener("resize", syncKeyboardInset);
+      vv.removeEventListener("scroll", syncKeyboardInset);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!showParticipantsList || !threadId) return;
     let cancelled = false;
     void (async () => {
@@ -943,6 +1111,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         if (!cancelled) {
           setParticipantRolesById(map);
           setGroupInfoMembers(merged);
+          setGroupMemberCount(merged.length);
         }
       } catch {
         if (!cancelled) {
@@ -3226,7 +3395,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   : isMarketplaceThread && marketplaceProductTitle
                     ? `TradeHub · ${marketplaceProductTitle}`
                     : isGroupThread
-                      ? `${thread?.participants?.length ?? 0} members`
+                      ? `${groupInfoMembers.length || groupMemberCount || thread?.participants?.length || 0} members`
                       : (directSubtitle ?? "Offline")}
               </button>
             </div>
@@ -3470,9 +3639,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         <div className={`relative bg-white ${mediaComposerOpen ? "hidden" : ""} ${isPageVariant ? "flex min-h-0 flex-1 flex-col" : ""}`}>
           <div
             ref={messagesScrollRef}
-            className={`chat-messages-pane flex flex-col space-y-1 overflow-y-auto overflow-x-hidden bg-white px-2 py-2 sm:px-4 sm:py-3 ${isPageVariant ? "min-h-0 flex-1" : "h-[250px] sm:h-[290px]"} ${typingUserIds.length > 0 ? "pb-12" : ""
+            style={
+              isPageVariant && keyboardInsetPx > 0
+                ? { paddingBottom: Math.max(12, keyboardInsetPx * 0.15) }
+                : undefined
+            }
+            className={`chat-messages-pane overflow-y-auto overflow-x-hidden bg-white px-2 py-2 sm:px-4 sm:py-3 ${isPageVariant ? "min-h-0 flex-1" : "h-[250px] sm:h-[290px]"} ${typingUserIds.length > 0 ? "pb-12" : ""
               }`}
           >
+            <div
+              className={`flex min-h-full flex-col space-y-1 ${
+                displayMessages.length > 0 && !searchLoading ? "justify-end" : ""
+              }`}
+            >
             <div ref={messagesTopSentinelRef} className="h-1 w-full shrink-0" aria-hidden />
             {!isMessagesLoading && isLoadingOlderMessages && (
               <div className="flex justify-center py-2">
@@ -3480,18 +3659,18 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               </div>
             )}
             {searchLoading && messageSearchKeyword.trim() ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16">
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16">
                 <div className="h-10 w-10 animate-pulse rounded-full bg-surface-secondary" />
                 <div className="h-3 w-40 animate-pulse rounded-full bg-surface-secondary" />
                 <p className="text-sm text-content-secondary">Searching messages…</p>
               </div>
             ) : isMessagesLoading && displayMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16">
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16">
                 <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
                 <p className="text-sm text-content-secondary">Loading messages…</p>
               </div>
             ) : displayMessages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center animate-[chatFadeIn_220ms_ease-out]">
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center animate-[chatFadeIn_220ms_ease-out]">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface/90 text-2xl shadow-sm ring-1 ring-border-subtle">
                   💬
                 </div>
@@ -3622,7 +3801,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 );
               })
             )}
-            <div aria-hidden="true" />
+            </div>
           </div>
 
           {translateHintLanguage && typeof document !== "undefined"
@@ -3715,12 +3894,18 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         <form
           id={`chat-composer-${threadId}`}
           onSubmit={handleSend}
+          style={
+            isPageVariant && keyboardInsetPx > 0
+              ? { paddingBottom: `max(0.5rem, ${keyboardInsetPx}px)` }
+              : undefined
+          }
           className={`relative overflow-visible border-t border-[#e9edef] bg-[#f0f2f5] px-2 py-1.5 sm:px-2.5 sm:py-2 dark:border-border dark:bg-surface ${isPageVariant ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "rounded-bl-2xl rounded-br-2xl"
             } ${messagingBlocked ? "pointer-events-none opacity-60" : ""} ${selectionMode || mediaComposerOpen ? "hidden" : ""}`}
           ref={attachMenuRef}
         >
           <ChatAttachmentMenu
             open={attachmentMenuOpen}
+            inputIdPrefix={threadId}
             onFilesSelected={handleFilesSelected}
             onClose={() => setAttachmentMenuOpen(false)}
             onOpenCamera={() => setWebcamOpen(true)}

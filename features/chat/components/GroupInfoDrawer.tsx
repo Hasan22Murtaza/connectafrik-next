@@ -92,6 +92,7 @@ export default function GroupInfoDrawer({
   const [membersLoading, setMembersLoading] = useState(false);
   const [mediaPreview, setMediaPreview] = useState<MediaPreviewItem[]>([]);
   const [mediaCount, setMediaCount] = useState(0);
+  const [mediaHasMore, setMediaHasMore] = useState(false);
   const [mediaLoading, setMediaLoading] = useState(false);
 
   const [localName, setLocalName] = useState(threadName);
@@ -158,13 +159,13 @@ export default function GroupInfoDrawer({
       });
       const items = Array.isArray(res?.items) ? res.items : [];
       setMediaPreview(items.slice(0, 4));
-      // Approximate count from first page; gallery shows full set
-      setMediaCount(
-        items.length >= 8 ? items.length : items.length
-      );
+      setMediaHasMore(Boolean(res?.hasMore));
+      // First-page count; show 8+ when more pages exist (API has no total).
+      setMediaCount(items.length);
     } catch {
       setMediaPreview([]);
       setMediaCount(0);
+      setMediaHasMore(false);
     } finally {
       setMediaLoading(false);
     }
@@ -671,7 +672,11 @@ export default function GroupInfoDrawer({
                   Media, links and docs
                 </span>
                 <span className="text-[14px] text-[#667781]">
-                  {mediaLoading ? "…" : mediaCount || mediaPreview.length || ""}
+                  {mediaLoading
+                    ? "…"
+                    : mediaCount
+                      ? `${mediaCount}${mediaHasMore ? "+" : ""}`
+                      : mediaPreview.length || ""}
                 </span>
                 <ChevronRight className="h-4 w-4 text-[#667781]" />
               </div>

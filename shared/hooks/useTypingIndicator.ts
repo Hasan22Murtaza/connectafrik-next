@@ -110,6 +110,23 @@ export function useTypingIndicator(
     }, 2_000);
 
     return () => {
+      // Stop typing on this thread before tearing down the channel (switch/unmount).
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+      if (isTypingRef.current) {
+        try {
+          channel.send({
+            type: "broadcast",
+            event: "typing",
+            payload: { user_id: currentUserId, is_typing: false },
+          });
+        } catch {
+          /* ignore */
+        }
+        isTypingRef.current = false;
+      }
       supabase.removeChannel(channel);
       channelRef.current = null;
       lastSeenRef.current.clear();
@@ -117,22 +134,6 @@ export function useTypingIndicator(
       if (cleanupIntervalRef.current) clearInterval(cleanupIntervalRef.current);
     };
   }, [threadId, currentUserId]);
-
-  // ---------- cleanup on unmount ----------
-  useEffect(() => {
-    return () => {
-      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      // Broadcast stop-typing before leaving
-      if (isTypingRef.current && channelRef.current && currentUserId) {
-        channelRef.current.send({
-          type: "broadcast",
-          event: "typing",
-          payload: { user_id: currentUserId, is_typing: false },
-        });
-        isTypingRef.current = false;
-      }
-    };
-  }, [currentUserId]);
 
   return {
     /** IDs of other users currently typing in this thread */

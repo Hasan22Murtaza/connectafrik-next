@@ -368,10 +368,43 @@ export default function ChatSidebar({
       setThreads((prev) =>
         prev.map((t) => (t.id === tid ? { ...t, unread_count: 0 } : t))
       );
+      setMpThreads((prev) =>
+        prev.map((t) => (t.id === tid ? { ...t, unread_count: 0 } : t))
+      );
+    };
+    const onPreviewUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        threadId?: string;
+        last_message_preview?: string | null;
+        last_message_at?: string;
+        unreadDelta?: number;
+        name?: string;
+      }>).detail;
+      const tid = detail?.threadId;
+      if (!tid) return;
+      const patch = (t: ChatThread): ChatThread => {
+        if (t.id !== tid) return t;
+        const unreadDelta = typeof detail.unreadDelta === "number" ? detail.unreadDelta : 0;
+        return {
+          ...t,
+          name: detail.name || t.name,
+          last_message_preview:
+            detail.last_message_preview !== undefined
+              ? detail.last_message_preview
+              : t.last_message_preview,
+          last_message_at: detail.last_message_at || t.last_message_at,
+          unread_count: Math.max(0, (t.unread_count ?? 0) + unreadDelta),
+        };
+      };
+      setThreads((prev) => prev.map(patch));
+      setMpThreads((prev) => prev.map(patch));
     };
     window.addEventListener(CHAT_THREAD_MARKED_READ_EVENT, onMarkedRead as EventListener);
-    return () =>
+    window.addEventListener("chatThreadPreviewUpdated", onPreviewUpdated as EventListener);
+    return () => {
       window.removeEventListener(CHAT_THREAD_MARKED_READ_EVENT, onMarkedRead as EventListener);
+      window.removeEventListener("chatThreadPreviewUpdated", onPreviewUpdated as EventListener);
+    };
   }, []);
 
   useEffect(() => {
@@ -387,6 +420,26 @@ export default function ChatSidebar({
     return () => document.removeEventListener("mousedown", closeMenu);
   }, [menuThreadId]);
 
+  const overlayLiveThreadFields = useCallback((local: ChatThread, ctx?: ChatThread): ChatThread => {
+    if (!ctx) return local;
+    return {
+      ...local,
+      // Only overlay live preview/unread/title fields — never replace participants from stubs.
+      name: ctx.name || local.name,
+      last_message_preview:
+        ctx.last_message_preview !== undefined ? ctx.last_message_preview : local.last_message_preview,
+      last_message_at: ctx.last_message_at || local.last_message_at,
+      unread_count:
+        typeof ctx.unread_count === "number" ? ctx.unread_count : local.unread_count,
+      disappearing_duration_sec:
+        ctx.disappearing_duration_sec !== undefined
+          ? ctx.disappearing_duration_sec
+          : local.disappearing_duration_sec,
+      banner_url: ctx.banner_url !== undefined ? ctx.banner_url : local.banner_url,
+      updated_at: ctx.updated_at || local.updated_at,
+    };
+  }, []);
+
   const mergedThreads = useMemo(() => {
     // Membership comes from the API (general category). The realtime context
     // pool overlays live fields (unread, last message); keep local prefs.
@@ -397,19 +450,7 @@ export default function ChatSidebar({
         ? [...threads, ...searchThreads.filter((thread) => !loadedThreadIds.has(thread.id))]
         : threads;
     return rows
-      .map((t) => {
-        const ctx = ctxById.get(t.id);
-        if (!ctx) return t;
-        return {
-          ...ctx,
-          archived: t.archived,
-          pinned: t.pinned,
-          pinned_at: t.pinned_at,
-          is_block: t.is_block,
-          is_locked: t.is_locked,
-          locked_at: t.locked_at,
-        };
-      })
+      .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
       .sort((a, b) => {
         const pinA = a.pinned ? 1 : 0;
         const pinB = b.pinned ? 1 : 0;
@@ -423,20 +464,20 @@ export default function ChatSidebar({
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [threads, searchThreads, searchResultQuery, query, contextThreads]);
+  }, [threads, searchThreads, searchResultQuery, query, contextThreads, overlayLiveThreadFields]);
 
   const marketplaceThreads = useMemo(() => {
     // Membership from the API (marketplace category); overlay live fields by id.
     const ctxById = new Map(contextThreads.map((t) => [t.id, t]));
     return mpThreads
-      .map((t) => ctxById.get(t.id) ?? t)
+      .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
       .filter((t) => !t.archived && !t.is_block && !t.is_locked)
       .sort((a, b) => {
         const aTime = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [mpThreads, contextThreads]);
+  }, [mpThreads, contextThreads, overlayLiveThreadFields]);
 
   const matchesSearch = useCallback(
     (t: ChatThread) => {
@@ -1421,7 +1462,7 @@ export default function ChatSidebar({
         </div>
       ) : (
         <div
-          className="flex-1 overflow-y-auto"
+          className="flex-1 overflow-y-auto [scrollbar-gutter:stable]"
           onScroll={filter === "all" && !query ? handleThreadsScroll : undefined}
         >
           {query && (searchLoading || searchResultQuery !== query) ? (

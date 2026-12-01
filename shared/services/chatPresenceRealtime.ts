@@ -71,24 +71,38 @@ export async function initChatPresenceRealtime(userId: string): Promise<void> {
     .on('presence', { event: 'join' }, notifyListeners)
     .on('presence', { event: 'leave' }, notifyListeners)
 
-  await new Promise<void>((resolve, reject) => {
+  await new Promise<void>((resolve) => {
     if (!channel) {
-      reject(new Error('no channel'))
+      resolve()
       return
+    }
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      resolve()
     }
     channel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED' && channel) {
         try {
           await trackPresence(userId)
           notifyListeners()
-          resolve()
         } catch (e) {
-          reject(e)
+          console.warn('trackPresence failed:', e)
         }
+        finish()
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        reject(new Error(String(status)))
+        console.warn('Presence channel status:', status)
+        // Keep channel reference for later retries via trackPresence/heartbeat.
+        finish()
       }
     })
+    // Don't block app boot if Realtime is slow.
+    if (typeof window !== 'undefined') {
+      window.setTimeout(finish, 8_000)
+    } else {
+      finish()
+    }
   })
 }
 

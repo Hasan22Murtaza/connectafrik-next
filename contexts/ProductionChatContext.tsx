@@ -71,15 +71,89 @@ function mergeChatMessageRealtime(prev: ChatMessage, incoming: ChatMessage): Cha
 }
 
 function sortChatMessagesByCreatedAt(messages: ChatMessage[]): ChatMessage[] {
-  return [...messages].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-  )
+  return [...messages].sort((a, b) => {
+    const ta = new Date(a.created_at).getTime()
+    const tb = new Date(b.created_at).getTime()
+    if (ta !== tb) return ta - tb
+    return String(a.id).localeCompare(String(b.id))
+  })
 }
+
+function previewFromChatMessage(message: ChatMessage): string | null {
+  if (message.is_deleted) return 'This message was deleted'
+  if (message.view_once) {
+    const kind = (message.metadata as { view_once_kind?: string } | undefined)?.view_once_kind
+    if (kind === 'video') return '🎥 Video'
+    return '📷 Photo'
+  }
+  if (message.e2ee_version === 2 || message.e2ee_version === 3) {
+    if (message.e2ee_locked || !message.content?.trim()) return '🔒 Encrypted message'
+  }
+  const text = (message.content || '').trim()
+  if (text) return text.length > 100 ? `${text.slice(0, 97)}...` : text
+  const attachments = message.attachments || []
+  if (attachments.length > 0) {
+    if (attachments.some((a) => a.type === 'image')) return '📷 Photo'
+    if (attachments.some((a) => a.type === 'video')) return '🎥 Video'
+    if (attachments.some((a) => a.mimeType?.startsWith('audio/') || a.name?.match(/\.(webm|ogg|m4a|mp3)$/i))) {
+      return '🎤 Voice message'
+    }
+    return 'Shared an attachment'
+  }
+  const mt = message.message_type || ''
+  if (mt === 'image') return '📷 Photo'
+  if (mt === 'video') return '🎥 Video'
+  if (mt === 'audio' || mt === 'voice') return '🎤 Voice message'
+  if (mt === 'file' || mt === 'document') return 'Shared an attachment'
+  return text || null
+}
+
+const SKIP_THREAD_PREVIEW_MESSAGE_TYPES = new Set([
+  'initiated',
+  'ringing',
+  'active',
+  'declined',
+  'ended',
+  'missed',
+  'failed',
+  'accepted_on_another_device',
+  'disappearing_messages',
+])
 
 function readClientSendId(metadata: ChatMessage['metadata']): string | undefined {
   if (!metadata || typeof metadata !== 'object') return undefined
   const raw = (metadata as Record<string, unknown>).__clientSendId
   return typeof raw === 'string' && raw.length > 0 ? raw : undefined
+}
+
+function mergeMessagesWithRealtimeDedupe(
+  current: ChatMessage[],
+  incoming: ChatMessage[]
+): ChatMessage[] {
+  const byId = new Map<string, ChatMessage>()
+
+  current.forEach((msg) => {
+    byId.set(msg.id, msg)
+  })
+
+  for (const message of incoming) {
+    const sendId = readClientSendId(message.metadata)
+    if (sendId) {
+      for (const [id, existing] of byId) {
+        if (
+          id.startsWith('optimistic:') &&
+          readClientSendId(existing.metadata) === sendId
+        ) {
+          byId.delete(id)
+          break
+        }
+      }
+    }
+    const prev = byId.get(message.id)
+    byId.set(message.id, prev ? mergeChatMessageRealtime(prev, message) : message)
+  }
+
+  return sortChatMessagesByCreatedAt(Array.from(byId.values()))
 }
 
 function newClientSendId(): string {
@@ -219,6 +293,21 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
   const dispatchedIncomingCallIdsRef = useRef<Set<string>>(new Set())
   /** Main window: pause any call poll while a call is active (accept is signaled via postMessage). */
   const pauseIncomingCallsPollRef = useRef(false)
+  const messageCatchUpInFlightRef = useRef<Set<string>>(new Set())
+  const focusedThreadId = useMemo(() => {
+    if (!pathname?.startsWith('/chat/')) return null
+    const raw = pathname.slice('/chat/'.length).split(/[/?#]/)[0] || ''
+    if (!raw || raw === 'calls') return null
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
+    }
+  }, [pathname])
+  const focusedThreadIdRef = useRef<string | null>(focusedThreadId)
+  useEffect(() => {
+    focusedThreadIdRef.current = focusedThreadId
+  }, [focusedThreadId])
 
   const userId = user?.id
   const userEmail = user?.email
@@ -342,6 +431,9 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
   const openThread = useCallback(async (threadId: string, seedThread?: ChatThread | null) => {
     supabaseMessagingService.allowRealtimeForThread(threadId)
 
+    // Subscribe immediately — do not wait on detail fetch or realtime is delayed/missed.
+    setOpenThreads((prev) => (prev.includes(threadId) ? prev : [...prev, threadId]))
+
     if (seedThread?.id === threadId) {
       setThreads((prev) => {
         if (prev.some((t) => t.id === threadId)) return prev
@@ -374,13 +466,6 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       }
     }
 
-    setOpenThreads((prev) => {
-      if (!prev.includes(threadId)) {
-        return [...prev, threadId]
-      }
-      return prev
-    })
-
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('openChatThread', { detail: { threadId } }))
     }
@@ -392,6 +477,59 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       window.dispatchEvent(new CustomEvent('closeChatThread', { detail: { threadId } }))
     }
   }, [])
+
+  const applyThreadPreviewFromMessage = useCallback(
+    (threadId: string, message: ChatMessage, opts?: { isNew?: boolean }) => {
+      if (!currentUser?.id) return
+      const mt = message.message_type || ''
+      if (SKIP_THREAD_PREVIEW_MESSAGE_TYPES.has(mt)) return
+
+      const preview = previewFromChatMessage(message)
+      const at = message.created_at || new Date().toISOString()
+      const isOwn = message.sender_id === currentUser.id
+      const isFocused = focusedThreadIdRef.current === threadId
+      const bumpUnread =
+        Boolean(opts?.isNew) &&
+        !isOwn &&
+        !isFocused &&
+        !message.is_deleted &&
+        !(currentUser.id && message.deleted_for?.includes(currentUser.id))
+
+      setThreads((prev) => {
+        const idx = prev.findIndex((t) => t.id === threadId)
+        if (idx < 0) return prev
+        const existing = prev[idx]
+        const nextUnread = bumpUnread
+          ? (existing.unread_count ?? 0) + 1
+          : existing.unread_count ?? 0
+        const next: ChatThread = {
+          ...existing,
+          last_message_preview:
+            preview !== null ? preview : existing.last_message_preview,
+          last_message_at: at,
+          updated_at: at,
+          unread_count: nextUnread,
+        }
+        const without = [...prev.slice(0, idx), ...prev.slice(idx + 1)]
+        return [next, ...without]
+      })
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('chatThreadPreviewUpdated', {
+            detail: {
+              threadId,
+              last_message_preview: preview,
+              last_message_at: at,
+              unreadDelta: bumpUnread ? 1 : 0,
+              clearUnread: false,
+            },
+          })
+        )
+      }
+    },
+    [currentUser?.id]
+  )
 
   const handleGroupChatLeft = useCallback(
     (e: Event) => {
@@ -674,6 +812,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
         }
         return { ...prev, [threadId]: sortChatMessagesByCreatedAt([...current, message]) }
       })
+      applyThreadPreviewFromMessage(threadId, message, { isNew: true })
       return true
     } catch (error) {
       console.error('Error sending message:', error)
@@ -710,7 +849,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       }
       return false
     }
-  }, [currentUser])
+  }, [currentUser, applyThreadPreviewFromMessage])
 
   const markThreadRead = useCallback(async (threadId: string) => {
     if (!currentUser) return
@@ -1675,7 +1814,8 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
 
       for (const threadId of openThreads) {
         const listed = threadsRef.current.find((t) => t.id === threadId)
-        if (!listed || (listed.is_locked && !isThreadUnlocked(threadId))) {
+        // Allow load before thread detail arrives; only skip known locked threads.
+        if (listed?.is_locked && !isThreadUnlocked(threadId)) {
           continue
         }
         // Skip threads that already have an initial page loaded (avoid duplicate page=0).
@@ -1742,13 +1882,25 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
 
     openThreads.forEach(threadId => {
       const listed = threadsRef.current.find((t) => t.id === threadId)
-      if (!listed || (listed.is_locked && !isThreadUnlocked(threadId))) {
+      // Subscribe as soon as the thread is open — waiting for detail fetch dropped realtime.
+      if (listed?.is_locked && !isThreadUnlocked(threadId)) {
         return
       }
       const unsubscribe = supabaseMessagingService.subscribeToThread(threadId, (message) => {
+        const cached = messagesRef.current[threadId] || []
+        const incomingSendId = readClientSendId(message.metadata)
+        const matchesOptimistic =
+          Boolean(incomingSendId) &&
+          cached.some(
+            (m) =>
+              m.id.startsWith('optimistic:') &&
+              readClientSendId(m.metadata) === incomingSendId
+          )
+        const alreadyPresent = cached.some((m) => m.id === message.id)
+        const isNewMessage = !alreadyPresent && !matchesOptimistic
+
         setMessages(prev => {
           const current = prev[threadId] || []
-          const incomingSendId = readClientSendId(message.metadata)
           if (incomingSendId) {
             const optIdx = current.findIndex(
               (m) =>
@@ -1772,6 +1924,8 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
           }
           return { ...prev, [threadId]: sortChatMessagesByCreatedAt([...current, message]) }
         })
+
+        applyThreadPreviewFromMessage(threadId, message, { isNew: isNewMessage })
 
         // Incoming calls use call_sessions + tryDispatchIncomingFromCallSession only (no chat_messages).
         // Clear call request when call finishes (missed or ended) so UI updates for both parties.
@@ -1817,7 +1971,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
     }
     // Use threadsRef for lock checks — do not resubscribe when thread list metadata changes.
-  }, [currentUser, openThreads, clearCallRequest, isThreadUnlocked, unlockedThreadKey])
+  }, [currentUser, openThreads, clearCallRequest, isThreadUnlocked, unlockedThreadKey, applyThreadPreviewFromMessage])
 
   useEffect(() => {
     if (!currentUser?.id) return
@@ -1870,37 +2024,38 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
         },
         async (payload) => {
           const readReceipt = payload.new as { message_id: string; user_id: string }
-          
-          setMessages(prev => {
-            const updated: Record<string, ChatMessage[]> = {}
-            let hasChanges = false
+          if (!readReceipt?.message_id) return
 
-            Object.entries(prev).forEach(([threadId, threadMessages]) => {
-              const messageIndex = threadMessages.findIndex(m => m.id === readReceipt.message_id)
-              if (messageIndex !== -1) {
-                const message = threadMessages[messageIndex]
-                const updatedReadBy = message.read_by || []
-                
-                if (!updatedReadBy.includes(readReceipt.user_id)) {
-                  const updatedMessage = {
-                    ...message,
-                    read_by: [...updatedReadBy, readReceipt.user_id]
-                  }
-                  updated[threadId] = [
-                    ...threadMessages.slice(0, messageIndex),
-                    updatedMessage,
-                    ...threadMessages.slice(messageIndex + 1)
-                  ]
-                  hasChanges = true
-                } else {
-                  updated[threadId] = threadMessages
-                }
-              } else {
-                updated[threadId] = threadMessages
-              }
-            })
+          // Early exit: ignore receipts for messages not currently cached.
+          let knownThreadId: string | null = null
+          for (const [threadId, threadMessages] of Object.entries(messagesRef.current)) {
+            if (threadMessages.some((m) => m.id === readReceipt.message_id)) {
+              knownThreadId = threadId
+              break
+            }
+          }
+          if (!knownThreadId) return
 
-            return hasChanges ? updated : prev
+          setMessages((prev) => {
+            const threadMessages = prev[knownThreadId!]
+            if (!threadMessages) return prev
+            const messageIndex = threadMessages.findIndex((m) => m.id === readReceipt.message_id)
+            if (messageIndex === -1) return prev
+            const message = threadMessages[messageIndex]
+            const updatedReadBy = message.read_by || []
+            if (updatedReadBy.includes(readReceipt.user_id)) return prev
+            const updatedMessage = {
+              ...message,
+              read_by: [...updatedReadBy, readReceipt.user_id],
+            }
+            return {
+              ...prev,
+              [knownThreadId!]: [
+                ...threadMessages.slice(0, messageIndex),
+                updatedMessage,
+                ...threadMessages.slice(messageIndex + 1),
+              ],
+            }
           })
         }
       )
@@ -1910,6 +2065,129 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       supabase.removeChannel(channel)
     }
   }, [userId])
+
+  // Live thread list metadata (last message / title) for open + known threads.
+  // Never trust stub unread_count (chat_threads aggregate ≠ per-user unread).
+  useEffect(() => {
+    if (!currentUser) return
+    return supabaseMessagingService.subscribeToUserThreads(currentUser, (thread) => {
+      setThreads((prev) => {
+        const idx = prev.findIndex((t) => t.id === thread.id)
+        if (idx < 0) return prev
+        const existing = prev[idx]
+        const next: ChatThread = {
+          ...existing,
+          name: thread.name || existing.name,
+          last_message_preview:
+            thread.last_message_preview !== undefined
+              ? thread.last_message_preview
+              : existing.last_message_preview,
+          last_message_at: thread.last_message_at || existing.last_message_at,
+          updated_at: thread.updated_at || existing.updated_at,
+          disappearing_duration_sec:
+            thread.disappearing_duration_sec !== undefined
+              ? thread.disappearing_duration_sec
+              : existing.disappearing_duration_sec,
+          banner_url:
+            thread.banner_url !== undefined ? thread.banner_url : existing.banner_url,
+        }
+        const without = [...prev.slice(0, idx), ...prev.slice(idx + 1)]
+        return [next, ...without]
+      })
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('chatThreadPreviewUpdated', {
+            detail: {
+              threadId: thread.id,
+              last_message_preview: thread.last_message_preview,
+              last_message_at: thread.last_message_at,
+              unreadDelta: 0,
+              name: thread.name,
+            },
+          })
+        )
+      }
+    })
+  }, [currentUser])
+
+  // Catch-up for missed chat_messages while backgrounded / reconnecting.
+  useEffect(() => {
+    if (!currentUser?.id) return
+
+    const catchUpOpenThreads = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      const openIds = [...openThreads]
+      for (const threadId of openIds) {
+        const listed = threadsRef.current.find((t) => t.id === threadId)
+        if (listed?.is_locked && !isThreadUnlocked(threadId)) continue
+        if (messageCatchUpInFlightRef.current.has(threadId)) continue
+        if (!Object.prototype.hasOwnProperty.call(messagesRef.current, threadId)) continue
+
+        messageCatchUpInFlightRef.current.add(threadId)
+        try {
+          const { messages: latest } = await supabaseMessagingService.getThreadMessages(threadId, {
+            limit: 30,
+            page: 0,
+          })
+          if (latest.length === 0) continue
+          const known = messagesRef.current[threadId] || []
+          const knownIds = new Set(known.map((m) => m.id))
+          const knownSendIds = new Set(
+            known
+              .map((m) => readClientSendId(m.metadata))
+              .filter((id): id is string => Boolean(id))
+          )
+          const hadGap = latest.some((m) => {
+            if (knownIds.has(m.id)) return false
+            const sendId = readClientSendId(m.metadata)
+            if (sendId && knownSendIds.has(sendId)) return false
+            return true
+          })
+          setMessages((prev) => {
+            const current = prev[threadId] || []
+            const merged = mergeMessagesWithRealtimeDedupe(current, latest)
+            const prevLast = current[current.length - 1]
+            const nextLast = merged[merged.length - 1]
+            if (
+              current.length === merged.length &&
+              prevLast?.id === nextLast?.id &&
+              prevLast?.updated_at === nextLast?.updated_at &&
+              (prevLast?.attachments?.length || 0) === (nextLast?.attachments?.length || 0)
+            ) {
+              return prev
+            }
+            return { ...prev, [threadId]: merged }
+          })
+          if (hadGap) {
+            const newest = latest.reduce((best, msg) =>
+              new Date(msg.created_at).getTime() > new Date(best.created_at).getTime() ? msg : best
+            )
+            applyThreadPreviewFromMessage(threadId, newest, { isNew: false })
+          }
+        } catch (error) {
+          if (!isChatLockedError(error)) {
+            console.warn(`Message catch-up failed for thread ${threadId}:`, error)
+          }
+        } finally {
+          messageCatchUpInFlightRef.current.delete(threadId)
+        }
+      }
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void catchUpOpenThreads()
+    }
+    const onOnline = () => void catchUpOpenThreads()
+
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
+    }
+  }, [currentUser?.id, openThreads, isThreadUnlocked, applyThreadPreviewFromMessage])
 
   useEffect(() => {
     if (!userId) return

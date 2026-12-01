@@ -190,16 +190,18 @@ function getCallBubblePresentation(
   }
 
   if (mt === "missed" || contentLower === "missed call") {
+    const isVideo = callType === "video";
     return {
       variant: "missed",
-      title: "Missed voice call",
+      title: isVideo ? "Missed video call" : "Missed voice call",
       subtitle: "Click to call back",
     };
   }
   if (mt === "declined") {
+    const isVideo = callType === "video";
     return {
-      variant: "voice",
-      title: "Voice call",
+      variant: isVideo ? "video" : "voice",
+      title: isVideo ? "Video call" : "Voice call",
       subtitle: content || "No answer",
     };
   }
@@ -295,13 +297,16 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   // showTail = true,
   isClusterEnd = true,
 }) => {
+  // Declare early — handlers below must not hit TDZ on `isDeleted`.
+  const isDeleted = Boolean(message.is_deleted);
+  const isDeletedForMe = message.deleted_for?.includes(currentUserId) ?? false;
+
   const [showMenu, setShowMenu] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [showQuickReactions, setShowQuickReactions] = useState(false);
   const [menuPlacement, setMenuPlacement] = useState<"above" | "below" | "side">("below");
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
-  const [isHovered, setIsHovered] = useState(false);
   const reactionPickerCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const quickReactionsRef = useRef<HTMLDivElement | null>(null);
   const bubbleBlockRef = useRef<HTMLDivElement | null>(null);
@@ -350,11 +355,30 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     });
   }, [computeMenuPlacement]);
 
-  // const openMessageMenu = useCallback(() => {
-  //   setShowQuickReactions(false);
-  //   setMenuPlacement(computeMenuPlacement());
-  //   setShowMenu(true);
-  // }, [computeMenuPlacement]);
+  const openMessageMenu = useCallback(() => {
+    setShowQuickReactions(false);
+    setMenuPlacement(computeMenuPlacement());
+    setShowMenu(true);
+  }, [computeMenuPlacement]);
+
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+
+  const clearLongPressTimer = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      if (selectionMode || isDeleted) return;
+      e.preventDefault();
+      openMessageMenu();
+    },
+    [selectionMode, isDeleted, openMessageMenu]
+  );
 
   useLayoutEffect(() => {
     if (!showMenu) return;
@@ -410,13 +434,32 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchEnd(null);
     setTouchStart(e.targetTouches[0].clientX);
+    longPressTriggeredRef.current = false;
+    clearLongPressTimer();
+    if (selectionMode || isDeleted) return;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      openMessageMenu();
+    }, 480);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     setTouchEnd(e.targetTouches[0].clientX);
+    // Cancel long-press if the finger moves (swipe-to-reply path).
+    if (touchStart != null) {
+      const dx = Math.abs(e.targetTouches[0].clientX - touchStart);
+      if (dx > 12) clearLongPressTimer();
+    }
   };
 
   const handleTouchEnd = () => {
+    clearLongPressTimer();
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      setTouchStart(null);
+      setTouchEnd(null);
+      return;
+    }
     if (!touchStart || !touchEnd) return;
     const distance = touchStart - touchEnd;
     const isRightSwipe = distance < -minSwipeDistance;
@@ -453,19 +496,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   React.useEffect(() => {
     if (!showMenu && !showQuickReactions && !showReactionPicker) return;
-    const handlePointerDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: PointerEvent) => {
       const el = bubbleBlockRef.current;
       if (el && e.target instanceof Node && el.contains(e.target)) return;
       setShowMenu(false);
       setShowQuickReactions(false);
       setShowReactionPicker(false);
     };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [showMenu, showQuickReactions, showReactionPicker]);
 
-  const isDeleted = message.is_deleted;
-  const isDeletedForMe = message.deleted_for?.includes(currentUserId) ?? false;
+  React.useEffect(() => {
+    return () => clearLongPressTimer();
+  }, [clearLongPressTimer]);
 
   const canEditMessage = isOwnMessage && Boolean(onBeginEdit) && isEditableTextMessage(message);
   const canDeleteForEveryone = isOwnMessage && Boolean(onDelete);
@@ -932,7 +976,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       if (otherParticipantsWhoRead.length > 0) return "read";
     }
 
-    const hasOnlineRecipient = otherParticipants.some((id) => participantPresence[id] === "online");
+    // Match Message Info semantics: once persisted, treat as delivered to other
+    // participants who have not read yet. Fall back to presence only when the
+    // participant list is empty/unknown on the client.
+    if (otherParticipants.length > 0) return "delivered";
+    const presenceIds = Object.keys(participantPresence || {});
+    const hasOnlineRecipient = presenceIds.some(
+      (id) => id !== currentUserId && participantPresence[id] === "online"
+    );
     return hasOnlineRecipient ? "delivered" : "sent";
   };
 
@@ -1133,7 +1184,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      // onContextMenu={handleContextMenu}
+      onContextMenu={handleContextMenu}
     >
       {selectionMode ? (
         <span
@@ -1147,7 +1198,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         </span>
       ) : null}
       <div
-        className={`relative min-w-0 max-w-[82%] flex-1 sm:max-w-[min(82%,400px)] ${isOwnMessage ? "ml-auto flex flex-col items-end" : "mr-auto flex flex-col items-start"}`}
+        className={`relative w-fit min-w-0 max-w-[82%] sm:max-w-[min(82%,400px)] ${isOwnMessage ? "ml-auto flex flex-col items-end" : "mr-auto flex flex-col items-start"}`}
       >
         {showSenderHeader && !isOwnMessage && message.sender ? (
           <div className="mb-0.5 flex max-w-full items-center gap-1.5 px-1">
@@ -1189,16 +1240,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         <div
           className="group/bubble relative"
           ref={bubbleBlockRef}
-          onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => {
-            setIsHovered(false);
             setShowReactionPicker(false);
           }}
         >
           <div
             className={`relative group inline-block max-w-full overflow-visible transition-shadow ${emojiOnly
                 ? "bg-transparent shadow-none px-1"
-                : `shadow-[0 12px 32px rgba(0, 0, 0, 0.35)]  ${bubbleBg} ${bubbleShape} ${visualMediaOnly
+                : `shadow-sm  ${bubbleBg} ${bubbleShape} ${visualMediaOnly
                   ? "w-fit p-[3px] pb-1"
                   : mediaOnly
                     ? "w-fit p-1 pb-0.5"
@@ -1212,7 +1261,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               }`}
           >
             {!isDeleted && !isComposerEditingThis ? (
-              <div className="absolute right-0 top-0 z-25 opacity-0 invisible group-hover:opacity-100 group-hover:visible">
+              <div className="absolute right-0 top-0 z-25 opacity-100 visible sm:opacity-0 sm:invisible sm:group-hover:opacity-100 sm:group-hover:visible [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:visible">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1481,32 +1530,30 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             {isDeleted ? (
               <p className={`pr-1 text-sm italic ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-secondary"}`}>This message was deleted</p>
             ) : callPresentation ? (
-              <div className="flex min-w-0 items-start gap-2.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-[0_0.5px_1.5px_rgba(11,20,26,0.12)]">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface shadow-[0_0.5px_1.5px_rgba(11,20,26,0.12)]">
                   {callPresentation.variant === "missed" ? (
-                    <PhoneMissed className="h-[22px] w-[22px] text-[#ea0038]" strokeWidth={2} aria-hidden />
+                    <PhoneMissed className="h-4 w-4 text-[#ea0038]" strokeWidth={2} aria-hidden />
                   ) : callPresentation.variant === "video" ? (
-                    <Video className="h-[21px] w-[21px] text-primary-600" strokeWidth={2} aria-hidden />
+                    <Video className="h-4 w-4 text-primary-600" strokeWidth={2} aria-hidden />
                   ) : isOwnMessage ? (
-                    <PhoneOutgoing className="h-[21px] w-[21px] text-primary-600" strokeWidth={2} aria-hidden />
+                    <PhoneOutgoing className="h-4 w-4 text-primary-600" strokeWidth={2} aria-hidden />
                   ) : (
-                    <PhoneIncoming className="h-[21px] w-[21px] text-content" strokeWidth={2} aria-hidden />
+                    <PhoneIncoming className="h-4 w-4 text-content" strokeWidth={2} aria-hidden />
                   )}
                 </div>
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <p className={`text-[15px] font-medium leading-snug ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"}`}>{callPresentation.title}</p>
-                  <p className={`mt-0.5 text-[13px] leading-snug ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>{callPresentation.subtitle}</p>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-[14px] font-medium leading-snug ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"}`}>{callPresentation.title}</p>
+                  <p className={`text-[12px] leading-snug ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>{callPresentation.subtitle}</p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end justify-end self-stretch">
-                  <div className="flex items-end justify-end gap-1">
-                    {showEditedBadge ? (
-                      <span className="text-[11px] lowercase leading-none text-content-tertiary">edited</span>
-                    ) : null}
-                    <span className={`shrink-0 text-[11px] tabular-nums ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>
-                      {format(new Date(message.created_at), "HH:mm")}
-                    </span>
-                    <MessageStatusIndicator status={messageStatus} isOwnMessage={isOwnMessage} />
-                  </div>
+                <div className="flex shrink-0 items-end gap-1 self-end pb-0.5">
+                  {showEditedBadge ? (
+                    <span className="text-[11px] lowercase leading-none text-content-tertiary">edited</span>
+                  ) : null}
+                  <span className={`shrink-0 text-[11px] tabular-nums ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>
+                    {format(new Date(message.created_at), "h:mm a")}
+                  </span>
+                  <MessageStatusIndicator status={messageStatus} isOwnMessage={isOwnMessage} />
                 </div>
               </div>
             ) : locationPayload ? (
@@ -1665,7 +1712,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       visualMediaOnly ? "text-white" : "text-content-tertiary"
                     }`}
                   >
-                    {format(new Date(message.created_at), "HH:mm")}
+                    {format(new Date(message.created_at), "h:mm a")}
                   </span>
                 </div>
                 <MessageStatusIndicator

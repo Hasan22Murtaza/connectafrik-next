@@ -638,11 +638,15 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
         'Unknown'
 
       const avatarCandidate = cp.avatarUrl ?? cp.avatar_url ?? user.avatar_url ?? null
+      const status = cp.status ?? user.status ?? null
+      const lastSeen = cp.last_seen ?? user.last_seen ?? null
 
       return {
         id,
         name,
         avatarUrl: avatarCandidate ?? undefined,
+        status: typeof status === "string" || status === null ? status : null,
+        last_seen: typeof lastSeen === "string" || lastSeen === null ? lastSeen : null,
       }
     })
     .filter((participant: any): participant is ChatParticipant => Boolean(participant))
@@ -2100,14 +2104,19 @@ export const supabaseMessagingService = {
        * INSERT: fetch joined row + receipts/attachments once (Realtime payload lacks joins).
        * UPDATE: bulk row updates (e.g. clear chat for me) emit one event per row — hydrating each causes an N-way `chat_messages` storm; map the payload and merge client-side instead.
        */
-      const hydrateThreadMessageInsert = async (row: Record<string, unknown>): Promise<void> => {
+      const hydrateThreadMessageInsert = async (
+        row: Record<string, unknown>,
+        options?: { retryAttachments?: boolean }
+      ): Promise<void> => {
         if (deniedRealtimeThreadIds.has(threadId)) return
         try {
           const meta = row.metadata && typeof row.metadata === 'object'
             ? (row.metadata as Record<string, unknown>)
             : null
           const viewOnce = row.view_once === true || meta?.view_once === true
-          const formatted = await presentRealtimeMessage(threadId, row, { retryAttachments: viewOnce })
+          const formatted = await presentRealtimeMessage(threadId, row, {
+            retryAttachments: options?.retryAttachments ?? viewOnce,
+          })
           notifyMessageSubscribers(formatted, { skipPush: true })
         } catch (error) {
           console.warn('Realtime thread message hydration failed, using lightweight payload:', error)
@@ -2120,9 +2129,34 @@ export const supabaseMessagingService = {
         if (deniedRealtimeThreadIds.has(threadId)) return
         const meta = row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : null
         if (row.view_once === true || meta?.view_once === true) {
-          await hydrateThreadMessageInsert(row)
+          await hydrateThreadMessageInsert(row, { retryAttachments: true })
           return
         }
+
+        // Soft-delete / clear-chat UPDATEs should stay lightweight to avoid N-way hydrate storms.
+        if (row.is_deleted === true) {
+          notifyMessageSubscribers(await showStoredMessage(row), { skipPush: true })
+          return
+        }
+
+        const messageType = typeof row.message_type === 'string' ? row.message_type : 'text'
+        const likelyHasAttachments =
+          messageType === 'image' ||
+          messageType === 'video' ||
+          messageType === 'audio' ||
+          messageType === 'voice' ||
+          messageType === 'file' ||
+          messageType === 'document' ||
+          meta?.has_attachments === true ||
+          (typeof meta?.attachment_count === 'number' && meta.attachment_count > 0) ||
+          Array.isArray(meta?.attachments)
+
+        // API "touches" the row after attachment insert so clients refetch once media is stored.
+        if (likelyHasAttachments) {
+          await hydrateThreadMessageInsert(row, { retryAttachments: true })
+          return
+        }
+
         notifyMessageSubscribers(await showStoredMessage(row), { skipPush: true })
       }
 
