@@ -26,7 +26,11 @@ import {
   Briefcase,
   Building2,
   Calendar,
+  ChevronRight,
+  Clock,
+  Compass,
   FileText,
+  Globe,
   Link2,
   MapPin,
   TrendingUp,
@@ -155,51 +159,81 @@ export default function HomePanel() {
   return (
     <div className="space-y-7 sm:space-y-8" data-tour="gsch-home-welcome">
       {/* Welcome + quick actions */}
-      <section className={`${GSCH_CARD} border-primary/20 bg-primary/[0.04] p-6 sm:p-7`}>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-          <div className="min-w-0 max-w-2xl flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Welcome
-            </p>
-            <h2 className="mt-1.5 text-lg font-semibold tracking-tight text-content sm:text-xl">
-              Global collaboration at a glance
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-content-secondary">
-              Register your organization, complete verification, publish city profiles, and
-              discover international partnerships across investment, business, and
-              sector collaborations.
-            </p>
-            {cta.pending_count > 0 ? (
-              <p className="mt-3 text-xs text-content-tertiary">
-                {cta.pending_count} verification request
-                {cta.pending_count === 1 ? '' : 's'} awaiting review.
-              </p>
-            ) : null}
-          </div>
+      <section className="rounded-xl border border-gray-200 px-5 py-4 ">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-primary">
+            <Globe className="h-3.5 w-3.5" aria-hidden />
+            Welcome
+          </p>
+          <h2 className="mt-1 text-base font-semibold tracking-tight text-content sm:text-lg">
+            Global collaboration at a glance
+          </h2>
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-content-secondary">
+            Register your organization, complete verification, publish city profiles, and
+            discover international partnerships across investment, business, and sector
+            collaborations.
+          </p>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/60 pt-2.5">
           <div
-            className="flex w-full flex-col gap-2.5 sm:w-auto sm:min-w-[11.5rem] lg:shrink-0"
+            className="flex flex-wrap items-center gap-1.5"
             data-tour="gsch-primary-cta"
           >
             {cta.needs_org ? (
-              <Link href="/global-hub/organization" className="btn-primary w-full justify-center text-sm">
+              <Link
+                href="/global-hub/organization"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-600 transition-colors hover:bg-primary-100"
+              >
+                <Building2 className="h-3.5 w-3.5" aria-hidden />
                 Create organization
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             ) : cta.needs_verification ? (
-              <Link href="/global-hub/verification" className="btn-primary w-full justify-center text-sm">
+              <Link
+                href="/global-hub/verification"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-600 transition-colors hover:bg-primary-100"
+              >
+                <Building2 className="h-3.5 w-3.5" aria-hidden />
                 Start verification
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             ) : (
-              <Link href="/global-hub/cities" className="btn-primary w-full justify-center text-sm">
+              <Link
+                href="/global-hub/cities"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-600 transition-colors hover:bg-primary-100"
+              >
+                <Building2 className="h-3.5 w-3.5" aria-hidden />
                 Manage cities
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             )}
-            <Link href="/global-hub/discover" className="btn-secondary w-full justify-center text-sm">
+            <Link
+              href="/global-hub/discover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-secondary px-2.5 py-1.5 text-xs font-semibold text-content-secondary transition-colors hover:bg-surface-hover"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden />
               Discover cities
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
-            <Link href="/global-hub/partnerships" className="btn-secondary w-full justify-center text-sm">
+            <Link
+              href="/global-hub/partnerships"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-secondary px-2.5 py-1.5 text-xs font-semibold text-content-secondary transition-colors hover:bg-surface-hover"
+            >
+              <Link2 className="h-3.5 w-3.5" aria-hidden />
               Explore partnerships
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
+          {cta.pending_count > 0 ? (
+            <p className="inline-flex items-center gap-1.5 text-xs text-content-secondary">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <span>
+                {cta.pending_count} verification request
+                {cta.pending_count === 1 ? '' : 's'} awaiting review.
+              </span>
+            </p>
+          ) : null}
         </div>
       </section>
 

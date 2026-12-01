@@ -59,7 +59,7 @@ export function GschShell({ children }: { children: React.ReactNode }) {
   return (
     <OnboardingProvider module="gsch" tours={GSCH_TOURS}>
       <div className="relative flex min-h-0 min-w-0 w-full lg:min-h-[calc(100dvh-4.5rem)]">
-        <aside className="fixed top-[73px] z-20 hidden h-[calc(100dvh-73px)] w-56 shrink-0 self-start overflow-y-auto bg-background md:block">
+        <aside className="fixed top-[73px] z-20 hidden h-[calc(100dvh-73px)]  shrink-0 self-start overflow-y-auto bg-background md:block">
           <Suspense fallback={null}>
             <GschSidebar />
           </Suspense>
