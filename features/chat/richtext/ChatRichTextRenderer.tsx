@@ -44,7 +44,7 @@ const ChatRichTextRenderer: React.FC<ChatRichTextRendererProps> = ({
   return (
     <div className={`chat-rt-body ${isOwnMessage ? "chat-rt-own" : ""} ${className}`}>
       <div
-        className={`chat-rt-content break-words leading-[1.45] ${
+        className={`chat-rt-content break-words inline leading-[1.45] ${
           inheritColor ? "" : isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"
         } ${contentClassName ?? "text-[14px] sm:text-[14.5px]"}`}
         dangerouslySetInnerHTML={{ __html: html }}
@@ -53,10 +53,10 @@ const ChatRichTextRenderer: React.FC<ChatRichTextRendererProps> = ({
         <button
           type="button"
           onClick={onToggleExpand}
-          className={`mt-1 text-[12px] font-medium hover:underline ${
+          className={`inline ml-1 text-[12px] font-medium hover:underline ${
             isOwnMessage
               ? "text-gray-100 hover:text-gray-200"
-              : "text-blue-600 hover:text-blue-800"
+              : "text-orange-500 hover:text-orange-500"
           }`}
         >
           {expanded ? "Read less" : "Read more"}

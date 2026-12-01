@@ -24,6 +24,8 @@ interface CommentsSectionProps {
   highlightCommentId?: string | null
   /** Pin the composer to the bottom of the viewport (post-detail page). */
   stickyComposer?: boolean
+  /** Give the comments list its own scroll area inside the theater panel. */
+  scrollable?: boolean
   composerInputId?: string
   onCommentCountChange?: (delta: number) => void
 }
@@ -35,6 +37,14 @@ type ComposerAttachment =
 
 const MAX_IMAGE_ATTACHMENTS = 4
 const MAX_REPLY_DEPTH = 5
+const DEFAULT_PROFILE_IMAGE = '/assets/images/profile-dp.svg'
+
+const handleProfileImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  if (!event.currentTarget.src.endsWith(DEFAULT_PROFILE_IMAGE)) {
+    event.currentTarget.src = DEFAULT_PROFILE_IMAGE
+  }
+}
+
 const resizeCommentField = (field: HTMLTextAreaElement) => {
   field.style.height = 'auto'
   field.style.height = `${field.scrollHeight}px`
@@ -81,6 +91,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
   totalCommentsCount,
   highlightCommentId = null,
   stickyComposer = false,
+  scrollable = false,
   composerInputId,
   onCommentCountChange,
 }) => {
@@ -278,9 +289,13 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
   if (!isOpen) return null
 
   return (
-    <div className="w-full">
+    <div className={`w-full ${scrollable ? 'flex h-full min-h-0 flex-col overflow-hidden' : ''}`}>
       {/* Comments list */}
-      <div className="space-y-1 px-3 pt-2 pb-1">
+      <div
+        className={`space-y-1 px-3 pt-2 pb-1 ${
+          scrollable ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : ''
+        }`}
+      >
         {loading ? (
           <div className="space-y-3 py-2">
             {Array.from({ length: 3 }).map((_, idx) => (
@@ -368,7 +383,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
       {/* Comment composer - Facebook style */}
       {user && canComment && (
         <div
-          className={`flex items-center gap-2 px-3 py-2 ${
+          className={`flex shrink-0 items-center gap-2 px-3 py-2 ${
             stickyComposer
               ? 'sticky bottom-0 z-10 border-t border-border-subtle bg-surface'
               : ''
@@ -380,6 +395,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
               src={commenterAvatarUrl}
               alt=""
               className="h-8 w-8 rounded-full object-cover flex-shrink-0"
+              onError={handleProfileImageError}
             />
           ) : (
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600 flex-shrink-0">
@@ -572,6 +588,7 @@ const FBCommentItem: React.FC<FBCommentItemProps> = ({
               src={comment.author.avatar_url}
               alt={comment.author.full_name}
               className={`rounded-full object-cover ${depth > 0 ? 'h-7 w-7' : 'h-8 w-8'}`}
+              onError={handleProfileImageError}
             />
           ) : (
             <div className={`flex items-center justify-center rounded-full bg-gray-300 text-xs font-semibold text-gray-600 ${depth > 0 ? 'h-7 w-7' : 'h-8 w-8'}`}>

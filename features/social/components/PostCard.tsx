@@ -787,31 +787,17 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   const renderPlainCaption = () => {
     const plainContent = (post.content || "").trim();
     if (!plainContent) return null;
-    const plainPreviewLen = 300;
-    const showPlainReadToggle = !isDetail && plainContent.length > plainPreviewLen;
-    const plainVisibleContent =
-      isDetail || isContentExpanded || !showPlainReadToggle
-        ? post.content
-        : `${plainContent.slice(0, plainPreviewLen).trimEnd()}…`;
+    const maxCaptionChars = isTheater ? 140 : isDetail ? 200 : 300;
     return (
       <div className="mb-2">
         <ChatRichTextRenderer
-          content={plainVisibleContent}
+          content={post.content}
           inheritColor
+          maxChars={maxCaptionChars}
+          expanded={isContentExpanded}
+          onToggleExpand={() => setIsContentExpanded((expanded) => !expanded)}
           contentClassName="text-content leading-relaxed break-words text-sm sm:text-base"
         />
-        {showPlainReadToggle && (
-          <button
-            type="button"
-            className="mt-1 text-sm font-semibold text-orange-500 hover:underline"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsContentExpanded((v) => !v);
-            }}
-          >
-            {isContentExpanded ? "Read less" : "Read more"}
-          </button>
-        )}
       </div>
     );
   };
@@ -924,7 +910,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                 </>
               ) : showFeelingOrPeopleHeader ? (
                 <>
-                  <div className="min-w-0 text-sm sm:text-[15px] text-content leading-snug !no-underline">
+                  <div className="min-w-0 text-sm sm:text-[15px] text-content leading-snug !no-underline text-left">
                     <span className="font-semibold">{post.author.full_name}</span>
                     {postFeeling ? (
                       <>
@@ -1283,7 +1269,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         </div>
       </div>
 
-      <div className={isTheater ? "min-h-0 flex-1 " : undefined}>
+      <div className={isTheater ? "flex min-h-0 flex-1 flex-col overflow-hidden" : undefined}>
 
       {/* Caption above location check-in map */}
       {!isEditing && showLocationCheckIn && renderPlainCaption()}
@@ -1576,11 +1562,13 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         />
       )}
 
-      {/* Inline Comments Section - Facebook style */}
+      {/* Inline Comments Section  */}
       {showInlineComments && (
         <div
-          id={` post-${post.id}-comments`}
-          className={`border-t border-gray-100 mt-3 ${isTheater ? "flex-1 min-h-0" : ""}`}
+          id={`post-${post.id}-comments`}
+          className={`border-t border-gray-100 mt-3 ${
+            isTheater ? "flex min-h-0 flex-1 flex-col overflow-hidden" : ""
+          }`}
           onClick={(e) => e.stopPropagation()}
         >
           <CommentsSection
@@ -1594,6 +1582,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             totalCommentsCount={post.comments_count}
             highlightCommentId={highlightCommentId}
             stickyComposer={isDetail}
+            scrollable={isTheater}
             composerInputId={`post-${post.id}-comment-input`}
             onCommentCountChange={(delta) => {
               setCommentsCount((prev) => Math.max(0, prev + delta));

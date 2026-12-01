@@ -37,7 +37,6 @@ const FeedPage: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all')
   const [shareModalState, setShareModalState] = useState<{ open: boolean; postId: string | null }>({ open: false, postId: null })
   const [isComposerOpen, setIsComposerOpen] = useState(false)
-  const [explorationBoost, setExplorationBoost] = useState(false)
 
   const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts(activeCategory)
   const { members } = useMembers()
@@ -389,21 +388,7 @@ const FeedPage: React.FC = () => {
           <section className="rounded-2xl shadow-card bg-surface p-4 my-3">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-content">Browse by category</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setExplorationBoost(!explorationBoost)
-                  toast.success(explorationBoost ? 'Back to balanced feed' : 'Discovering new voices!')
-                }}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  explorationBoost
-                    ? 'border-border-strong bg-surface-secondary text-content'
-                    : 'border-border bg-surface text-content-secondary hover:border-border-strong hover:text-content'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {explorationBoost ? 'Exploring...' : 'Discover More'}
-              </button>
+              
             </div>
             <div className="flex flex-wrap gap-2">
               {FEED_CATEGORIES.map(({ id, label, icon: Icon }) => {
@@ -413,10 +398,10 @@ const FeedPage: React.FC = () => {
                     key={id}
                     type="button"
                     onClick={() => setActiveCategory(id)}
-                    className={`flex items-center gap-1 rounded-full border sm:px-4 px-3 sm:py-1 py-2 text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-border-strong cursor-pointer ${
+                    className={`flex items-center gap-1 rounded-full border sm:px-4 px-3 sm:py-1 py-2 text-sm transition-colors focus:outline-none  cursor-pointer ${
                       isActive
                         ? 'border-border-strong bg-surface-secondary text-content'
-                        : 'border-border bg-surface-secondary text-content-secondary hover:border-border-strong hover:text-content hover:bg-surface-hover'
+                        : 'border-border  text-content-secondary hover:border-border-strong hover:text-content hover:bg-surface-hover'
                     }`}
                   >
                     <Icon className="h-3 w-3" />
