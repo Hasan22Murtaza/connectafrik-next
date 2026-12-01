@@ -21,4 +21,8 @@ export type { ParticipantTileProps } from './ParticipantTile';
 export type { ScreenShareViewProps } from './ScreenShareView';
 export type { CallHeaderProps } from './CallHeader';
 export type { ParticipantsSidebarProps, ParticipantsSidebarItem } from './ParticipantsSidebar';
-export type { CallSettingsPanelProps, CallDeviceOption } from './CallSettingsPanel';
+export type {
+  CallSettingsPanelProps,
+  CallDeviceOption,
+  CallNoiseCancellationControls,
+} from './CallSettingsPanel';
