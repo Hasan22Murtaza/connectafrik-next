@@ -198,43 +198,42 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
     'additional_info_required',
   ].includes(org.verification_status)
 
-  const menuItems: GschDetailMenuItem[] = [
-    manageable
-      ? { id: 'edit', label: 'Edit organization', onClick: openEdit }
-      : null,
-    needsVerification && org.my_role
-      ? {
-          id: 'verify',
-          label: 'Submit verification',
-          href: '/global-hub/verification',
-        }
-      : null,
-    org.website
-      ? {
-          id: 'website',
-          label: 'Open website',
-          href: org.website,
-          external: true,
-        }
-      : null,
-    org.my_role
-      ? {
-          id: 'cities',
-          label: 'Manage cities',
-          href: '/global-hub/cities',
-        }
-      : null,
-    isOwner
-      ? {
-          id: 'delete',
-          label: 'Delete organization',
-          onClick: () => {
-            void handleDelete()
-          },
-          disabled: busy,
-        }
-      : null,
-  ].filter((item): item is GschDetailMenuItem => Boolean(item))
+  const menuItems: GschDetailMenuItem[] = []
+  if (manageable) {
+    menuItems.push({ id: 'edit', label: 'Edit organization', onClick: openEdit })
+  }
+  if (needsVerification && org.my_role) {
+    menuItems.push({
+      id: 'verify',
+      label: 'Submit verification',
+      href: '/global-hub/verification',
+    })
+  }
+  if (org.website) {
+    menuItems.push({
+      id: 'website',
+      label: 'Open website',
+      href: org.website,
+      external: true,
+    })
+  }
+  if (org.my_role) {
+    menuItems.push({
+      id: 'cities',
+      label: 'Manage cities',
+      href: '/global-hub/cities',
+    })
+  }
+  if (isOwner) {
+    menuItems.push({
+      id: 'delete',
+      label: 'Delete organization',
+      onClick: () => {
+        void handleDelete()
+      },
+      disabled: busy,
+    })
+  }
 
   return (
     <div className="space-y-6">
