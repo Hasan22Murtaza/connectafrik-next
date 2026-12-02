@@ -12,7 +12,6 @@ import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSearchBar from '@/features/gsch/components/GschSearchBar'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschWorldMap from '@/features/gsch/components/GschWorldMap'
@@ -37,7 +36,6 @@ import {
   GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
-  GSCH_TOOLBAR,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_CONTINENTS,
@@ -303,28 +301,19 @@ export default function CitiesManagePanel() {
           aria-label="City views"
         />
       </div>
-      <div className={GSCH_TOOLBAR}>
-        <GschSearchBar
-          value={filters.q}
-          onChange={(q) => setFilters((f) => ({ ...f, q }))}
-          onSubmit={applyFilters}
-          placeholder="Search city profiles by name…"
-          className="w-full sm:max-w-md"
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          className="btn-primary text-sm"
+          data-tour="gsch-primary-cta"
+          onClick={openCreate}
+        >
+          New city profile
+        </button>
+        <GschFiltersButton
+          activeCount={activeFilterCount}
+          onClick={() => setFiltersOpen(true)}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="btn-primary text-sm"
-            data-tour="gsch-primary-cta"
-            onClick={openCreate}
-          >
-            New city profile
-          </button>
-          <GschFiltersButton
-            activeCount={activeFilterCount}
-            onClick={() => setFiltersOpen(true)}
-          />
-        </div>
       </div>
 
       <GschFilterDrawer

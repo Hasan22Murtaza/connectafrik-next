@@ -7,7 +7,6 @@ import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSearchBar from '@/features/gsch/components/GschSearchBar'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
@@ -36,7 +35,6 @@ import {
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
-  GSCH_TOOLBAR,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_BUSINESS_OFFERING_OPTIONS,
@@ -342,10 +340,6 @@ export default function BusinessCentrePanel() {
     setFiltersOpen(false)
   }
 
-  function applySearch() {
-    setApplied((a) => ({ ...a, q: filters.q }))
-  }
-
   function renderProfileTable(items: GschBusinessProfile[]) {
     return (
       <GschDataTable>
@@ -437,16 +431,6 @@ export default function BusinessCentrePanel() {
               onClick={() => setFiltersOpen(true)}
             />
           </GschSectionHeader>
-
-          <div className={GSCH_TOOLBAR}>
-            <GschSearchBar
-              value={filters.q}
-              onChange={(q) => setFilters((f) => ({ ...f, q }))}
-              onSubmit={applySearch}
-              placeholder="Search profiles…"
-              className="sm:max-w-md"
-            />
-          </div>
 
           <GschFilterDrawer
             open={filtersOpen}

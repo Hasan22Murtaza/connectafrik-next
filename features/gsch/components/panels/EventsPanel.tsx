@@ -8,7 +8,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import EventCard from '@/features/gsch/components/EventCard'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSearchBar from '@/features/gsch/components/GschSearchBar'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
@@ -33,7 +32,6 @@ import {
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
-  GSCH_TOOLBAR,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_CONTINENTS,
@@ -276,10 +274,6 @@ export default function EventsPanel() {
     setFiltersOpen(false)
   }
 
-  function applySearch() {
-    setApplied((a) => ({ ...a, q: filters.q }))
-  }
-
   if (authLoading) return <GschSkeleton variant="table" />
   if (!user) return <EmptyState title="Sign in required" />
 
@@ -320,16 +314,6 @@ export default function EventsPanel() {
           onClick={() => setFiltersOpen(true)}
         />
       </GschSectionHeader>
-
-      <div className={GSCH_TOOLBAR}>
-        <GschSearchBar
-          value={filters.q}
-          onChange={(q) => setFilters((f) => ({ ...f, q }))}
-          onSubmit={applySearch}
-          placeholder="Search events…"
-          className="sm:max-w-md"
-        />
-      </div>
 
       <GschFilterDrawer
         open={filtersOpen}

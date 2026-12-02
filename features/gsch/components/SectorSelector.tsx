@@ -36,6 +36,8 @@ export default function SectorSelector({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   const onSectorsLoadedRef = useRef(onSectorsLoaded)
   onSectorsLoadedRef.current = onSectorsLoaded
 
@@ -63,6 +65,14 @@ export default function SectorSelector({
     load()
   }, [load])
 
+  useEffect(() => {
+    function onPointerDown(e: MouseEvent) {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return sectors
@@ -80,6 +90,8 @@ export default function SectorSelector({
     if (disabled) return
     if (!multiple) {
       onChange(value.includes(id) ? [] : [id])
+      setOpen(false)
+      setQuery('')
       return
     }
     if (selectedSet.has(id)) {
@@ -92,23 +104,30 @@ export default function SectorSelector({
   const selectedSectors = sectors.filter((s) => selectedSet.has(s.id))
 
   return (
-    <div className={className}>
+    <div ref={rootRef} className={`relative ${className}`}>
       {label ? <label className={GSCH_LABEL}>{label}</label> : null}
 
       <input
         type="search"
-        className={`${GSCH_FIELD} mb-2`}
+        className={GSCH_FIELD}
         placeholder={loading ? 'Loading sectors…' : placeholder}
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setOpen(true)
+        }}
+        onFocus={() => setOpen(true)}
         disabled={disabled || loading}
         aria-label={label || 'Search sectors'}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        autoComplete="off"
       />
 
-      {error ? <p className="mb-2 text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
 
       {showChips && selectedSectors.length > 0 ? (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {selectedSectors.map((s) => (
             <button
               key={s.id}
@@ -125,58 +144,53 @@ export default function SectorSelector({
         </div>
       ) : null}
 
-      <div
-        className="max-h-48 overflow-y-auto rounded-lg border border-border bg-surface"
-        role="listbox"
-        aria-multiselectable={multiple}
-        aria-label={label || 'Sectors'}
-      >
-        {loading ? (
-          <p className={`px-3 py-4 ${GSCH_MUTED}`}>Loading…</p>
-        ) : filtered.length === 0 ? (
-          <p className={`px-3 py-4 ${GSCH_MUTED}`}>No sectors found</p>
-        ) : (
-          filtered.map((s) => {
-            const checked = selectedSet.has(s.id)
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="option"
-                aria-selected={checked}
-                disabled={disabled}
-                onClick={() => toggle(s.id)}
-                className={`flex w-full items-start gap-2.5 border-b border-border/60 px-3 py-2 text-left text-sm last:border-b-0 ${
-                  checked ? 'bg-primary/5' : 'hover:bg-surface-secondary'
-                }`}
-              >
-                <span
-                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                    checked
-                      ? 'border-primary bg-primary text-white'
-                      : 'border-border bg-surface'
+      {open ? (
+        <div
+          className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-md"
+          role="listbox"
+          aria-multiselectable={multiple}
+          aria-label={label || 'Sectors'}
+        >
+          {loading ? (
+            <p className={`px-3 py-4 ${GSCH_MUTED}`}>Loading…</p>
+          ) : filtered.length === 0 ? (
+            <p className={`px-3 py-4 ${GSCH_MUTED}`}>No sectors found</p>
+          ) : (
+            filtered.map((s) => {
+              const checked = selectedSet.has(s.id)
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="option"
+                  aria-selected={checked}
+                  disabled={disabled}
+                  onClick={() => toggle(s.id)}
+                  className={`flex w-full items-center gap-2.5 border-b border-border/60 px-3 py-2 text-left text-sm last:border-b-0 ${
+                    checked ? 'bg-primary/5' : 'hover:bg-surface-secondary'
                   }`}
-                  aria-hidden
                 >
-                  {checked ? (
-                    <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M2.5 6.5 5 9l4.5-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  ) : null}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-content">{s.name}</span>
-                  {s.description ? (
-                    <span className="mt-0.5 line-clamp-1 block text-xs text-content-secondary">
-                      {s.description}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            )
-          })
-        )}
-      </div>
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                      checked
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-border bg-surface'
+                    }`}
+                    aria-hidden
+                  >
+                    {checked ? (
+                      <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M2.5 6.5 5 9l4.5-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : null}
+                  </span>
+                  <span className="min-w-0 flex-1 font-medium text-content">{s.name}</span>
+                </button>
+              )
+            })
+          )}
+        </div>
+      ) : null}
     </div>
   )
 }

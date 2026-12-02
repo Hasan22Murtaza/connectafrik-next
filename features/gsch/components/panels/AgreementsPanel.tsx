@@ -7,10 +7,6 @@ import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
-import GschFilterDrawer from '@/features/gsch/components/GschFilterDrawer'
-import GschFiltersButton, {
-  countActiveFilters,
-} from '@/features/gsch/components/GschFiltersButton'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import {
@@ -28,7 +24,6 @@ import {
   GSCH_CARD,
   GSCH_COUNT_BADGE,
   GSCH_FIELD,
-  GSCH_LABEL,
   GSCH_MUTED,
   GSCH_SECTION_TITLE,
   GSCH_SELECT,
@@ -69,18 +64,14 @@ export default function AgreementsPanel() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const [filters, setFilters] = useState({ status: '' })
-  const [applied, setApplied] = useState(filters)
+  const [status, setStatus] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
-
-  const activeFilterCount = countActiveFilters(applied)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const params = new URLSearchParams({ limit: '40' })
-      if (applied.status) params.set('status', applied.status)
+      if (status) params.set('status', status)
       const data = await apiClient.get<GschPaginated<GschAgreement>>(
         `/api/gsch/agreements?${params.toString()}`
       )
@@ -91,7 +82,7 @@ export default function AgreementsPanel() {
     } finally {
       setLoading(false)
     }
-  }, [applied])
+  }, [status])
 
   const loadMeta = useCallback(async () => {
     try {
@@ -209,18 +200,6 @@ export default function AgreementsPanel() {
     }
   }
 
-  function applyFilters() {
-    setApplied(filters)
-    setFiltersOpen(false)
-  }
-
-  function resetFilters() {
-    const empty = { status: '' }
-    setFilters(empty)
-    setApplied(empty)
-    setFiltersOpen(false)
-  }
-
   if (authLoading) {
     return <GschSkeleton variant="table" />
   }
@@ -230,10 +209,7 @@ export default function AgreementsPanel() {
   return (
     <div className="space-y-6">
       {dialog}
-      <section className={`${GSCH_CARD} border-amber-500/20 bg-amber-500/5`}>
-        <h2 className={GSCH_SECTION_TITLE}>Intent only — not legal e-sign</h2>
-        <p className={`${GSCH_MUTED} mt-2`}>{GSCH_AGREEMENT_DISCLAIMER}</p>
-      </section>
+   
 
       <GschSectionHeader
         title="Your agreements"
@@ -242,8 +218,21 @@ export default function AgreementsPanel() {
             {loading ? '…' : items.length}
           </span>
         }
-        description="Drafts and active records between your organization and partners."
       >
+        <select
+          id="gsch-agr-status"
+          className={`${GSCH_SELECT} h-10 min-w-[10rem]`}
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          aria-label="Filter by status"
+        >
+          <option value="">All statuses</option>
+          {GSCH_AGREEMENT_STATUSES.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           className="btn-primary text-sm"
@@ -252,47 +241,7 @@ export default function AgreementsPanel() {
         >
           New agreement
         </button>
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
       </GschSectionHeader>
-
-      <GschFilterDrawer
-        open={filtersOpen}
-        title="Filter agreements"
-        description="Narrow agreements by workflow status."
-        onClose={() => setFiltersOpen(false)}
-        footer={
-          <>
-            <button type="button" className="btn-secondary text-sm" onClick={resetFilters}>
-              Reset
-            </button>
-            <button type="button" className="btn-primary text-sm" onClick={applyFilters}>
-              Apply filters
-            </button>
-          </>
-        }
-      >
-        <div>
-          <label className={GSCH_LABEL} htmlFor="gsch-agr-status">
-            Status
-          </label>
-          <select
-            id="gsch-agr-status"
-            className={`${GSCH_SELECT} w-full`}
-            value={filters.status}
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-          >
-            <option value="">All statuses</option>
-            {GSCH_AGREEMENT_STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </GschFilterDrawer>
 
       <GschFormModal
         open={showForm}

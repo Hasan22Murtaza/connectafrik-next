@@ -166,7 +166,7 @@ export default function PartnershipsPanel() {
       return
     }
     if (!form.target_city_id && !form.target_organization_id) {
-      toast.error('Select a target city or organization')
+      toast.error('Select a target city')
       return
     }
     if (!form.title.trim()) {
@@ -235,7 +235,6 @@ export default function PartnershipsPanel() {
             <GschSectionHeader
               title="Received"
               badge={<span className={GSCH_COUNT_BADGE}>{received.length}</span>}
-              description="Inbound proposals from other cities and organizations."
             />
             {received.length === 0 ? (
               <EmptyState
@@ -576,9 +575,6 @@ export default function PartnershipsPanel() {
                   setForm((f) => ({
                     ...f,
                     target_city_id: e.target.value,
-                    target_organization_id: e.target.value
-                      ? ''
-                      : f.target_organization_id,
                   }))
                 }
               >
@@ -589,24 +585,6 @@ export default function PartnershipsPanel() {
                   </option>
                 ))}
               </select>
-            </label>
-
-            <label className="block text-sm">
-              <span className="mb-1.5 block text-content-secondary">
-                Or target organization ID
-              </span>
-              <input
-                className={GSCH_FIELD}
-                value={form.target_organization_id}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    target_organization_id: e.target.value,
-                    target_city_id: e.target.value ? '' : f.target_city_id,
-                  }))
-                }
-                placeholder="Organization UUID (optional if city selected)"
-              />
             </label>
 
             <label className="block text-sm">

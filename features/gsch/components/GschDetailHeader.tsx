@@ -59,6 +59,7 @@ export default function GschDetailHeader({
   subtitle,
   meta,
   menuItems = [],
+  children,
 }: {
   backHref: string
   backLabel: string
@@ -68,6 +69,8 @@ export default function GschDetailHeader({
   meta?: React.ReactNode
   /** Page actions — shown in a ⋯ list menu at the top right */
   menuItems?: GschDetailMenuItem[]
+  /** Optional body content rendered inside the same header card */
+  children?: React.ReactNode
 }) {
   const menuId = useId()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -187,17 +190,24 @@ export default function GschDetailHeader({
         ) : null}
       </div>
 
-      <div className="min-w-0 space-y-2 rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold tracking-tight text-content sm:text-2xl">
-            {title}
-          </h2>
-          {badges}
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="space-y-2 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold tracking-tight text-content sm:text-2xl">
+              {title}
+            </h2>
+            {badges}
+          </div>
+          {subtitle ? (
+            <div className="text-sm leading-relaxed text-content-secondary">{subtitle}</div>
+          ) : null}
+          {meta ? <div className="text-sm text-content-tertiary">{meta}</div> : null}
         </div>
-        {subtitle ? (
-          <div className="text-sm leading-relaxed text-content-secondary">{subtitle}</div>
+        {children ? (
+          <div className="space-y-6 border-t border-border/70 px-5 py-5 sm:px-6 sm:py-6">
+            {children}
+          </div>
         ) : null}
-        {meta ? <div className="text-sm text-content-tertiary">{meta}</div> : null}
       </div>
     </header>
   )

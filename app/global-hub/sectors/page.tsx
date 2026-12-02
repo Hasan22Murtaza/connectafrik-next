@@ -9,7 +9,7 @@ export default function GlobalHubSectorsPage() {
   return (
     <GschPageShell
       title="Sectors"
-      subtitle="Browse collaboration sectors and the cities, organizations, and businesses linked to each one."
+      subtitle="Browse collaboration sectors and the cities and businesses linked to each one."
     >
       <Suspense fallback={<GschSkeleton variant="card" count={6} />}>
         <SectorsPanel />

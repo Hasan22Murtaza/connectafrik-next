@@ -182,7 +182,6 @@ export default function MatchingPanel({
             {loading ? '…' : matches.length}
           </span>
         }
-        description="Partner cities ranked by weighted overlap with your source city profile."
       >
         {canRecompute ? (
           <button

@@ -12,7 +12,6 @@ import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSearchBar from '@/features/gsch/components/GschSearchBar'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import {
@@ -32,7 +31,6 @@ import {
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
-  GSCH_TOOLBAR,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_CONTINENTS,
@@ -257,10 +255,6 @@ export default function OpportunitiesPanel() {
     setFiltersOpen(false)
   }
 
-  function submitSearch() {
-    setApplied((current) => ({ ...current, q: filters.q.trim() }))
-  }
-
   if (authLoading) {
     return <GschSkeleton variant="table" />
   }
@@ -276,11 +270,7 @@ export default function OpportunitiesPanel() {
             {loading ? '…' : items.length}
           </span>
         }
-        description={
-          mine
-            ? 'Manage draft and published listings from your organizations.'
-            : 'Grants, conferences, trade missions, and programs from verified partners.'
-        }
+
       >
         {orgs.length > 0 ? (
           <button
@@ -296,31 +286,22 @@ export default function OpportunitiesPanel() {
         )}
       </GschSectionHeader>
 
-      <div className={GSCH_TOOLBAR} data-tour="gsch-filters">
-        <GschSearchBar
-          className="w-full sm:max-w-md"
-          value={filters.q}
-          onChange={(q) => setFilters((f) => ({ ...f, q }))}
-          onSubmit={submitSearch}
-          placeholder="Search opportunities…"
-        />
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-          <div data-tour="gsch-tabs">
-            <GschHubTabs
-              tabs={[
-                { id: 'discover', label: 'Discover' },
-                { id: 'mine', label: 'My posts' },
-              ]}
-              activeId={mine ? 'mine' : 'discover'}
-              onChange={(id) => setMine(id === 'mine')}
-              aria-label="Opportunity views"
-            />
-          </div>
-          <GschFiltersButton
-            activeCount={activeFilterCount}
-            onClick={() => setFiltersOpen(true)}
+      <div className="flex flex-wrap items-center justify-between gap-2" data-tour="gsch-filters">
+        <div data-tour="gsch-tabs">
+          <GschHubTabs
+            tabs={[
+              { id: 'discover', label: 'Discover' },
+              { id: 'mine', label: 'My posts' },
+            ]}
+            activeId={mine ? 'mine' : 'discover'}
+            onChange={(id) => setMine(id === 'mine')}
+            aria-label="Opportunity views"
           />
         </div>
+        <GschFiltersButton
+          activeCount={activeFilterCount}
+          onClick={() => setFiltersOpen(true)}
+        />
       </div>
 
       <GschFilterDrawer

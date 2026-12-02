@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
@@ -11,7 +12,6 @@ import GschFilterDrawer from '@/features/gsch/components/GschFilterDrawer'
 import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
-import GschSearchBar from '@/features/gsch/components/GschSearchBar'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import {
@@ -32,7 +32,6 @@ import {
   GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
-  GSCH_TOOLBAR,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_ORG_TYPES,
@@ -63,6 +62,7 @@ const EMPTY_FORM: {
 }
 
 export default function OrganizationPanel() {
+  const router = useRouter()
   const { user, loading: authLoading } = useAuth()
   const { confirm, dialog } = useConfirmDialog()
   const [orgs, setOrgs] = useState<GschOrganization[]>([])
@@ -211,23 +211,14 @@ export default function OrganizationPanel() {
   return (
     <div className="space-y-5">
       {dialog}
-      <div className={GSCH_TOOLBAR} data-tour="gsch-primary-cta">
-        <GschSearchBar
-          value={filters.q}
-          onChange={(q) => setFilters({ q })}
-          onSubmit={applyFilters}
-          placeholder="Search organizations by name…"
-          className="w-full sm:max-w-md"
+      <div className="flex flex-wrap items-center justify-end gap-2" data-tour="gsch-primary-cta">
+        <button type="button" className="btn-primary text-sm" onClick={openCreate}>
+          New organization
+        </button>
+        <GschFiltersButton
+          activeCount={activeFilterCount}
+          onClick={() => setFiltersOpen(true)}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-primary text-sm" onClick={openCreate}>
-            New organization
-          </button>
-          <GschFiltersButton
-            activeCount={activeFilterCount}
-            onClick={() => setFiltersOpen(true)}
-          />
-        </div>
       </div>
 
       <GschFilterDrawer
@@ -454,7 +445,12 @@ export default function OrganizationPanel() {
             {filteredOrgs.map((org) => (
               <GschTableRow key={org.id}>
                 <GschTableCell className="min-w-[160px]">
-                  <p className="font-semibold text-content">{org.name}</p>
+                  <Link
+                    href={`/global-hub/organization/${org.id}`}
+                    className="font-semibold text-content transition hover:text-primary"
+                  >
+                    {org.name}
+                  </Link>
                   <p className="text-xs text-content-tertiary">
                     {[org.city, org.country].filter(Boolean).join(', ')}
                   </p>
@@ -473,6 +469,7 @@ export default function OrganizationPanel() {
                 </GschTableCell>
                 <GschTableCell align="right">
                   <GschRowActions
+                    onView={() => router.push(`/global-hub/organization/${org.id}`)}
                     onEdit={() => openEdit(org)}
                     onDelete={() => handleDelete(org)}
                     deleting={deletingId === org.id}

@@ -12,7 +12,6 @@ import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSearchBar from '@/features/gsch/components/GschSearchBar'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschWorldMap from '@/features/gsch/components/GschWorldMap'
@@ -30,7 +29,6 @@ import {
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
-  GSCH_TOOLBAR,
 } from '@/features/gsch/constants/styles'
 import { LayoutGrid, List, MapPin } from '@/shared/icons'
 import { GSCH_CONTINENTS } from '@/shared/types/gsch'
@@ -177,51 +175,45 @@ export default function DiscoverCitiesPanel() {
           }}
           aria-label="City browse views"
         />
-        <div className="flex items-center gap-1 rounded-full bg-surface-secondary/80 p-1">
-          {(
-            [
-              { id: 'cards', icon: LayoutGrid, label: 'Cards' },
-              { id: 'list', icon: List, label: 'List' },
-              { id: 'map', icon: MapPin, label: 'Map' },
-            ] as const
-          ).map((opt) => {
-            const Icon = opt.icon
-            const active = view === opt.id
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                aria-label={opt.label}
-                aria-pressed={active}
-                onClick={() => {
-                  setView(opt.id)
-                  setPage(0)
-                }}
-                className={
-                  active
-                    ? 'flex h-8 w-8 items-center justify-center rounded-full bg-surface text-content shadow-sm'
-                    : 'flex h-8 w-8 items-center justify-center rounded-full text-content-secondary transition hover:text-content'
-                }
-              >
-                <Icon className="h-4 w-4" strokeWidth={1.75} />
-              </button>
-            )
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-full bg-surface-secondary/80 p-1">
+            {(
+              [
+                { id: 'cards', icon: LayoutGrid, label: 'Cards' },
+                { id: 'list', icon: List, label: 'List' },
+                { id: 'map', icon: MapPin, label: 'Map' },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon
+              const active = view === opt.id
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-label={opt.label}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setView(opt.id)
+                    setPage(0)
+                  }}
+                  className={
+                    active
+                      ? 'flex h-8 w-8 items-center justify-center rounded-full bg-surface text-content shadow-sm'
+                      : 'flex h-8 w-8 items-center justify-center rounded-full text-content-secondary transition hover:text-content'
+                  }
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              )
+            })}
+          </div>
+          <div data-tour="gsch-filters">
+            <GschFiltersButton
+              activeCount={activeFilterCount}
+              onClick={() => setFiltersOpen(true)}
+            />
+          </div>
         </div>
-      </div>
-
-      <div className={GSCH_TOOLBAR} data-tour="gsch-filters">
-        <GschSearchBar
-          value={filters.q}
-          onChange={(q) => setFilters((f) => ({ ...f, q }))}
-          onSubmit={applyFilters}
-          placeholder="Search cities, countries, or descriptions…"
-          className="w-full sm:max-w-md"
-        />
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
       </div>
 
       <GschFilterDrawer

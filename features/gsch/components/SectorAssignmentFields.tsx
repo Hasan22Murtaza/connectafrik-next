@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import SectorSelector, { buildSectorSelections } from '@/features/gsch/components/SectorSelector'
 import SubSectorSelector from '@/features/gsch/components/SubSectorSelector'
-import { GSCH_LABEL, GSCH_MUTED } from '@/features/gsch/constants/styles'
+import { GSCH_LABEL } from '@/features/gsch/constants/styles'
 import type { GschSector, GschSectorSelection } from '@/shared/types/gsch'
 
 type Props = {
@@ -55,8 +55,10 @@ export default function SectorAssignmentFields({
   const sectorName = (id: string) =>
     sectorCatalog.find((s) => s.id === id)?.name || 'Sector'
 
+  const primarySectorId = sectorIds[0] || null
+
   return (
-    <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <SectorSelector
         value={sectorIds}
         onChange={onSectorIdsChange}
@@ -68,23 +70,31 @@ export default function SectorAssignmentFields({
 
       <div>
         <label className={GSCH_LABEL}>Sub-sectors</label>
-        {sectorIds.length === 0 ? (
-          <p className={GSCH_MUTED}>
-            {multipleSectors
-              ? 'Select one or more sectors above to choose sub-sectors'
-              : 'Select a sector above to choose sub-sectors'}
-          </p>
+        {sectorIds.length <= 1 ? (
+          <SubSectorSelector
+            sectorId={primarySectorId}
+            value={primarySectorId ? subSectorIdsBySector[primarySectorId] || [] : []}
+            onChange={(ids) => {
+              if (!primarySectorId) return
+              onSubSectorIdsBySectorChange({
+                ...subSectorIdsBySector,
+                [primarySectorId]: ids,
+              })
+            }}
+            disabled={disabled}
+            label=""
+            emptyMessage="Select a sector first"
+          />
         ) : (
           <div className="space-y-3">
             {sectorIds.map((id) => {
               const count = subSectorIdsBySector[id]?.length || 0
               return (
-                <div
-                  key={id}
-                  className="rounded-lg border border-border bg-surface-secondary/40 p-3"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-content">{sectorName(id)}</p>
+                <div key={id}>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-content-secondary">
+                      {sectorName(id)}
+                    </p>
                     {count > 0 ? (
                       <span className="text-xs text-content-secondary">
                         {count} selected

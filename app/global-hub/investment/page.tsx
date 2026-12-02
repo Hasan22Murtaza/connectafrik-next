@@ -7,7 +7,6 @@ export default function GlobalHubInvestmentPage() {
   return (
     <GschPageShell
       title="Investment marketplace"
-      subtitle="Browse partnership and funding opportunities across sister cities. Express interest and connect off-platform."
     >
       <InvestmentMarketplacePanel />
     </GschPageShell>

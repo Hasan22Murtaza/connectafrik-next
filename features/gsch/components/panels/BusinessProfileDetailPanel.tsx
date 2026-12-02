@@ -124,6 +124,11 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
 
   const location = [item.city, item.country].filter(Boolean).join(', ')
 
+  const hasTradeTags =
+    (item.seeking?.length ?? 0) > 0 ||
+    (item.offering?.length ?? 0) > 0 ||
+    (item.industry_sectors?.length ?? 0) > 0
+
   return (
     <div className="space-y-6">
       <GschDetailHeader
@@ -133,78 +138,108 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
         badges={<StatusBadge status={item.is_published ? 'published' : 'draft'} />}
         subtitle={item.tagline || undefined}
         meta={location || undefined}
-      />
+      >
+        {item.description ? (
+          <section>
+            <h3 className={GSCH_SECTION_TITLE}>About</h3>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-content-secondary">
+              {item.description}
+            </p>
+          </section>
+        ) : null}
 
-      {item.description ? (
-        <section className={GSCH_CARD}>
-          <h3 className={GSCH_SECTION_TITLE}>About</h3>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-content-secondary">
-            {item.description}
-          </p>
+        <section className={item.description ? 'border-t border-border/60 pt-6' : undefined}>
+          <h3 className={GSCH_SECTION_TITLE}>Trade focus</h3>
+          {hasTradeTags ? (
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              {item.seeking?.length > 0 ? (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                    Seeking
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {item.seeking.map((s) => (
+                      <span key={s} className={GSCH_CHIP}>
+                        {s.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {item.offering?.length > 0 ? (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                    Offering
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {item.offering.map((o) => (
+                      <span key={o} className={GSCH_CHIP}>
+                        {o.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {item.industry_sectors?.length > 0 ? (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                    Sectors
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {item.industry_sectors.map((s) => (
+                      <span key={s} className={GSCH_CHIP}>
+                        {s.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <dl className="mt-5 grid gap-4 border-t border-border/60 pt-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                Website
+              </dt>
+              <dd className="mt-1.5 text-content">
+                {item.website ? (
+                  <a
+                    href={item.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary transition hover:text-primary/80"
+                  >
+                    {item.website.replace(/^https?:\/\//, '')}
+                  </a>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                Employees
+              </dt>
+              <dd className="mt-1.5 text-content">{item.employee_range || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                Established
+              </dt>
+              <dd className="mt-1.5 text-content">{item.year_established || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
+                Languages
+              </dt>
+              <dd className="mt-1.5 text-content">
+                {item.languages?.length ? item.languages.join(', ') : '—'}
+              </dd>
+            </div>
+          </dl>
         </section>
-      ) : null}
-
-      <section className={GSCH_CARD}>
-        <h3 className={GSCH_SECTION_TITLE}>Trade focus</h3>
-        <div className="mt-3 space-y-3">
-          {item.seeking?.length > 0 ? (
-            <div>
-              <p className="text-xs font-medium text-content-tertiary">Seeking</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {item.seeking.map((s) => (
-                  <span key={s} className={GSCH_CHIP}>
-                    {s}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {item.offering?.length > 0 ? (
-            <div>
-              <p className="text-xs font-medium text-content-tertiary">Offering</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {item.offering.map((o) => (
-                  <span key={o} className={GSCH_CHIP}>
-                    {o}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {item.industry_sectors?.length > 0 ? (
-            <div>
-              <p className="text-xs font-medium text-content-tertiary">Sectors</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {item.industry_sectors.map((s) => (
-                  <span key={s} className={GSCH_CHIP}>
-                    {s}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </div>
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-content-tertiary">Website</dt>
-            <dd className="text-content">{item.website || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-content-tertiary">Employees</dt>
-            <dd className="text-content">{item.employee_range || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-content-tertiary">Established</dt>
-            <dd className="text-content">{item.year_established || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-content-tertiary">Languages</dt>
-            <dd className="text-content">
-              {item.languages?.length ? item.languages.join(', ') : '—'}
-            </dd>
-          </div>
-        </dl>
-      </section>
+      </GschDetailHeader>
 
       <GschFormModal
         open={showEnquiry}
