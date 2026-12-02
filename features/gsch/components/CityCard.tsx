@@ -1,9 +1,11 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { MapPin, Users } from '@/shared/icons'
 import type { GschCity } from '@/shared/types/gsch'
 import { GSCH_CARD_INTERACTIVE, GSCH_CHIP } from '@/features/gsch/constants/styles'
+import { resolveCityCoverImage } from '@/features/gsch/utils/cityCoverImage'
 
 function formatPopulation(n: number | null | undefined) {
   if (n == null) return null
@@ -21,16 +23,24 @@ export default function CityCard({
 }) {
   const location = [city.state_province, city.country].filter(Boolean).join(', ')
   const pop = formatPopulation(city.population)
+  const resolvedCover = resolveCityCoverImage(city)
+  const [coverFailed, setCoverFailed] = useState(false)
+  const coverUrl = coverFailed ? null : resolvedCover
+
+  useEffect(() => {
+    setCoverFailed(false)
+  }, [city.id, city.cover_image_url, city.name])
 
   return (
     <article className={`${GSCH_CARD_INTERACTIVE} flex h-full flex-col`}>
       <Link href={`/global-hub/cities/${city.id}`} className="min-w-0 flex-1">
-        {city.cover_image_url ? (
+        {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={city.cover_image_url}
+            src={coverUrl}
             alt=""
             className="mb-3 h-28 w-full rounded-xl object-cover"
+            onError={() => setCoverFailed(true)}
           />
         ) : (
           <div className="mb-3 flex h-28 items-center justify-center rounded-xl bg-primary/10">

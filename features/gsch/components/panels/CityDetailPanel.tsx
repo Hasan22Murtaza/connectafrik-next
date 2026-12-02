@@ -9,6 +9,7 @@ import EmptyState from '@/features/gsch/components/EmptyState'
 import GschDetailHeader from '@/features/gsch/components/GschDetailHeader'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
 import { GSCH_CARD, GSCH_CHIP, GSCH_SECTION_TITLE } from '@/features/gsch/constants/styles'
+import { resolveCityCoverImage } from '@/features/gsch/utils/cityCoverImage'
 import type { GschCity } from '@/shared/types/gsch'
 
 type CityDetail = GschCity & { can_manage?: boolean }
@@ -17,9 +18,11 @@ export default function CityDetailPanel({ cityId }: { cityId: string }) {
   const { user, loading: authLoading } = useAuth()
   const [city, setCity] = useState<CityDetail | null>(null)
   const [loading, setLoading] = useState(true)
+  const [coverFailed, setCoverFailed] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
+    setCoverFailed(false)
     try {
       const data = await apiClient.get<CityDetail>(`/api/gsch/cities/${cityId}`)
       setCity(data)
@@ -46,15 +49,17 @@ export default function CityDetailPanel({ cityId }: { cityId: string }) {
   const location = [city.state_province, city.country, city.continent]
     .filter(Boolean)
     .join(' · ')
+  const coverUrl = coverFailed ? null : resolveCityCoverImage(city)
 
   return (
     <div className="space-y-6">
-      {city.cover_image_url ? (
+      {coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={city.cover_image_url}
+          src={coverUrl}
           alt=""
           className="h-48 w-full rounded-2xl object-cover sm:h-64"
+          onError={() => setCoverFailed(true)}
         />
       ) : (
         <div className="flex h-40 items-center justify-center rounded-2xl bg-primary/10">
