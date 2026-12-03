@@ -45,22 +45,32 @@ const FeedPage: React.FC = () => {
   // Infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
-  useEffect(() => {
-    const sentinel = loadMoreRef.current
-    if (!sentinel) return
+useEffect(() => {
+  const sentinel = loadMoreRef.current
+  if (!sentinel) return
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
-          loadMore()
-        }
-      },
-      { rootMargin: '300px' }
-    )
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (
+        entry.isIntersecting &&
+        hasMore &&
+        !loading &&
+        !loadingMore
+      ) {
+        loadMore()
+      }
+    },
+    {
+      root: null,
+      rootMargin: `0px 0px ${Math.round(window.innerHeight * 2)}px 0px`,
+      threshold: 0,
+    }
+  )
 
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [hasMore, loading, loadingMore, loadMore])
+  observer.observe(sentinel)
+
+  return () => observer.disconnect()
+}, [hasMore, loading, loadingMore, loadMore])
 
   // Posts are already sorted by created_at DESC from the database
   const filteredPosts = useMemo(() => {
