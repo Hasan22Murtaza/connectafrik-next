@@ -26,7 +26,7 @@ import { Reel } from '@/shared/types/reels'
 import { trackEvent, VideoWatchTracker } from '@/features/social/services/engagementTracking'
 import { followUser, unfollowUser } from '@/features/social/services/followService'
 import toast from 'react-hot-toast'
-import { HeartIcon } from 'lucide-react'
+import { Hash, HeartIcon } from 'lucide-react'
 
 function formatShortCount(num: number): string {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`
@@ -121,6 +121,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
   const username = reel.profiles?.username || 'user'
   const displayName = reel.profiles?.full_name || username
   const profileHref = `/user/${username}`
+  const tags = reel.tags?.filter((tag) => tag.trim()) ?? []
 
   useEffect(() => {
     setIsLiked(Boolean(reel.is_liked))
@@ -654,6 +655,19 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
               </button>
             )}
           </p>
+          {tags.length > 0 && (
+            <div className="mt-3 flex w-full flex-wrap gap-2">
+              {tags.map((tag, index) => (
+                <span
+                  key={`${tag}-${index}`}
+                  className="inline-flex items-center  text-xs text-content"
+                >
+                  <Hash className="h-3 w-3" />
+                  <span>{tag}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="relative h-full w-full min-h-0 justify-self-center overflow-hidden bg-black lg:aspect-[9/16] lg:h-[min(82dvh,720px)] lg:w-auto lg:rounded-2xl lg:shadow-xl lg:ring-1 lg:ring-black/10">
@@ -767,6 +781,19 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
                 </button>
               )}
             </p>
+            {tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {tags.map((tag, index) => (
+                  <span
+                    key={`${tag}-${index}`}
+                    className="text-[11px] text-content-secondary "
+                  >
+                    <Hash className="h-3 w-3" />
+                    <span>{tag}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div

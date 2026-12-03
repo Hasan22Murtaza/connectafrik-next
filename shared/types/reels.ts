@@ -240,18 +240,18 @@ export interface ReelInteractionState {
   hasViewed: boolean
 }
 
-export const REEL_CATEGORIES: { value: ReelCategory; label: string; icon: string }[] = [
-  { value: 'entertainment', label: 'Entertainment', icon: 'ðŸŽ­' },
-  { value: 'education', label: 'Education', icon: 'ðŸ“š' },
-  { value: 'news', label: 'News', icon: 'ðŸ“°' },
-  { value: 'comedy', label: 'Comedy', icon: 'ðŸ˜‚' },
-  { value: 'music', label: 'Music', icon: 'ðŸŽµ' },
-  { value: 'dance', label: 'Dance', icon: 'ðŸ’ƒ' },
-  { value: 'food', label: 'Food', icon: 'ðŸ½ï¸' },
-  { value: 'travel', label: 'Travel', icon: 'âœˆï¸' },
-  { value: 'fashion', label: 'Fashion', icon: 'ðŸ‘—' },
-  { value: 'sports', label: 'Sports', icon: 'âš½' },
-  { value: 'other', label: 'Other', icon: 'ðŸŽ¬' }
+export const REEL_CATEGORIES: { value: ReelCategory; label: string }[] = [
+  { value: 'entertainment', label: 'Entertainment' },
+  { value: 'education', label: 'Education' },
+  { value: 'news', label: 'News' },
+  { value: 'comedy', label: 'Comedy' },
+  { value: 'music', label: 'Music' },
+  { value: 'dance', label: 'Dance' },
+  { value: 'food', label: 'Food' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'fashion', label: 'Fashion' },
+  { value: 'sports', label: 'Sports' },
+  { value: 'other', label: 'Other' }
 ]
 
 export const REEL_ASPECT_RATIOS = [
