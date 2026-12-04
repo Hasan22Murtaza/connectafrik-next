@@ -776,6 +776,9 @@ type RpcThreadBootstrap = {
   pinned_at: string | null
   is_locked: boolean
   locked_at: string | null
+  muted_until: string | null
+  is_favourite: boolean
+  favourited_at: string | null
   participants: unknown[]
 }
 
@@ -813,6 +816,9 @@ const loadThreadsViaRpc = async (
         pinned_at: typeof thread.pinned_at === 'string' ? thread.pinned_at : null,
         is_locked: false,
         locked_at: null,
+        muted_until: null,
+        is_favourite: false,
+        favourited_at: null,
         participants: Array.isArray(thread.participants)
           ? thread.participants.map((participant: any) => ({
               user_id: participant.id,

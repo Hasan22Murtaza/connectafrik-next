@@ -1,4 +1,8 @@
-import type { ChatMessage } from '@/features/chat/services/supabaseMessagingService'
+import {
+  chatUserIdsEqual,
+  getChatMessageAuthorId,
+  type ChatMessage,
+} from '@/features/chat/services/supabaseMessagingService'
 
 export type ChatExportOptions = {
   includeMedia: boolean
@@ -15,21 +19,10 @@ function formatExportTimestamp(iso: string): string {
 }
 
 function senderLabel(message: ChatMessage, currentUserId: string): string {
-  const authorId =
-    typeof (message as { sender_id?: string }).sender_id === 'string'
-      ? (message as { sender_id: string }).sender_id
-      : typeof (message as { user_id?: string }).user_id === 'string'
-        ? (message as { user_id: string }).user_id
-        : ''
-  if (authorId && authorId === currentUserId) return 'You'
-  const name =
-    typeof (message as { sender_name?: string }).sender_name === 'string'
-      ? (message as { sender_name: string }).sender_name
-      : typeof (message as { user?: { full_name?: string; username?: string } }).user === 'object'
-        ? (message as { user?: { full_name?: string; username?: string } }).user?.full_name ||
-          (message as { user?: { username?: string } }).user?.username
-        : null
-  return (name || 'Participant').trim() || 'Participant'
+  const authorId = getChatMessageAuthorId(message)
+  if (authorId && chatUserIdsEqual(authorId, currentUserId)) return 'You'
+  const name = message.sender?.name?.trim()
+  return name || 'Participant'
 }
 
 /** Build a readable plaintext export from already-decrypted client messages. */
@@ -68,24 +61,9 @@ export function buildChatExportText(
 
     if (options.includeMedia && attachments.length > 0) {
       for (const att of attachments) {
-        const url =
-          typeof (att as { url?: string }).url === 'string'
-            ? (att as { url: string }).url
-            : typeof (att as { file_url?: string }).file_url === 'string'
-              ? (att as { file_url: string }).file_url
-              : ''
-        const kind =
-          typeof (att as { type?: string }).type === 'string'
-            ? (att as { type: string }).type
-            : typeof (att as { mime_type?: string }).mime_type === 'string'
-              ? (att as { mime_type: string }).mime_type
-              : 'attachment'
-        const name =
-          typeof (att as { name?: string }).name === 'string'
-            ? (att as { name: string }).name
-            : typeof (att as { file_name?: string }).file_name === 'string'
-              ? (att as { file_name: string }).file_name
-              : kind
+        const url = att.url || ''
+        const kind = att.type || att.mimeType || 'attachment'
+        const name = att.name || kind
         lines.push(
           content
             ? `  • ${name}${url ? ` — ${url}` : ''}`

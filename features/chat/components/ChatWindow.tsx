@@ -5148,10 +5148,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   );
                   next.push({
                     id,
-                    name:
-                      fromThread?.name ||
-                      fromThread?.username ||
-                      "Member",
+                    name: fromThread?.name || "Member",
                     avatarUrl: fromThread?.avatarUrl || undefined,
                     role: "member",
                   });
