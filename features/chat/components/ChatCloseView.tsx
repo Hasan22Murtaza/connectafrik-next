@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, FileText, Loader2, Search, UserPlus, Users, X } from '@/shared/icons';
+import { Check, FileText, Loader2, UserPlus, Users, X } from '@/shared/icons';
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { useProductionChat } from "@/contexts/ProductionChatContext";
@@ -295,7 +295,7 @@ export default function ChatCloseView({ onFocusSearch }: ChatCloseViewProps) {
 
       {contactPickerOpen ? (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-0 backdrop-blur-[3px] animate-[chatFadeIn_160ms_ease-out] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="send-document-title"
@@ -303,36 +303,38 @@ export default function ChatCloseView({ onFocusSearch }: ChatCloseViewProps) {
             if (event.target === event.currentTarget) closeContactPicker();
           }}
         >
-          <div className="flex h-[min(88vh,600px)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-border bg-surface shadow-2xl sm:h-[min(560px,85vh)] sm:rounded-2xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-              <h2 id="send-document-title" className="text-lg font-semibold text-content">
-                Select chats
-              </h2>
+          <div className="flex h-[min(88vh,600px)] w-full max-w-md flex-col overflow-hidden rounded-t-[1.25rem] bg-surface shadow-[0_20px_56px_rgba(11,20,26,0.22)] ring-1 ring-black/[0.04] animate-[chatSheetIn_240ms_cubic-bezier(0.22,1,0.36,1)] dark:ring-white/[0.06] sm:h-[min(560px,85vh)] sm:rounded-2xl">
+            <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-1 pt-5">
+              <div className="min-w-0 flex-1">
+                <h2 id="send-document-title" className="text-[17px] font-semibold tracking-tight text-content">
+                  Select chats
+                </h2>
+                <p className="mt-1 text-[13px] text-content-secondary">
+                  Send documents to one or more conversations.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={closeContactPicker}
                 disabled={sending}
-                aria-label="Close contact picker"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-content-secondary transition hover:bg-surface-hover disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content disabled:opacity-50"
+                aria-label="Close"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
-            <div className="shrink-0 border-b border-border-subtle bg-surface px-3 py-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
-                <input
-                  type="search"
-                  value={contactSearch}
-                  onChange={(event) => setContactSearch(event.target.value)}
-                  placeholder="Search name, number or @username"
-                  autoComplete="off"
-                  autoFocus
-                  disabled={sending}
-                  className="input-field !pl-10 !pr-3 focus:!border-border focus:!ring-0 focus:!shadow-none"
-                />
-              </div>
+            <div className="shrink-0 px-5 pb-3 pt-2">
+              <input
+                type="search"
+                value={contactSearch}
+                onChange={(event) => setContactSearch(event.target.value)}
+                placeholder="Search name or @username"
+                autoComplete="off"
+                autoFocus
+                disabled={sending}
+                className="w-full rounded-xl border border-border/80 bg-surface-secondary px-3.5 py-2.5 text-sm text-content placeholder:text-content-tertiary outline-none transition focus:border-border focus:bg-surface focus:ring-0"
+              />
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">

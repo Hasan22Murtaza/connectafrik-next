@@ -2,8 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { PhoneOff, UserPlus, X } from '@/shared/icons'
 import toast from 'react-hot-toast'
+import { X } from '@/shared/icons'
 import { friendRequestService } from '@/features/social/services/friendRequestService'
 import {
   FRIENDS_REQUIRED_FOR_CALL_EVENT,
@@ -63,6 +63,15 @@ const FriendsRequiredCallDialog: React.FC = () => {
     setDetail(null)
   }, [busy])
 
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) close()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, busy, close])
+
   if (!open || !detail) return null
 
   const name = detail.targetUserName?.trim() || 'this user'
@@ -107,40 +116,39 @@ const FriendsRequiredCallDialog: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[130] flex items-end justify-center bg-black/45 p-0 backdrop-blur-[3px] animate-[chatFadeIn_160ms_ease-out] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="friends-required-call-title"
       onClick={() => close()}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-t-[1.25rem] bg-surface shadow-[0_20px_56px_rgba(11,20,26,0.22)] ring-1 ring-black/[0.04] animate-[chatSheetIn_240ms_cubic-bezier(0.22,1,0.36,1)] dark:ring-white/[0.06] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600">
-              <PhoneOff className="h-5 w-5" />
-            </div>
-            <div>
+        <div className="px-5 pb-1 pt-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
               <h2
                 id="friends-required-call-title"
-                className="text-lg font-semibold text-content"
+                className="text-[17px] font-semibold tracking-tight text-content"
               >
                 {copy.title}
               </h2>
-              <p className="mt-1 text-sm text-content-secondary">{copy.body}</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-content-secondary">
+                {copy.body}
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => close()}
+              disabled={busy}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content disabled:opacity-40"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => close()}
-            disabled={busy}
-            className="rounded-full p-1.5 text-content-tertiary transition hover:bg-surface-hover hover:text-content disabled:opacity-40"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4">
@@ -148,7 +156,7 @@ const FriendsRequiredCallDialog: React.FC = () => {
             type="button"
             onClick={() => close()}
             disabled={busy}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-content-secondary transition hover:bg-surface-hover disabled:opacity-40"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2.5 text-[14px] font-medium text-content-secondary transition hover:bg-surface-hover hover:text-content disabled:opacity-40"
           >
             Got it
           </button>
@@ -157,9 +165,8 @@ const FriendsRequiredCallDialog: React.FC = () => {
               type="button"
               onClick={() => void handlePrimary()}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-700 disabled:opacity-40"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary-600 px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-primary-700 disabled:opacity-40"
             >
-              <UserPlus className="h-4 w-4" />
               {busy ? 'Please wait…' : copy.primaryLabel}
             </button>
           )}
@@ -171,7 +178,7 @@ const FriendsRequiredCallDialog: React.FC = () => {
                 close(true)
               }}
               disabled={busy}
-              className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-700 disabled:opacity-40"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary-600 px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-primary-700 disabled:opacity-40"
             >
               View friends
             </button>

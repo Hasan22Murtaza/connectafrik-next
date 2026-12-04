@@ -2,23 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Image as ImageIcon,
-  Loader2,
-  LogOut,
-  MoreVertical,
-  Pencil,
-  Phone,
-  Search,
-  Shield,
-  ShieldOff,
-  UserMinus,
-  UserPlus,
-  Video,
-  X,
-} from "@/shared/icons";
+import { X } from "@/shared/icons";
 import { apiClient } from "@/lib/api-client";
 import {
   formatChatParticipantRoleLabel,
@@ -64,8 +48,6 @@ interface GroupInfoDrawerProps {
     banner_url?: string | null;
   }) => void;
 }
-
-const WA_GREEN = "#f97316";
 
 export default function GroupInfoDrawer({
   open,
@@ -321,7 +303,6 @@ export default function GroupInfoDrawer({
   const initial = (localName || "G").charAt(0).toUpperCase();
 
   const actionBtn = (
-    icon: React.ReactNode,
     label: string,
     onClick: () => void,
     disabled?: boolean
@@ -330,17 +311,14 @@ export default function GroupInfoDrawer({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex flex-col items-center gap-1.5 disabled:opacity-40"
+      className="rounded-xl px-3.5 py-2 text-[13px] font-medium text-content-secondary transition hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-tertiary text-content-tertiary hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-40 dark:text-content-secondary">
-        {icon}
-      </span>
-      <span className="text-[12px] text-[#54656f]">{label}</span>
+      {label}
     </button>
   );
 
   const membersList = (
-    <ul className="divide-y divide-[#f0f2f5]">
+    <ul className="divide-y divide-border/50">
       {[...members]
         .sort((a, b) => {
           const aAdmin = isChatAdminRole(a.role) ? 0 : 1;
@@ -359,7 +337,7 @@ export default function GroupInfoDrawer({
             removingMemberId === p.id || updatingRoleUserId === p.id;
 
           return (
-            <li key={p.id} className="relative flex items-center gap-2 px-4 py-2">
+            <li key={p.id} className="relative flex items-center gap-2 px-5 py-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -368,7 +346,7 @@ export default function GroupInfoDrawer({
                 }}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left"
               >
-                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#dfe5e7]">
+                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-surface-secondary">
                   {p.avatarUrl ? (
                     <img
                       src={p.avatarUrl}
@@ -376,21 +354,21 @@ export default function GroupInfoDrawer({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-[#54656f]">
+                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-content-secondary">
                       {label.charAt(0).toUpperCase()}
                     </div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-[15px] text-[#111b21]">
+                    <span className="truncate text-[15px] text-content">
                       {isYou ? `${label} (you)` : label}
                     </span>
                     <span
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
                         memberIsAdmin || p.role === "manager"
-                          ? "bg-[#fff3e0] text-[#c4690e]"
-                          : "bg-[#f0f2f5] text-[#667781]"
+                          ? "bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
+                          : "bg-surface-secondary text-content-tertiary"
                       }`}
                     >
                       {roleLabel}
@@ -406,42 +384,35 @@ export default function GroupInfoDrawer({
                       setMemberMenuId((id) => (id === p.id ? null : p.id))
                     }
                     disabled={busy}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#54656f] hover:bg-[#f0f2f5] disabled:opacity-50"
+                    className="rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-content-tertiary transition hover:bg-surface-hover hover:text-content disabled:opacity-50"
                     aria-label={`Manage ${label}`}
                   >
-                    {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <MoreVertical className="h-4 w-4" />
-                    )}
+                    {busy ? "…" : "Manage"}
                   </button>
                   {menuOpen ? (
-                    <div className="absolute right-0 top-9 z-30 w-48 rounded-xl border border-[#e9edef] bg-white p-1 shadow-xl">
+                    <div className="absolute right-0 top-9 z-30 w-48 overflow-hidden rounded-xl border border-border/70 bg-surface-elevated p-1 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]">
                       {memberIsAdmin ? (
                         <button
                           type="button"
                           onClick={() => void handleChangeRole(p, "member")}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-[#111b21] hover:bg-[#f0f2f5]"
+                          className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover"
                         >
-                          <ShieldOff className="h-4 w-4 text-[#54656f]" />
                           Dismiss as admin
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => void handleChangeRole(p, "admin")}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-[#111b21] hover:bg-[#f0f2f5]"
+                          className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover"
                         >
-                          <Shield className="h-4 w-4 text-[#54656f]" />
                           Make admin
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => void handleRemoveMember(p)}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                        className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50 dark:hover:bg-red-500/10"
                       >
-                        <UserMinus className="h-4 w-4" />
                         Remove
                       </button>
                     </div>
@@ -458,61 +429,51 @@ export default function GroupInfoDrawer({
     <aside
       className={
         variant === "page"
-          ? "absolute inset-0 z-40 flex h-full w-full flex-col border-l border-[#e9edef] bg-white dark:border-border dark:bg-surface sm:static sm:z-auto sm:w-[380px] sm:max-w-[380px] sm:shrink-0"
-          : "absolute inset-0 z-40 flex h-full w-full flex-col bg-white dark:bg-surface"
+          ? "absolute inset-0 z-40 flex h-full w-full flex-col border-l border-border/70 bg-surface sm:static sm:z-auto sm:w-[380px] sm:max-w-[380px] sm:shrink-0"
+          : "absolute inset-0 z-40 flex h-full w-full flex-col bg-surface"
       }
       role="dialog"
       aria-label="Group info"
     >
-      <div className="flex shrink-0 items-center gap-3 border-b border-[#e9edef]  px-3 py-2.5 dark:border-border dark:bg-surface-secondary">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border/70 px-4 py-3.5">
         {view === "members" ? (
           <button
             type="button"
             onClick={() => setView("overview")}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-[#e9edef]"
-            aria-label="Back"
+            className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-content-tertiary transition hover:bg-surface-hover hover:text-content"
           >
-            <ChevronLeft className="h-5 w-5" />
+            Back
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-[#e9edef]"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        )}
-        <h2 className="text-[16px] font-medium text-[#111b21] dark:text-content">
+        ) : null}
+        <h2 className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight text-content">
           {view === "members" ? `${memberCount} members` : "Group info"}
         </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-content-tertiary transition hover:bg-surface-hover hover:text-content"
+          aria-label="Close"
+        >
+          <X className="h-5 w-5" aria-hidden />
+        </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[#f0f2f5] dark:bg-surface-secondary">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary/60 dark:bg-surface-secondary/30">
         {view === "members" ? (
-          <div className="mt-2 bg-white dark:bg-surface">
+          <div className="mt-2 bg-surface">
             {isAdmin ? (
               <button
                 type="button"
                 onClick={() => setShowAddMembers(true)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#f5f6f6]"
+                className="flex w-full items-center px-5 py-3.5 text-left text-[15px] font-medium text-primary-600 transition hover:bg-surface-hover dark:text-primary-400"
               >
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-white"
-                  style={{ backgroundColor: WA_GREEN }}
-                >
-                  <UserPlus className="h-5 w-5" />
-                </span>
-                <span className="text-[15px] font-medium" style={{ color: WA_GREEN }}>
-                  Add members
-                </span>
+                Add members
               </button>
             ) : null}
             {membersLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-primary-600" />
-              </div>
+              <p className="py-12 text-center text-sm text-content-tertiary">
+                Loading members…
+              </p>
             ) : (
               membersList
             )}
@@ -520,9 +481,9 @@ export default function GroupInfoDrawer({
         ) : (
           <>
             {/* Profile */}
-            <div className="bg-white px-4 pb-5 pt-6 text-center dark:bg-surface">
-              <div className="relative mx-auto h-[120px] w-[120px]">
-                <div className="h-full w-full overflow-hidden rounded-full bg-[#dfe5e7]">
+            <div className="bg-surface px-5 pb-5 pt-6 text-center">
+              <div className="relative mx-auto h-[112px] w-[112px]">
+                <div className="h-full w-full overflow-hidden rounded-full bg-surface-secondary">
                   {localBanner ? (
                     <img
                       src={localBanner}
@@ -530,7 +491,7 @@ export default function GroupInfoDrawer({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-4xl font-semibold text-[#54656f]">
+                    <div className="flex h-full w-full items-center justify-center text-4xl font-semibold text-content-secondary">
                       {initial}
                     </div>
                   )}
@@ -540,16 +501,9 @@ export default function GroupInfoDrawer({
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
                     disabled={uploadingBanner}
-                    className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md disabled:opacity-60"
-                    style={{ backgroundColor: WA_GREEN }}
-                    aria-label="Edit group photo"
-                    title="Edit"
+                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-primary-600 shadow-sm ring-1 ring-border transition hover:bg-surface-hover disabled:opacity-60 dark:text-primary-400"
                   >
-                    {uploadingBanner ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Pencil className="h-4 w-4" />
-                    )}
+                    {uploadingBanner ? "Uploading…" : "Edit photo"}
                   </button>
                 ) : null}
                 <input
@@ -565,13 +519,13 @@ export default function GroupInfoDrawer({
                 />
               </div>
 
-              <div className="mt-4 flex items-center justify-center gap-2 px-2">
+              <div className="mt-6 flex items-center justify-center gap-2 px-2">
                 {editingName && isAdmin ? (
                   <div className="flex w-full max-w-[280px] items-center gap-2">
                     <input
                       value={nameDraft}
                       onChange={(e) => setNameDraft(e.target.value.slice(0, 80))}
-                      className="min-w-0 flex-1 rounded-lg border border-[#e9edef] px-3 py-1.5 text-center text-lg font-medium text-[#111b21] outline-none focus:border-[#008069]"
+                      className="min-w-0 flex-1 rounded-xl border border-border/80 px-3 py-1.5 text-center text-lg font-medium text-content outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
                       autoFocus
                       onKeyDown={(e) => {
                         if (e.key === "Enter") void saveName();
@@ -585,15 +539,14 @@ export default function GroupInfoDrawer({
                       type="button"
                       onClick={() => void saveName()}
                       disabled={savingName}
-                      className="text-sm font-medium"
-                      style={{ color: WA_GREEN }}
+                      className="text-sm font-semibold text-primary-600 dark:text-primary-400"
                     >
                       {savingName ? "…" : "Save"}
                     </button>
                   </div>
                 ) : (
                   <>
-                    <h3 className="max-w-[260px] truncate text-[20px] font-medium leading-tight text-[#111b21] dark:text-content">
+                    <h3 className="max-w-[260px] truncate text-[20px] font-semibold tracking-tight text-content">
                       {localName || "Group"}
                     </h3>
                     {isAdmin ? (
@@ -603,60 +556,40 @@ export default function GroupInfoDrawer({
                           setNameDraft(localName);
                           setEditingName(true);
                         }}
-                        className="rounded-full p-1 text-[#54656f] hover:bg-[#f0f2f5]"
-                        aria-label="Edit group name"
+                        className="rounded-lg px-2 py-1 text-[12px] font-medium text-content-tertiary transition hover:bg-surface-hover hover:text-content"
                       >
-                        <Pencil className="h-4 w-4" />
+                        Edit
                       </button>
                     ) : null}
                   </>
                 )}
               </div>
 
-              <p className="mt-1 text-[14px] text-[#667781]">
+              <p className="mt-1.5 text-[13px] text-content-secondary">
                 Group ·{" "}
                 <button
                   type="button"
                   onClick={() => setView("members")}
-                  className="font-medium hover:underline"
-                  style={{ color: WA_GREEN }}
+                  className="font-medium text-primary-600 hover:underline dark:text-primary-400"
                 >
                   {memberCount} {memberCount === 1 ? "member" : "members"}
                 </button>
               </p>
 
-              <div className="mt-5 flex items-start justify-center gap-6">
-                {actionBtn(
-                  <Phone className="h-5 w-5" />,
-                  "Voice",
-                  () => {
-                    onClose();
-                    onVoiceCall();
-                  }
-                )}
-                {actionBtn(
-                  <Video className="h-5 w-5" />,
-                  "Video",
-                  () => {
-                    onClose();
-                    onVideoCall();
-                  }
-                )}
-
-                {actionBtn(
-                  <UserPlus className="h-5 w-5" />,
-                  "Add",
-                  () => setShowAddMembers(true),
-                  !isAdmin
-                )}
-                {actionBtn(
-                  <Search className="h-5 w-5" />,
-                  "Search",
-                  () => {
-                    onClose();
-                    onSearchInChat();
-                  }
-                )}
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+                {actionBtn("Voice call", () => {
+                  onClose();
+                  onVoiceCall();
+                })}
+                {actionBtn("Video call", () => {
+                  onClose();
+                  onVideoCall();
+                })}
+                {actionBtn("Add", () => setShowAddMembers(true), !isAdmin)}
+                {actionBtn("Search", () => {
+                  onClose();
+                  onSearchInChat();
+                })}
               </div>
             </div>
 
@@ -664,28 +597,26 @@ export default function GroupInfoDrawer({
             <button
               type="button"
               onClick={onOpenMediaGallery}
-              className="mt-2 w-full bg-white px-4 py-3 text-left hover:bg-[#fafafa] dark:bg-surface"
+              className="mt-2 w-full bg-surface px-5 py-3.5 text-left transition hover:bg-surface-hover"
             >
               <div className="flex items-center gap-3">
-                <ImageIcon className="h-5 w-5 text-[#54656f]" />
-                <span className="flex-1 text-[15px] text-[#111b21] dark:text-content">
+                <span className="flex-1 text-[15px] font-medium text-content">
                   Media, links and docs
                 </span>
-                <span className="text-[14px] text-[#667781]">
+                <span className="text-[13px] text-content-tertiary">
                   {mediaLoading
                     ? "…"
                     : mediaCount
                       ? `${mediaCount}${mediaHasMore ? "+" : ""}`
                       : mediaPreview.length || ""}
                 </span>
-                <ChevronRight className="h-4 w-4 text-[#667781]" />
               </div>
               {mediaPreview.length > 0 ? (
                 <div className="mt-3 flex gap-1.5 overflow-hidden">
                   {mediaPreview.map((item) => (
                     <div
                       key={item.id}
-                      className="h-[64px] w-[64px] shrink-0 overflow-hidden rounded-md bg-[#f0f2f5]"
+                      className="h-[64px] w-[64px] shrink-0 overflow-hidden rounded-lg bg-surface-secondary"
                     >
                       {item.kind === "video" ? (
                         <div className="relative h-full w-full">
@@ -694,7 +625,9 @@ export default function GroupInfoDrawer({
                             alt=""
                             className="h-full w-full object-cover"
                           />
-                          <Video className="absolute bottom-1 right-1 h-3.5 w-3.5 text-white drop-shadow" />
+                          <span className="absolute bottom-1 right-1 rounded bg-black/55 px-1 py-0.5 text-[9px] font-medium uppercase tracking-wide text-white">
+                            Video
+                          </span>
                         </div>
                       ) : (
                         <img
@@ -710,40 +643,37 @@ export default function GroupInfoDrawer({
             </button>
 
             {/* Members preview */}
-            <div className="mt-2 bg-white dark:bg-surface">
+            <div className="mt-2 bg-surface">
               <button
                 type="button"
                 onClick={() => setView("members")}
-                className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-[#fafafa]"
+                className="flex w-full items-center justify-between px-5 py-3.5 text-left transition hover:bg-surface-hover"
               >
-                <span className="text-[14px] text-[#667781]">
+                <span className="text-[14px] text-content-secondary">
                   {memberCount} {memberCount === 1 ? "member" : "members"}
                 </span>
-                <ChevronRight className="h-4 w-4 text-[#667781]" />
+                <span className="text-[12px] font-medium text-content-tertiary">
+                  View
+                </span>
               </button>
               {membersLoading ? (
-                <div className="flex justify-center py-6">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#008069]" />
-                </div>
+                <p className="py-6 text-center text-sm text-content-tertiary">
+                  Loading…
+                </p>
               ) : (
                 <div className="pb-1">{membersList}</div>
               )}
             </div>
 
             {/* Leave */}
-            <div className="mt-2 mb-4 bg-white dark:bg-surface">
+            <div className="mb-4 mt-2 bg-surface">
               <button
                 type="button"
                 onClick={onLeaveGroup}
                 disabled={leavingGroup}
-                className="flex w-full items-center gap-4 px-4 py-3.5 text-left text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="w-full px-5 py-3.5 text-left text-[15px] font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-500/10"
               >
-                {leavingGroup ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <LogOut className="h-5 w-5" />
-                )}
-                <span className="text-[15px] font-medium">Leave group</span>
+                {leavingGroup ? "Leaving…" : "Leave group"}
               </button>
             </div>
           </>

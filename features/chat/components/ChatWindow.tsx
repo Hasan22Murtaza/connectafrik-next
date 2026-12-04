@@ -39,14 +39,25 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useParentalControls } from "@/features/family/hooks/useParentalControls";
 import { isSameDay } from "date-fns";
 import {
+  Ban,
+  BellOff,
+  Calendar,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
   FileText,
+  Flag,
+  Forward,
+  Heart,
   Image as ImageIcon,
   Info,
+  Link2,
+  List,
   Loader2,
   Lock,
-  Unlock,
   LogOut,
   Mic,
   MinusCircle,
@@ -54,24 +65,24 @@ import {
   Palette,
   Paperclip,
   Pencil,
-  Play,
   Phone,
-  Ban,
-  Flag,
-  Pin,
-  PinOff,
+  Play,
+  Reply,
   Search,
   Send,
+  Share2,
   Smile,
   Square,
+  Star,
   Timer,
   Trash2,
+  Unlock,
   UserMinus,
   UserPlus,
+  Users,
   Video,
   X,
   XCircle,
-  ChevronDown,
 } from '@/shared/icons';
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -94,6 +105,7 @@ import {
 } from "@/lib/chat/chatThreadAdmin";
 import ChatAttachmentMenu from "./ChatAttachmentMenu";
 import GroupInfoDrawer from "./GroupInfoDrawer";
+import AddChatGroupMembersModal from "./AddChatGroupMembersModal";
 import ChatLocationPicker, {
   type ChatLocationSelection,
 } from "./ChatLocationPicker";
@@ -106,7 +118,18 @@ import MessageAttachments from "./MessageAttachments";
 import { ChatDateDivider, ChatUnreadDivider, MessageBubble } from "./MessageBubble";
 import { ReportChatUserModal } from "./ReportChatUserModal";
 import { DisappearingMessagesModal } from "./DisappearingMessagesModal";
+import { MuteNotificationsModal } from "./MuteNotificationsModal";
+import { ChatListsModal } from "./ChatListsModal";
+import { ExportChatModal } from "./ExportChatModal";
+import { ScheduleCallModal } from "./ScheduleCallModal";
+import { SendCallLinkModal } from "./SendCallLinkModal";
 import { ChatThemeScreen, useChatTheme } from "@/features/chat/theme";
+import { isThreadMuted } from "@/lib/chat/chatMute";
+import {
+  buildChatExportText,
+  downloadOrShareTextFile,
+} from "@/lib/chat/chatExport";
+import { stripMarkdown } from "@/features/chat/richtext/markdown";
 import TypingIndicator from "./TypingIndicator";
 import {
   disappearingDurationLabel,
@@ -350,6 +373,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setMessagesForThread,
     setThreadPinned,
     setThreadBlocked,
+    setThreadMuted,
+    setThreadFavourite,
     setThreadDisappearingDuration,
     threads,
     startChatWithMembers,
@@ -853,6 +878,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [showReportUserModal, setShowReportUserModal] = useState(false);
   const [showDisappearingModal, setShowDisappearingModal] = useState(false);
   const [showChatThemePanel, setShowChatThemePanel] = useState(false);
+  const [showMuteModal, setShowMuteModal] = useState(false);
+  const [showListsModal, setShowListsModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [showScheduleCallModal, setShowScheduleCallModal] = useState(false);
+  const [showCallLinkModal, setShowCallLinkModal] = useState(false);
+  const [exportingChat, setExportingChat] = useState(false);
   const [savingDisappearing, setSavingDisappearing] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
@@ -2328,6 +2359,39 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       toast.error("Could not update reaction");
     }
   };
+
+  const handleToggleStar = useCallback(
+    async (message: ChatMessage) => {
+      if (!message?.id || message.id.startsWith("optimistic:")) return;
+      const nextStarred = !message.is_starred;
+      const msgs = getMessagesForThread(threadId);
+      setMessagesForThread(
+        threadId,
+        msgs.map((m) =>
+          m.id === message.id ? { ...m, is_starred: nextStarred } : m
+        )
+      );
+      try {
+        await supabaseMessagingService.setMessageStarred(
+          threadId,
+          message.id,
+          nextStarred
+        );
+        toast.success(nextStarred ? "Message starred" : "Star removed");
+      } catch {
+        const latest = getMessagesForThread(threadId);
+        setMessagesForThread(
+          threadId,
+          latest.map((m) =>
+            m.id === message.id ? { ...m, is_starred: message.is_starred } : m
+          )
+        );
+        toast.error("Could not update star");
+      }
+    },
+    [getMessagesForThread, setMessagesForThread, threadId]
+  );
+
   const openMessageInfo = useCallback(
     async (message: ChatMessage) => {
       setInfoMessage(message);
@@ -2385,8 +2449,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     !parental.canSendDocuments &&
     !parental.canSendEmergency;
   const canBlockContact = isDirectBlockableThread(thread, currentUser?.id);
-  const reportableUserId =
-    canBlockContact && primaryParticipant?.id ? String(primaryParticipant.id) : null;
+  const reportableUserId = primaryParticipant?.id
+    ? String(primaryParticipant.id)
+    : thread?.participants?.find((p) => p.id && p.id !== currentUser?.id)?.id
+      ? String(thread.participants.find((p) => p.id && p.id !== currentUser?.id)!.id)
+      : null;
   const reportMessageSnapshot = useMemo((): ChatReportedMessageSnapshot[] => {
     return [...visibleMessages]
       .slice(-5)
@@ -2431,38 +2498,38 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     if (!thread) return;
     if (thread.is_locked) {
       const confirmed = await confirm({
-        title: "Unlock chat",
+        title: "Remove PIN lock",
         message: "This conversation will return to your regular chat list. You will need your chat lock PIN to open locked chats.",
-        confirmLabel: "Unlock",
+        confirmLabel: "Remove lock",
         variant: "primary",
       });
       if (!confirmed) return;
       try {
         await unlockThread(threadId, thread.name || undefined);
-        toast.success("Chat unlocked");
+        toast.success("PIN lock removed");
         setShowOptionsMenu(false);
       } catch {
-        toast.error("Could not unlock chat");
+        toast.error("Could not remove PIN lock");
       }
       return;
     }
     const confirmed = await confirm({
-      title: "Lock chat",
+      title: "Secure with PIN",
       message:
         "This conversation will move to Locked Chats. All locked chats use the same PIN.",
-      confirmLabel: "Lock",
+      confirmLabel: "Secure",
       variant: "primary",
     });
     if (!confirmed) return;
     try {
       const updated = await lockThread(threadId, thread.name || undefined);
       if (!updated) return;
-      toast.success("Chat locked");
+      toast.success("Conversation secured");
       setShowOptionsMenu(false);
       closeThread(threadId);
       if (variant === "page") router.push("/chat");
     } catch {
-      toast.error("Could not lock chat");
+      toast.error("Could not secure conversation");
     }
   };
 
@@ -3135,41 +3202,228 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
 
   const chatHeaderOptionsMenuSections = useMemo((): ChatHeaderOptionsMenuSection[] => {
-
     const disappearingLabel = disappearingDurationLabel(
       thread?.disappearing_duration_sec ?? null
     );
+    const muted = isThreadMuted(thread?.muted_until);
+    const caret = <ChevronRight className="h-3.5 w-3.5 text-[#8696a0]" />;
 
-    const primary: ChatHeaderOptionsMenuItem[] = [
+    if (isGroupThread) {
+      const groupGeneral: ChatHeaderOptionsMenuItem[] = [
+        ...(isCurrentUserGroupAdmin
+          ? [
+              {
+                id: "add-member",
+                label: "Add member",
+                Icon: UserPlus,
+                onClick: () => {
+                  setShowOptionsMenu(false);
+                  setShowAddMembersModal(true);
+                },
+              } satisfies ChatHeaderOptionsMenuItem,
+            ]
+          : []),
+        {
+          id: "contact-info",
+          label: "Group info",
+          Icon: Info,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            setShowParticipantsList(true);
+          },
+        },
+        {
+          id: "search",
+          label: "Search",
+          Icon: Search,
+          onClick: () => openMessageSearchFromMenu(),
+        },
+        {
+          id: "select",
+          label: "Select messages",
+          Icon: Square,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            setSelectionMode(true);
+            setSelectedMessageIds([]);
+          },
+        },
+        {
+          id: "mute",
+          label: muted ? "Unmute notifications" : "Mute notifications",
+          Icon: BellOff,
+          trailing: muted ? undefined : caret,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            if (muted) {
+              void (async () => {
+                try {
+                  await setThreadMuted(threadId, false);
+                  toast.success("Notifications unmuted");
+                } catch {
+                  toast.error("Could not unmute");
+                }
+              })();
+            } else {
+              setShowMuteModal(true);
+            }
+          },
+        },
+        {
+          id: "disappearing",
+          label: "Disappearing messages",
+          Icon: Timer,
+          trailing:
+            disappearingLabel !== "Off" ? (
+              <span className="text-[11px] text-[#8696a0]">{disappearingLabel}</span>
+            ) : undefined,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            setShowDisappearingModal(true);
+          },
+        },
+        {
+          id: "lock",
+          label: thread?.is_locked ? "Unlock chat" : "Lock chat",
+          Icon: thread?.is_locked ? Unlock : Lock,
+          onClick: () => void handleLockToggle(),
+        },
+        {
+          id: "chat-theme",
+          label: "Chat theme",
+          Icon: Palette,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            setShowChatThemePanel(true);
+          },
+        },
+        {
+          id: "favourite",
+          label: thread?.is_favourite ? "Remove from favourites" : "Add to favourites",
+          Icon: Heart,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            void (async () => {
+              try {
+                const next = !thread?.is_favourite;
+                await setThreadFavourite(threadId, next);
+                toast.success(
+                  next ? "Added to favourites" : "Removed from favourites"
+                );
+              } catch {
+                toast.error("Could not update favourites");
+              }
+            })();
+          },
+        },
+        {
+          id: "add-to-list",
+          label: "Add to list",
+          Icon: List,
+          trailing: caret,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            setShowListsModal(true);
+          },
+        },
+        {
+          id: "export",
+          label: "Export chat",
+          Icon: Download,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            setShowExportModal(true);
+          },
+        },
+        {
+          id: "close",
+          label: "Close chat",
+          Icon: XCircle,
+          onClick: () => void handleCloseChatFromMenu(),
+        },
+      ];
 
+      const groupDestructive: ChatHeaderOptionsMenuItem[] = [
+        {
+          id: "clear",
+          label: "Clear chat",
+          Icon: MinusCircle,
+          disabled: visibleMessages.length === 0,
+          onClick: () => void handleClearAllMessages(),
+        },
+        {
+          id: "exit-group",
+          label: "Exit group",
+          Icon: LogOut,
+          tone: "danger",
+          disabled: leavingGroup,
+          onClick: () => {
+            setShowOptionsMenu(false);
+            void handleLeaveGroup();
+          },
+        },
+      ];
+
+      return [
+        { id: "general", items: groupGeneral },
+        { id: "destructive", items: groupDestructive },
+      ];
+    }
+
+    const general: ChatHeaderOptionsMenuItem[] = [
       {
-        id: "lock",
-        label: thread?.is_locked ? "Unlock chat" : "Lock chat",
-        Icon: thread?.is_locked ? Unlock : Lock,
-        onClick: () => void handleLockToggle(),
+        id: "contact-info",
+        label: "Profile details",
+        Icon: Info,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          handleOpenThreadDetailPage();
+        },
       },
-      ...(thread?.is_locked
-        ? [
-          {
-            id: "change-pin",
-            label: "Change PIN",
-            Icon: Lock,
-            onClick: () => {
-              setShowOptionsMenu(false);
-              void changePin(threadId, thread.name || undefined).then((ok) => {
-                if (ok) toast.success("Chat lock PIN updated");
-              });
-            },
-          } satisfies ChatHeaderOptionsMenuItem,
-        ]
-        : []),
+      {
+        id: "search",
+        label: "Find in chat",
+        Icon: Search,
+        onClick: () => openMessageSearchFromMenu(),
+      },
+      {
+        id: "select",
+        label: "Choose messages",
+        Icon: Square,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setSelectionMode(true);
+          setSelectedMessageIds([]);
+        },
+      },
+      {
+        id: "mute",
+        label: muted ? "Turn alerts on" : "Pause alerts",
+        Icon: BellOff,
+        trailing: muted ? undefined : caret,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          if (muted) {
+            void (async () => {
+              try {
+                await setThreadMuted(threadId, false);
+                toast.success("Alerts turned on");
+              } catch {
+                toast.error("Could not unmute");
+              }
+            })();
+          } else {
+            setShowMuteModal(true);
+          }
+        },
+      },
       {
         id: "disappearing",
-        label: "Disappearing messages",
+        label: "Auto-delete timer",
         Icon: Timer,
         trailing:
           disappearingLabel !== "Off" ? (
-            <span className="text-[11px] text-orange-500">{disappearingLabel}</span>
+            <span className="text-[11px] text-[#8696a0]">{disappearingLabel}</span>
           ) : undefined,
         onClick: () => {
           setShowOptionsMenu(false);
@@ -3177,8 +3431,29 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         },
       },
       {
+        id: "lock",
+        label: thread?.is_locked ? "Remove PIN lock" : "Secure with PIN",
+        Icon: thread?.is_locked ? Unlock : Lock,
+        onClick: () => void handleLockToggle(),
+      },
+      ...(thread?.is_locked
+        ? [
+            {
+              id: "change-pin",
+              label: "Update PIN",
+              Icon: Lock,
+              onClick: () => {
+                setShowOptionsMenu(false);
+                void changePin(threadId, thread.name || undefined).then((ok) => {
+                  if (ok) toast.success("Chat lock PIN updated");
+                });
+              },
+            } satisfies ChatHeaderOptionsMenuItem,
+          ]
+        : []),
+      {
         id: "chat-theme",
-        label: "Chat theme",
+        label: "Customize look",
         Icon: Palette,
         onClick: () => {
           setShowOptionsMenu(false);
@@ -3186,15 +3461,113 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         },
       },
       {
+        id: "favourite",
+        label: thread?.is_favourite ? "Unstar conversation" : "Star conversation",
+        Icon: Heart,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          void (async () => {
+            try {
+              const next = !thread?.is_favourite;
+              await setThreadFavourite(threadId, next);
+              toast.success(next ? "Conversation starred" : "Conversation unstarred");
+            } catch {
+              toast.error("Could not update favourites");
+            }
+          })();
+        },
+      },
+      {
+        id: "add-to-list",
+        label: "Organize in list",
+        Icon: List,
+        trailing: caret,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setShowListsModal(true);
+        },
+      },
+      {
+        id: "export",
+        label: "Save chat history",
+        Icon: Download,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setShowExportModal(true);
+        },
+      },
+      {
         id: "close",
-        label: "Close chat",
+        label: "Dismiss chat",
         Icon: XCircle,
         onClick: () => void handleCloseChatFromMenu(),
       },
     ];
 
-    const destructive: ChatHeaderOptionsMenuItem[] = [
+    const calling: ChatHeaderOptionsMenuItem[] = [
+      {
+        id: "call-link",
+        label: "Send call link",
+        Icon: Link2,
+        disabled: messagingBlocked,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setShowCallLinkModal(true);
+        },
+      },
+      {
+        id: "schedule-call",
+        label: "Schedule call",
+        Icon: Calendar,
+        disabled: messagingBlocked,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setShowScheduleCallModal(true);
+        },
+      },
+      {
+        id: "group-call",
+        label: "New group call",
+        Icon: Users,
+        disabled: messagingBlocked || (!canStartAudioCall && !canStartVideoCall),
+        onClick: () => {
+          setShowOptionsMenu(false);
+          const type = canStartVideoCall ? "video" : "audio";
+          void startCall(threadId, type, undefined, undefined, undefined, {
+            forceGroupCall: true,
+          });
+        },
+      },
+    ];
 
+    const safety: ChatHeaderOptionsMenuItem[] = [
+      ...(reportableUserId
+        ? [
+            {
+              id: "report",
+              label: "Report",
+              Icon: Flag,
+              onClick: () => {
+                setShowOptionsMenu(false);
+                setShowReportUserModal(true);
+              },
+            } satisfies ChatHeaderOptionsMenuItem,
+          ]
+        : []),
+      ...(canBlockContact
+        ? [
+            {
+              id: "block",
+              label: thread?.is_block ? "Unblock" : "Block",
+              Icon: Ban,
+              tone: "danger" as const,
+              onClick: () => void handleBlockToggle(),
+            } satisfies ChatHeaderOptionsMenuItem,
+          ]
+        : []),
+    ];
+
+    const destructive: ChatHeaderOptionsMenuItem[] = [
       {
         id: "clear",
         label: "Clear chat",
@@ -3202,27 +3575,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         disabled: visibleMessages.length === 0,
         onClick: () => void handleClearAllMessages(),
       },
-      ...(canBlockContact
-        ? [
-          {
-            id: "report",
-            label: "Report",
-            Icon: Flag,
-            onClick: () => {
-              setShowOptionsMenu(false);
-              setShowReportUserModal(true);
-            },
-          } satisfies ChatHeaderOptionsMenuItem,
-          {
-            id: "block",
-            label: thread?.is_block ? "Unblock contact" : "Block contact",
-            Icon: Ban,
-            tone: "danger",
-
-            onClick: () => void handleBlockToggle(),
-          } satisfies ChatHeaderOptionsMenuItem,
-        ]
-        : []),
       {
         id: "delete",
         label: "Delete chat",
@@ -3233,28 +3585,40 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     ];
 
     return [
-      { id: "primary", items: primary },
+      { id: "general", items: general },
+      { id: "calling", items: calling },
+      ...(safety.length ? [{ id: "safety", items: safety }] : []),
       { id: "destructive", items: destructive },
     ];
   }, [
-    thread?.pinned,
     thread?.is_block,
     thread?.is_locked,
+    thread?.is_favourite,
+    thread?.muted_until,
     thread?.disappearing_duration_sec,
+    thread?.name,
     canBlockContact,
+    reportableUserId,
     isGroupThread,
+    isCurrentUserGroupAdmin,
+    leavingGroup,
     visibleMessages.length,
+    messagingBlocked,
+    canStartAudioCall,
+    canStartVideoCall,
     openMessageSearchFromMenu,
     handleOpenThreadDetailPage,
-    handlePinToggle,
     handleBlockToggle,
     handleLockToggle,
     handleClearAllMessages,
     handleCloseChatFromMenu,
     handleDeleteChatFromMenu,
+    handleLeaveGroup,
     changePin,
+    setThreadMuted,
+    setThreadFavourite,
+    startCall,
     threadId,
-    thread?.name,
   ]);
 
   const isPageVariant = variant === "page";
@@ -3524,33 +3888,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <div
                   ref={menuRef}
                   role="menu"
-                  className="absolute right-0 top-full z-50 mt-1 p-1 min-w-[min(240px,calc(100vw-1.5rem))] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-xl animate-[chatFadeIn_140ms_ease-out]"
+                  className="absolute right-0 top-full z-50 mt-1.5 w-[min(220px,calc(100vw-1.25rem))] max-h-[min(70vh,420px)] overflow-y-auto overscroll-contain rounded-2xl border border-border/70 bg-surface-elevated py-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
                 >
                   {chatHeaderOptionsMenuSections.map((section, sectionIdx) => (
                     <React.Fragment key={section.id}>
                       {sectionIdx > 0 ? (
                         <div
                           role="separator"
-                          className="my-1 border-t border-border"
+                          className="my-1 border-t border-[#e9edef] dark:border-border"
                         />
                       ) : null}
                       {section.items.map((item) => {
                         const {
                           id,
                           label,
-                          Icon,
                           tone = "default",
                           trailing,
                           disabled,
                           onClick,
                         } = item;
                         const baseRow =
-                          "flex w-full items-center gap-2.5 px-3 py-1.5 rounded-md text-left text-[13px] leading-snug";
+                          "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14px] leading-[20px] transition-colors";
                         const rowClass =
                           disabled
                             ? `${baseRow} cursor-not-allowed text-content-tertiary opacity-60`
                             : tone === "danger"
-                              ? `${baseRow} text-red-600 hover:bg-red-100 dark:hover:bg-red-900`
+                              ? `${baseRow} text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10`
                               : `${baseRow} text-content hover:bg-surface-hover`;
                         return (
                           <button
@@ -3561,10 +3924,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                             onClick={onClick}
                             className={rowClass}
                           >
-                            <Icon className="h-[20px] w-[20px] shrink-0 opacity-90" />
-                            <span className="min-w-0 flex-1">{label}</span>
+                            <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
                             {trailing ? (
-                              <span className="shrink-0">{trailing}</span>
+                              <span className="shrink-0 text-[12px] text-content-tertiary">{trailing}</span>
                             ) : null}
                           </button>
                         );
@@ -3773,6 +4135,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       composerEditingMessageId={editingMessage?.id ?? null}
                       onReact={handleMessageReaction}
                       onShowInfo={(msg) => void openMessageInfo(msg)}
+                      onToggleStar={(msg) => void handleToggleStar(msg)}
                       selectionMode={selectionMode}
                       isMessageSelected={selectedMessageIds.includes(message.id)}
                       onEnterSelection={(msg) => {
@@ -3871,7 +4234,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         ) : null}
 
         {selectionMode ? (
-          <div className="flex items-center gap-2 border-t border-[#e9edef] bg-[#f0f2f5] px-3 py-2 dark:border-border dark:bg-surface">
+          <div className="flex items-center gap-1 border-t border-[#e9edef] bg-[#f0f2f5] px-2 py-2 dark:border-border dark:bg-surface sm:gap-2 sm:px-3">
             <button
               type="button"
               onClick={() => {
@@ -3888,6 +4251,118 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             </span>
             <button
               type="button"
+              disabled={selectedMessageIds.length !== 1}
+              onClick={() => {
+                const msg = visibleMessages.find((m) => m.id === selectedMessageIds[0]);
+                if (!msg) return;
+                setSelectionMode(false);
+                setSelectedMessageIds([]);
+                handleReply(msg);
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-white disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover"
+              aria-label="Reply"
+              title="Reply"
+            >
+              <Reply className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              disabled={selectedMessageIds.length === 0}
+              onClick={() => {
+                const texts = selectedMessageIds
+                  .map((id) => visibleMessages.find((m) => m.id === id))
+                  .filter(Boolean)
+                  .map((m) => stripMarkdown((m!.content || "").trim()))
+                  .filter(Boolean);
+                if (!texts.length) {
+                  toast.error("Nothing to copy");
+                  return;
+                }
+                void navigator.clipboard.writeText(texts.join("\n")).then(
+                  () => {
+                    toast.success("Copied");
+                    setSelectionMode(false);
+                    setSelectedMessageIds([]);
+                  },
+                  () => toast.error("Could not copy")
+                );
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-white disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover"
+              aria-label="Copy"
+              title="Copy"
+            >
+              <Copy className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              disabled={selectedMessageIds.length !== 1}
+              onClick={() => {
+                const msg = visibleMessages.find((m) => m.id === selectedMessageIds[0]);
+                if (!msg) return;
+                setSelectionMode(false);
+                setSelectedMessageIds([]);
+                setForwardingMessage(msg);
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-white disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover"
+              aria-label="Forward"
+              title="Forward"
+            >
+              <Forward className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              disabled={selectedMessageIds.length === 0}
+              onClick={() => {
+                const selected = selectedMessageIds
+                  .map((id) => visibleMessages.find((m) => m.id === id))
+                  .filter(Boolean) as ChatMessage[];
+                if (!selected.length) return;
+                const shouldStar = selected.some((m) => !m.is_starred);
+                setSelectionMode(false);
+                setSelectedMessageIds([]);
+                selected.forEach((msg) => {
+                  if (Boolean(msg.is_starred) !== shouldStar) {
+                    void handleToggleStar(msg);
+                  }
+                });
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-white disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover"
+              aria-label="Star selected"
+              title="Star / unstar"
+            >
+              <Star className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              disabled={
+                selectedMessageIds.length !== 1 ||
+                typeof navigator === "undefined" ||
+                typeof navigator.share !== "function"
+              }
+              onClick={() => {
+                const msg = visibleMessages.find((m) => m.id === selectedMessageIds[0]);
+                if (!msg) return;
+                const text = stripMarkdown((msg.content || "").trim());
+                if (!text) {
+                  toast.error("Nothing to share");
+                  return;
+                }
+                void navigator.share({ text }).then(
+                  () => {
+                    setSelectionMode(false);
+                    setSelectedMessageIds([]);
+                  },
+                  () => undefined
+                );
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-white disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover"
+              aria-label="Share"
+              title="Share"
+            >
+              <Share2 className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
               disabled={selectedMessageIds.length === 0}
               onClick={() => {
                 const ids = [...selectedMessageIds];
@@ -3899,6 +4374,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               }}
               className="flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] hover:bg-white disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover"
               aria-label="Delete selected"
+              title="Delete"
             >
               <Trash2 className="h-5 w-5" />
             </button>
@@ -4445,41 +4921,47 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
         {forwardingMessage ? (
           <div
-            className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
+            className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/45 p-0 backdrop-blur-[3px] animate-[chatFadeIn_160ms_ease-out] sm:items-center sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Forward message"
             onClick={cancelForwardPicker}
           >
             <div
-              className="flex h-[min(88vh,600px)]  w-full max-w-md flex-col rounded-2xl overflow-hidden  shadow-2xl sm:h-[min(560px,85vh)] "
+              className="flex h-[min(88vh,600px)] w-full max-w-md flex-col overflow-hidden rounded-t-[1.25rem] bg-surface shadow-[0_20px_56px_rgba(11,20,26,0.22)] ring-1 ring-black/[0.04] animate-[chatSheetIn_240ms_cubic-bezier(0.22,1,0.36,1)] dark:ring-white/[0.06] sm:h-[min(560px,85vh)] sm:rounded-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex shrink-0 items-center gap-1 bg-primary-500   px-4 py-2.5">
-                <h2 className="text-lg font-medium text-white">
-                  Forward message to
-                </h2>
-
-              </div>
-
-              <div className="shrink-0 border-b border-border/80 bg-white  px-3 py-2">
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary"
-                    aria-hidden
-                  />
-                  <input
-                    type="search"
-                    value={forwardSearch}
-                    onChange={(e) => setForwardSearch(e.target.value)}
-                    placeholder="Search contacts…"
-                    className="w-full rounded-lg border-0 bg-surface-input py-2.5 pl-10 pr-3 text-sm text-content shadow-sm placeholder:text-content-tertiary focus:outline-none focus:ring-0"
-                    autoComplete="off"
-                  />
+              <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-1 pt-5">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[17px] font-semibold tracking-tight text-content">
+                    Forward message
+                  </h2>
+                  <p className="mt-1 text-[13px] text-content-secondary">
+                    Choose a chat or contact.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={cancelForwardPicker}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
+                  aria-label="Close"
+                >
+                  <X className="h-5 w-5" aria-hidden />
+                </button>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+              <div className="shrink-0 px-5 pb-3 pt-2">
+                <input
+                  type="search"
+                  value={forwardSearch}
+                  onChange={(e) => setForwardSearch(e.target.value)}
+                  placeholder="Search contacts…"
+                  className="w-full rounded-xl border border-border/80 bg-surface-secondary px-3.5 py-2.5 text-sm text-content placeholder:text-content-tertiary outline-none transition focus:border-border focus:bg-surface focus:ring-0"
+                  autoComplete="off"
+                />
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto">
                 {filteredForwardThreads.length === 0 &&
                   filteredForwardContacts.length === 0 ? (
                   <div className="px-6 py-12 text-center text-sm text-content-secondary">
@@ -4491,7 +4973,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
                 {filteredForwardThreads.length > 0 ? (
                   <div className="pb-2">
-                    <p className="sticky top-0 z-[1] text-xs px-4 py-2.5  font-semibold uppercase tracking-wide text-content bg-gray-100  dark:bg-emerald-800/95">
+                    <p className="sticky top-0 z-[1] bg-surface/95 px-5 py-2 text-[12px] font-medium uppercase tracking-wide text-content-tertiary backdrop-blur-sm">
                       Recent chats
                     </p>
                     <ul className="divide-y divide-border-subtle">
@@ -4558,7 +5040,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
                 {filteredForwardContacts.length > 0 ? (
                   <div className="pb-4">
-                    <p className="sticky top-0 z-[1] text-xs px-4 py-2.5  font-semibold uppercase tracking-wide text-content bg-gray-100  dark:bg-emerald-800/95">
+                    <p className="sticky top-0 z-[1] bg-surface/95 px-5 py-2 text-[12px] font-medium uppercase tracking-wide text-content-tertiary backdrop-blur-sm">
                       Contacts
                     </p>
                     <ul className="divide-y divide-border-subtle">
@@ -4617,31 +5099,68 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       </div>
 
       {isGroupThread ? (
-        <GroupInfoDrawer
-          open={showParticipantsList}
-          threadId={threadId}
-          threadName={displayThreadName}
-          bannerUrl={groupBannerUrl || null}
-          currentUserId={currentUser?.id}
-          variant={isPageVariant ? "page" : "dock"}
-          leavingGroup={leavingGroup}
-          onClose={() => {
-            setShowParticipantsList(false);
-            setShowAddMembersModal(false);
-            setMemberMenuId(null);
-          }}
-          onVoiceCall={() => void handleStartCall("audio")}
-          onVideoCall={() => void handleStartCall("video")}
-          onSearchInChat={openMessageSearchFromMenu}
-          onOpenMediaGallery={() => {
-            setShowParticipantsList(false);
-            setShowMediaGallery(true);
-          }}
-          onLeaveGroup={() => void handleLeaveGroup()}
-          onMetaUpdated={(meta) => {
-            setThreadMetaOverride((prev) => ({ ...(prev || {}), ...meta }));
-          }}
-        />
+        <>
+          <GroupInfoDrawer
+            open={showParticipantsList}
+            threadId={threadId}
+            threadName={displayThreadName}
+            bannerUrl={groupBannerUrl || null}
+            currentUserId={currentUser?.id}
+            variant={isPageVariant ? "page" : "dock"}
+            leavingGroup={leavingGroup}
+            onClose={() => {
+              setShowParticipantsList(false);
+              setMemberMenuId(null);
+            }}
+            onVoiceCall={() => void handleStartCall("audio")}
+            onVideoCall={() => void handleStartCall("video")}
+            onSearchInChat={openMessageSearchFromMenu}
+            onOpenMediaGallery={() => {
+              setShowParticipantsList(false);
+              setShowMediaGallery(true);
+            }}
+            onLeaveGroup={() => void handleLeaveGroup()}
+            onMetaUpdated={(meta) => {
+              setThreadMetaOverride((prev) => ({ ...(prev || {}), ...meta }));
+            }}
+          />
+          <AddChatGroupMembersModal
+            open={showAddMembersModal}
+            threadId={threadId}
+            existingMemberIds={
+              groupInfoMembers.length > 0
+                ? groupInfoMembers.map((m) => m.id)
+                : (thread?.participants || [])
+                    .map((p) => p.id)
+                    .filter(Boolean)
+                    .map(String)
+            }
+            onClose={() => setShowAddMembersModal(false)}
+            onAdded={(addedUserIds) => {
+              if (addedUserIds.length === 0) return;
+              setGroupInfoMembers((prev) => {
+                const existing = new Set(prev.map((m) => m.id));
+                const next = [...prev];
+                for (const id of addedUserIds) {
+                  if (existing.has(id)) continue;
+                  const fromThread = thread?.participants?.find((p) =>
+                    chatUserIdsEqual(p.id, id)
+                  );
+                  next.push({
+                    id,
+                    name:
+                      fromThread?.name ||
+                      fromThread?.username ||
+                      "Member",
+                    avatarUrl: fromThread?.avatarUrl || undefined,
+                    role: "member",
+                  });
+                }
+                return next;
+              });
+            }}
+          />
+        </>
       ) : null}
 
       {reportableUserId ? (
@@ -4668,14 +5187,121 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             await setThreadDisappearingDuration(threadId, durationSec);
             toast.success(
               durationSec
-                ? `Disappearing messages: ${disappearingDurationLabel(durationSec)}`
-                : "Disappearing messages turned off"
+                ? `Auto-delete timer: ${disappearingDurationLabel(durationSec)}`
+                : "Auto-delete timer turned off"
             );
             setShowDisappearingModal(false);
           } catch {
-            toast.error("Could not update disappearing messages");
+            toast.error("Could not update auto-delete timer");
           } finally {
             setSavingDisappearing(false);
+          }
+        }}
+      />
+
+      <MuteNotificationsModal
+        isOpen={showMuteModal}
+        mutedUntil={thread?.muted_until}
+        onClose={() => setShowMuteModal(false)}
+        onMute={async (duration) => {
+          try {
+            await setThreadMuted(threadId, true, duration);
+            toast.success("Notifications muted");
+            setShowMuteModal(false);
+          } catch {
+            toast.error("Could not mute notifications");
+          }
+        }}
+        onUnmute={async () => {
+          try {
+            await setThreadMuted(threadId, false);
+            toast.success("Notifications unmuted");
+            setShowMuteModal(false);
+          } catch {
+            toast.error("Could not unmute");
+          }
+        }}
+      />
+
+      <ChatListsModal
+        isOpen={showListsModal}
+        threadId={threadId}
+        onClose={() => setShowListsModal(false)}
+      />
+
+      <ExportChatModal
+        isOpen={showExportModal}
+        exporting={exportingChat}
+        onClose={() => {
+          if (!exportingChat) setShowExportModal(false);
+        }}
+        onExport={async (includeMedia) => {
+          if (!currentUser?.id) return;
+          setExportingChat(true);
+          try {
+            const text = buildChatExportText(visibleMessages, {
+              includeMedia,
+              threadName: displayThreadName,
+              currentUserId: currentUser.id,
+            });
+            const safeName = displayThreadName
+              .replace(/[^\w\-]+/g, "_")
+              .slice(0, 40) || "chat";
+            const result = await downloadOrShareTextFile({
+              filename: `cribstalk_${safeName}.txt`,
+              text,
+              title: `CribsTalk — ${displayThreadName}`,
+            });
+            toast.success(result === "shared" ? "Export shared" : "Export downloaded");
+            setShowExportModal(false);
+          } catch (err) {
+            if (
+              err &&
+              typeof err === "object" &&
+              "name" in err &&
+              (err as { name: string }).name === "AbortError"
+            ) {
+              return;
+            }
+            toast.error("Could not export chat");
+          } finally {
+            setExportingChat(false);
+          }
+        }}
+      />
+
+      <ScheduleCallModal
+        isOpen={showScheduleCallModal}
+        onClose={() => setShowScheduleCallModal(false)}
+        onSchedule={async (input) => {
+          try {
+            await apiClient.post(`/api/chat/threads/${threadId}/scheduled-calls`, input);
+            toast.success("Call scheduled");
+            setShowScheduleCallModal(false);
+          } catch (e: unknown) {
+            const msg =
+              e && typeof e === "object" && "message" in e
+                ? String((e as { message: string }).message)
+                : "Could not schedule call";
+            toast.error(msg);
+          }
+        }}
+      />
+
+      <SendCallLinkModal
+        isOpen={showCallLinkModal}
+        threadId={threadId}
+        onClose={() => setShowCallLinkModal(false)}
+        onSendInChat={async (url, callType) => {
+          try {
+            await sendMessage(
+              threadId,
+              `Join my ${callType} call: ${url}`
+            );
+            toast.success("Call link sent");
+            setShowCallLinkModal(false);
+          } catch {
+            toast.error("Could not send call link");
           }
         }}
       />

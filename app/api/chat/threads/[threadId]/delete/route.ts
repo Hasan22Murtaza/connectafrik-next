@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
+import { markMessagesDeletedForUser } from '@/lib/chat/chatDeletedFor'
 
 type RouteContext = { params: Promise<{ threadId: string }> }
 
@@ -17,22 +18,32 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse('Thread not found or access denied', 404)
     }
 
-    const { data: clearedCount, error } = await serviceClient.rpc('delete_thread_for_user', {
-      p_thread_id: threadId,
-      p_user_id: user.id,
+    const { clearedCount, error: clearError } = await markMessagesDeletedForUser(serviceClient, {
+      threadId,
+      userId: user.id,
     })
+    if (clearError) return errorResponse(clearError, 400)
 
-    if (error) {
-      const msg = error.message || 'Failed to delete chat'
-      if (msg.toLowerCase().includes('not a participant')) {
-        return errorResponse('Thread not found or access denied', 404)
-      }
-      return errorResponse(msg, 400)
-    }
+    const { error: participantError } = await serviceClient
+      .from('chat_participants')
+      .update({
+        deleted_at: new Date().toISOString(),
+        unread_count: 0,
+        archived: false,
+      })
+      .eq('thread_id', threadId)
+      .eq('user_id', user.id)
+
+    if (participantError) return errorResponse(participantError.message, 400)
+
+    // Best-effort aggregate sync (same as delete_thread_for_user RPC).
+    await serviceClient.rpc('chat_sync_thread_unread_aggregate', {
+      p_thread_id: threadId,
+    })
 
     return jsonResponse({
       deleted: true,
-      cleared_count: Number(clearedCount ?? 0),
+      cleared_count: clearedCount,
     })
   } catch (error: unknown) {
     const err = error as { message?: string }

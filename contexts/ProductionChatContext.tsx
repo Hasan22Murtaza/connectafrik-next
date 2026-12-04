@@ -105,6 +105,16 @@ function previewFromChatMessage(message: ChatMessage): string | null {
   if (mt === 'video') return '🎥 Video'
   if (mt === 'audio' || mt === 'voice') return '🎤 Voice message'
   if (mt === 'file' || mt === 'document') return 'Shared an attachment'
+  if (mt === 'scheduled_call') {
+    const meta = (message.metadata || {}) as {
+      title?: string | null
+      call_type?: string | null
+    }
+    if (typeof meta.title === 'string' && meta.title.trim()) {
+      return `📅 ${meta.title.trim()}`
+    }
+    return meta.call_type === 'video' ? '📅 Scheduled video call' : '📅 Scheduled voice call'
+  }
   return text || null
 }
 
@@ -238,6 +248,12 @@ interface ProductionChatContextType {
   setThreadArchived: (threadId: string, archived: boolean) => Promise<void>
   setThreadBlocked: (threadId: string, is_block: boolean) => Promise<void>
   setThreadPinned: (threadId: string, pinned: boolean) => Promise<void>
+  setThreadMuted: (
+    threadId: string,
+    muted: boolean,
+    duration?: '8h' | '1w' | 'always'
+  ) => Promise<void>
+  setThreadFavourite: (threadId: string, is_favourite: boolean) => Promise<void>
   setThreadDisappearingDuration: (threadId: string, durationSec: number) => Promise<void>
   clearMessagesForUser: (threadId: string, userId: string) => void
   markMessageDeletedForUser: (threadId: string, messageId: string, userId: string) => void
@@ -1625,6 +1641,48 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     })
   }, [currentUser])
 
+  const setThreadMuted = useCallback(
+    async (threadId: string, muted: boolean, duration?: '8h' | '1w' | 'always') => {
+      if (!currentUser) return
+      const updated = await supabaseMessagingService.setThreadMuted(
+        threadId,
+        currentUser.id,
+        muted,
+        duration
+      )
+      if (!updated) return
+      setThreads((prev) => {
+        const idx = prev.findIndex((t) => t.id === threadId)
+        if (idx >= 0) {
+          const next = [...prev]
+          next[idx] = updated
+          return next
+        }
+        return [...prev, updated]
+      })
+    },
+    [currentUser]
+  )
+
+  const setThreadFavourite = useCallback(async (threadId: string, is_favourite: boolean) => {
+    if (!currentUser) return
+    const updated = await supabaseMessagingService.setThreadFavourite(
+      threadId,
+      currentUser.id,
+      is_favourite
+    )
+    if (!updated) return
+    setThreads((prev) => {
+      const idx = prev.findIndex((t) => t.id === threadId)
+      if (idx >= 0) {
+        const next = [...prev]
+        next[idx] = updated
+        return next
+      }
+      return [...prev, updated]
+    })
+  }, [currentUser])
+
   const setThreadDisappearingDuration = useCallback(async (threadId: string, durationSec: number) => {
     if (!currentUser) return
     const result = await supabaseMessagingService.setThreadDisappearingDuration(
@@ -2349,6 +2407,8 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     setThreadArchived,
     setThreadBlocked,
     setThreadPinned,
+    setThreadMuted,
+    setThreadFavourite,
     setThreadDisappearingDuration,
     clearMessagesForUser,
     markMessageDeletedForUser,

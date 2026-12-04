@@ -32,6 +32,9 @@ export type ThreadParticipantPrefs = {
   is_block: boolean
   is_locked: boolean
   locked_at: string | null
+  muted_until: string | null
+  is_favourite: boolean
+  favourited_at: string | null
   blocked_by_other: boolean
 }
 
@@ -42,7 +45,9 @@ export async function getMyThreadParticipantPrefs(
 ): Promise<ThreadParticipantPrefs> {
   const { data: row } = await serviceClient
     .from('chat_participants')
-    .select('unread_count, pinned, pinned_at, archived, is_block, is_locked, locked_at')
+    .select(
+      'unread_count, pinned, pinned_at, archived, is_block, is_locked, locked_at, muted_until, is_favourite, favourited_at'
+    )
     .eq('thread_id', threadId)
     .eq('user_id', userId)
     .maybeSingle()
@@ -55,6 +60,9 @@ export async function getMyThreadParticipantPrefs(
     is_block: blockState.blockedByMe,
     is_locked: Boolean(row?.is_locked),
     locked_at: typeof row?.locked_at === 'string' ? row.locked_at : null,
+    muted_until: typeof row?.muted_until === 'string' ? row.muted_until : null,
+    is_favourite: Boolean(row?.is_favourite),
+    favourited_at: typeof row?.favourited_at === 'string' ? row.favourited_at : null,
     blocked_by_other: blockState.blockedByOther,
   }
 }
@@ -94,6 +102,9 @@ export function threadToResponseBody(
       is_block: prefs.is_block,
       is_locked: prefs.is_locked,
       locked_at: prefs.locked_at,
+      muted_until: prefs.muted_until,
+      is_favourite: prefs.is_favourite,
+      favourited_at: prefs.favourited_at,
       blocked_by_other: prefs.blocked_by_other,
       /** True when this 1:1 thread is with a family parent of the current managed child/teen. */
       is_parent: options?.is_parent === true,

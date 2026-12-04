@@ -276,16 +276,28 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }
 
     const messageIds = list.map((m: any) => m.id)
-    const [readsRes, attachmentsRes, reactionsRes] = await Promise.all([
+    const [readsRes, attachmentsRes, reactionsRes, starsRes] = await Promise.all([
       serviceClient.from('message_reads').select('message_id, user_id').in('message_id', messageIds),
       serviceClient
         .from('message_attachments')
         .select('id, message_id, file_name, file_size, file_type, file_url')
         .in('message_id', messageIds),
       serviceClient.from('message_reactions').select('message_id, emoji, user_id').in('message_id', messageIds),
+      serviceClient
+        .from('chat_message_stars')
+        .select('message_id')
+        .eq('user_id', user.id)
+        .in('message_id', messageIds),
     ])
 
     if (reactionsRes.error) return errorResponse(reactionsRes.error.message, 400)
+    if (starsRes.error) return errorResponse(starsRes.error.message, 400)
+
+    const starredMessageIds = new Set(
+      (starsRes.data || [])
+        .map((row: { message_id?: string }) => row.message_id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    )
 
     const readByMessage = new Map<string, string[]>()
     for (const r of readsRes.data || []) {
@@ -330,6 +342,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         read_by: filterReadByForViewer(readByMessage.get(m.id) || [], user.id, readRelationships),
         attachments: attachmentsByMessage.get(m.id) || [],
         reactions,
+        is_starred: starredMessageIds.has(m.id),
       })
     })
     // Preserve natural chat display (oldest -> newest) inside the fetched page.
@@ -525,6 +538,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       normalizedMessageType === 'group_member_joined' ||
       normalizedMessageType === 'group_member_left' ||
       normalizedMessageType === 'disappearing_messages' ||
+      normalizedMessageType === 'scheduled_call' ||
       normalizedMessageType === 'marketplace_system'
     const messageExpiresAt = skipDisappearingExpiry
       ? null

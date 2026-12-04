@@ -1,15 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  Check,
-  Image as ImageIcon,
-  MessageCircle,
-  RefreshCw,
-  Sparkles,
-  X,
-} from "@/shared/icons";
+import { Check, X } from "@/shared/icons";
 import {
   BUBBLE_COLOR_PRESETS,
   CHAT_THEMES,
@@ -157,7 +149,7 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
         ? "Wallpaper"
         : view === "bubble"
           ? "Chat bubble"
-          : "Chat theme";
+          : "Customize look";
 
   return (
     <div
@@ -176,28 +168,19 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (view !== "main") {
-                setView("main");
-                return;
-              }
-              onClose();
-            }}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-content-secondary transition hover:bg-surface-hover hover:text-content"
-            aria-label={view === "main" ? "Close" : "Back"}
-          >
-            {view === "main" ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <ArrowLeft className="h-5 w-5" />
-            )}
-          </button>
+        <div className="flex shrink-0 items-center gap-3 border-b border-border/70 px-4 py-3.5">
+          {view !== "main" ? (
+            <button
+              type="button"
+              onClick={() => setView("main")}
+              className="shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
+            >
+              Back
+            </button>
+          ) : null}
           <h2
             id={titleId}
-            className="min-w-0 flex-1 truncate text-[17px] font-semibold text-content"
+            className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight text-content"
           >
             {title}
           </h2>
@@ -205,13 +188,19 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
             <button
               type="button"
               onClick={resetToDefault}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-content-secondary transition hover:bg-surface-hover hover:text-content"
-              aria-label="Reset to default theme"
-              title="Reset to default"
+              className="shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
             >
-              <RefreshCw className="h-4 w-4" />
+              Reset
             </button>
           ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -265,12 +254,9 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
               <button
                 type="button"
                 onClick={() => setDoodlesEnabled(!preferences.doodlesEnabled)}
-                className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-3 py-3 text-left transition hover:bg-surface-hover"
+                className="flex w-full items-center gap-3 rounded-xl bg-surface-secondary/70 px-4 py-3.5 text-left transition hover:bg-surface-hover dark:bg-surface-secondary/40"
                 aria-pressed={preferences.doodlesEnabled}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-500 dark:bg-orange-500/15">
-                  <Sparkles className="h-5 w-5" aria-hidden />
-                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14.5px] font-medium text-content">
                     CribsTalk doodles
@@ -282,7 +268,7 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
                 <span
                   className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
                     preferences.doodlesEnabled
-                      ? "bg-orange-500"
+                      ? "bg-primary-600"
                       : "bg-border"
                   }`}
                 >
@@ -298,22 +284,18 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
 
               {/* Customize */}
               <section>
-                <h3 className="mb-2 text-[15px] font-semibold text-content">
+                <h3 className="mb-2 text-[15px] font-semibold tracking-tight text-content">
                   Customize
                 </h3>
-                <div className="overflow-hidden rounded-xl border border-border">
+                <div className="overflow-hidden rounded-xl bg-surface-secondary/70 dark:bg-surface-secondary/40">
                   <button
                     type="button"
                     onClick={() => {
                       setBubbleTarget("outgoing");
                       setView("bubble");
                     }}
-                    className="flex w-full items-center gap-3 border-b border-border px-3 py-3 text-left transition hover:bg-surface-hover"
+                    className="flex w-full items-center gap-3 border-b border-border/60 px-4 py-3.5 text-left transition hover:bg-surface-hover/80"
                   >
-                    <MessageCircle
-                      className="h-5 w-5 shrink-0 text-content-secondary"
-                      aria-hidden
-                    />
                     <span className="min-w-0 flex-1 text-[14.5px] font-medium text-content">
                       Chat bubble
                     </span>
@@ -337,12 +319,8 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
                   <button
                     type="button"
                     onClick={() => setView("wallpaper")}
-                    className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-surface-hover"
+                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-surface-hover/80"
                   >
-                    <ImageIcon
-                      className="h-5 w-5 shrink-0 text-content-secondary"
-                      aria-hidden
-                    />
                     <span className="min-w-0 flex-1 text-[14.5px] font-medium text-content">
                       Wallpaper
                     </span>
@@ -363,7 +341,7 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full rounded-xl bg-orange-500 px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-orange-600"
+                className="w-full rounded-xl bg-primary-600 px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-primary-700"
               >
                 Done
               </button>

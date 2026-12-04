@@ -14,6 +14,7 @@ import {
 import { GROUP_MEMBER_JOINED, GROUP_MEMBER_LEFT } from '@/lib/groupChatSystemMessages'
 import { MARKETPLACE_SYSTEM, isMarketplaceMessageType } from '@/lib/chat/marketplaceChat'
 import { DISAPPEARING_MESSAGES } from '@/lib/chat/chatDisappearingMessages'
+import { SCHEDULED_CALL } from '@/lib/chat/scheduledCallMessages'
 import { decodeMessageContent, encodeMessageContent } from '@/lib/chat/messageCodec'
 
 /** call_sessions.status-aligned message_type values (signaling; excluded from generic chat push). */
@@ -28,6 +29,7 @@ const SKIP_GENERIC_CHAT_PUSH_MESSAGE_TYPES = new Set<string>([
   GROUP_MEMBER_LEFT,
   MARKETPLACE_SYSTEM,
   DISAPPEARING_MESSAGES,
+  SCHEDULED_CALL,
 ])
 
 export interface ChatParticipant extends BaseParticipant {}
@@ -76,6 +78,8 @@ export interface ChatMessage {
   sender?: ChatParticipant
   reply_to_id?: string
   reactions?: MessageReactionSummary[]
+  /** Current user starred this message (private to the starring user). */
+  is_starred?: boolean
   view_once?: boolean
   view_once_opened?: boolean
   view_once_opened_at?: string | null
@@ -129,6 +133,11 @@ export interface ChatThread {
   /** From current user's `chat_participants.is_locked` */
   is_locked?: boolean
   locked_at?: string | null
+  /** Suppress push until this time (Always = far-future sentinel). */
+  muted_until?: string | null
+  /** User-specific favourite; chat also stays in the main list. */
+  is_favourite?: boolean
+  favourited_at?: string | null
   /**
    * True when this 1:1 thread is with a family parent of the current managed
    * child/teen (parental messaging/call locks do not apply).
@@ -727,6 +736,9 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
     pinned_at: typeof thread.pinned_at === 'string' ? thread.pinned_at : null,
     is_locked: typeof thread.is_locked === 'boolean' ? thread.is_locked : false,
     locked_at: typeof thread.locked_at === 'string' ? thread.locked_at : null,
+    muted_until: typeof thread.muted_until === 'string' ? thread.muted_until : null,
+    is_favourite: typeof thread.is_favourite === 'boolean' ? thread.is_favourite : false,
+    favourited_at: typeof thread.favourited_at === 'string' ? thread.favourited_at : null,
     is_parent: typeof thread.is_parent === 'boolean' ? thread.is_parent : false,
     created_at: thread.created_at,
     updated_at: thread.updated_at || lastMessageAt,
@@ -819,7 +831,9 @@ const loadThreadsViaRpc = async (
     if (threadIds.length > 0) {
       const { data: prefRows } = await supabase
         .from('chat_participants')
-        .select('thread_id, unread_count, pinned, pinned_at, archived, is_block, is_locked, locked_at')
+        .select(
+          'thread_id, unread_count, pinned, pinned_at, archived, is_block, is_locked, locked_at, muted_until, is_favourite, favourited_at'
+        )
         .eq('user_id', currentUserId)
         .in('thread_id', threadIds)
 
@@ -834,6 +848,9 @@ const loadThreadsViaRpc = async (
             is_block: Boolean(r.is_block),
             is_locked: Boolean(r.is_locked),
             locked_at: typeof r.locked_at === 'string' ? r.locked_at : null,
+            muted_until: typeof r.muted_until === 'string' ? r.muted_until : null,
+            is_favourite: Boolean(r.is_favourite),
+            favourited_at: typeof r.favourited_at === 'string' ? r.favourited_at : null,
             blocked_by_other: false,
           },
         ])
@@ -878,6 +895,9 @@ const loadThreadsViaRpc = async (
           t.archived = p.archived
           t.is_locked = p.is_locked
           t.locked_at = p.locked_at
+          t.muted_until = p.muted_until
+          t.is_favourite = p.is_favourite
+          t.favourited_at = p.favourited_at
           if (!t.is_block) t.is_block = p.is_block
         }
       }
@@ -990,6 +1010,7 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
     },
     reply_to_id: message.reply_to_id,
     reactions: Array.isArray(message.reactions) ? message.reactions : [],
+    is_starred: Boolean(message.is_starred),
     ciphertext: message.ciphertext ?? null,
     sender_device_id: message.sender_device_id ?? null,
     e2ee_version: message.e2ee_version ?? null,
@@ -1307,6 +1328,47 @@ export const supabaseMessagingService = {
     }
   },
 
+  async setThreadMuted(
+    threadId: string,
+    currentUserId: string,
+    muted: boolean,
+    duration?: '8h' | '1w' | 'always'
+  ): Promise<ChatThread | null> {
+    if (!threadId?.trim() || !currentUserId) return null
+    try {
+      const res = await apiClient.post<{ data: any; meta?: unknown }>(
+        `/api/chat/threads/${threadId}/mute`,
+        muted ? { muted: true, duration } : { muted: false }
+      )
+      const raw = (res as any)?.data
+      if (!raw?.id) return null
+      return formatThread(raw, currentUserId)
+    } catch (error) {
+      console.error('setThreadMuted:', error)
+      throw error
+    }
+  },
+
+  async setThreadFavourite(
+    threadId: string,
+    currentUserId: string,
+    is_favourite: boolean
+  ): Promise<ChatThread | null> {
+    if (!threadId?.trim() || !currentUserId) return null
+    try {
+      const res = await apiClient.post<{ data: any; meta?: unknown }>(
+        `/api/chat/threads/${threadId}/favourite`,
+        { is_favourite }
+      )
+      const raw = (res as any)?.data
+      if (!raw?.id) return null
+      return formatThread(raw, currentUserId)
+    } catch (error) {
+      console.error('setThreadFavourite:', error)
+      throw error
+    }
+  },
+
   async setThreadLocked(
     threadId: string,
     currentUserId: string,
@@ -1403,6 +1465,24 @@ export const supabaseMessagingService = {
     )
     if (!res?.token) throw new Error('Failed to unlock locked chats')
     return res
+  },
+
+  async setMessageStarred(
+    threadId: string,
+    messageId: string,
+    starred: boolean
+  ): Promise<{ message_id: string; is_starred: boolean }> {
+    if (!threadId?.trim() || !messageId?.trim()) {
+      throw new Error('Missing message')
+    }
+    const res = await apiClient.post<{ message_id: string; is_starred: boolean }>(
+      `/api/chat/threads/${threadId}/messages/${messageId}/star`,
+      { starred }
+    )
+    return {
+      message_id: res?.message_id || messageId,
+      is_starred: Boolean(res?.is_starred),
+    }
   },
 
   async setChatLockPin(

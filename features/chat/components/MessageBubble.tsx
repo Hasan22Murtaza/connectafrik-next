@@ -40,16 +40,19 @@ import {
   Share2,
   Smile,
   Square,
+  Star,
   Timer,
   Trash2,
   UserPlus,
   Video,
   MessageSquare,
+  Calendar,
 } from '@/shared/icons';
 import {
   disappearingSystemContentForViewer,
   normalizeDisappearingDurationSec,
 } from "@/lib/chat/chatDisappearingMessages";
+import { formatScheduledCallWhen } from "@/lib/chat/scheduledCallMessages";
 import React, { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import ReactionIcon, {
@@ -230,6 +233,7 @@ interface MessageBubbleProps {
   isMessageSelected?: boolean;
   onEnterSelection?: (message: ChatMessage) => void;
   onToggleSelect?: (message: ChatMessage) => void;
+  onToggleStar?: (message: ChatMessage) => void;
   /** Group chats: start a 1:1 reply quoting this message */
   onReplyPrivately?: (message: ChatMessage) => void;
   /** Group chats: open a 1:1 chat with the sender */
@@ -280,6 +284,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   isMessageSelected = false,
   onEnterSelection,
   onToggleSelect,
+  onToggleStar,
   onReplyPrivately,
   onMessageSender,
   showSenderHeader = false,
@@ -781,6 +786,19 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           },
         ]
         : []),
+      ...(onToggleStar && !isDeleted
+        ? [
+          {
+            id: "star",
+            label: message.is_starred ? "Unstar" : "Star",
+            Icon: Star,
+            onClick: () => {
+              onToggleStar(message);
+              setShowMenu(false);
+            },
+          },
+        ]
+        : []),
       ...(canEditMessage
         ? [
           {
@@ -868,6 +886,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     onBeginEdit,
     onDelete,
     onShowInfo,
+    onToggleStar,
     onReplyPrivately,
     onMessageSender,
     canReplyPrivately,
@@ -935,6 +954,49 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         <div className="flex max-w-[min(92%,22rem)] items-start gap-2 rounded-[8px] border border-[#e9edef] bg-[#fff5eb] px-3 py-2 text-left text-[12px] leading-snug text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-orange-500/10 dark:text-content-secondary">
           <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" aria-hidden />
           <span>{systemText}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (message.message_type === "scheduled_call") {
+    const meta = (message.metadata || {}) as {
+      call_type?: string | null
+      scheduled_at?: string | null
+      timezone?: string | null
+      title?: string | null
+      actor_name?: string | null
+    }
+    const callType = meta.call_type === "video" ? "video" : "audio"
+    const scheduledAt =
+      typeof meta.scheduled_at === "string" && meta.scheduled_at
+        ? meta.scheduled_at
+        : message.created_at
+    const actorName =
+      typeof meta.actor_name === "string" && meta.actor_name.trim()
+        ? meta.actor_name.trim()
+        : message.sender?.name || null
+    const whenLabel = formatScheduledCallWhen(scheduledAt, meta.timezone)
+    const title =
+      typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : null
+    const who = isOwnMessage ? "You" : actorName || "Someone"
+    return (
+      <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
+        <div className="flex max-w-[min(92%,22rem)] items-start gap-2.5 rounded-[8px] border border-[#e9edef] bg-white px-3.5 py-2.5 text-left shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-500 dark:bg-orange-500/15">
+            <Calendar className="h-4 w-4" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-content">
+              {title || (callType === "video" ? "Scheduled video call" : "Scheduled voice call")}
+            </p>
+            <p className="mt-0.5 text-[12px] leading-snug text-[#54656f] dark:text-content-secondary">
+              {whenLabel}
+            </p>
+            <p className="mt-1 text-[11px] text-content-tertiary">
+              {who} scheduled this {callType === "video" ? "video" : "voice"} call
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -1697,6 +1759,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 }
               >
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0">
+                  {message.is_starred ? (
+                    <Star
+                      className={`h-3 w-3 shrink-0 ${
+                        visualMediaOnly ? "text-amber-300" : "text-amber-500"
+                      }`}
+                      aria-label="Starred"
+                    />
+                  ) : null}
                   {showEditedBadge ? (
                     <span
                       className={`text-[11px] lowercase leading-none ${visualMediaOnly ? "text-white/90" : "text-content-secondary"
