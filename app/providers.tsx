@@ -3,6 +3,7 @@
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ChatLockProvider } from '@/contexts/ChatLockContext'
 import { ProductionChatProvider } from '@/contexts/ProductionChatContext'
+import { ChatThemeProvider } from '@/features/chat/theme'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
 import { ThemedToaster } from '@/shared/components/theme/ThemedToaster'
 import ScreenTimeGate from '@/features/family/components/ScreenTimeGate'
@@ -15,11 +16,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <AuthProvider>
         <ChatLockProvider>
         <ProductionChatProvider>
-          <SignupEmailConfirmHandler />
-          <DeepLinkHandler />
-          {children}
-          <ScreenTimeGate />
-          <ThemedToaster />
+          <ChatThemeProvider>
+            <SignupEmailConfirmHandler />
+            <DeepLinkHandler />
+            {children}
+            <ScreenTimeGate />
+            <ThemedToaster />
+          </ChatThemeProvider>
         </ProductionChatProvider>
         </ChatLockProvider>
       </AuthProvider>

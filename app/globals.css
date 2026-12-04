@@ -286,9 +286,13 @@
 
 .chat-bubble-own {
   background-color: var(--chat-bubble-own);
+  color: var(--chat-bubble-own-text, #111b21);
+  border-color: var(--chat-bubble-own-border, #f1dfcf);
 }
 .chat-bubble-in {
   background-color: var(--chat-bubble-in);
+  color: var(--chat-bubble-in-text, #111b21);
+  border-color: var(--chat-bubble-in-border, #e5e7eb);
 }
 .chat-bubble-own-file {
   background-color: var(--chat-bubble-own-file);
@@ -301,6 +305,85 @@
   overflow-anchor: none;
   scroll-behavior: auto;
   background-color: #ffffff;
+  transition: background-color 220ms ease, background-image 220ms ease;
+}
+
+/* Device-local chat theme surface (CSS vars set by ChatThemeProvider) */
+.chat-theme-surface .chat-messages-pane {
+  position: relative;
+  background-color: var(--chat-wallpaper-color, #ffffff);
+  background-image: var(--chat-wallpaper, none);
+  background-size: var(--chat-wallpaper-size, cover);
+  background-position: var(--chat-wallpaper-position, center);
+  background-repeat: no-repeat;
+  background-attachment: local;
+}
+.dark .chat-theme-surface .chat-messages-pane {
+  background-color: var(--chat-wallpaper-color, var(--surface-canvas));
+}
+.chat-theme-surface .chat-messages-pane::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: var(--chat-doodle-opacity, 0);
+  transition: opacity 220ms ease;
+  background-image: var(--chat-doodle-pattern);
+  background-size: 120px 120px;
+  background-repeat: repeat;
+}
+.chat-theme-surface .chat-messages-pane > * {
+  position: relative;
+  z-index: 1;
+}
+.chat-theme-surface .chat-date-chip {
+  background-color: var(--chat-date-bg, rgba(255, 255, 255, 0.92));
+  color: var(--chat-date-text, #54656f);
+  border-color: var(--chat-date-border, #e9edef);
+}
+.chat-theme-surface .chat-composer-themed {
+  background-color: var(--chat-composer-bg, #f0f2f5);
+}
+.chat-theme-surface .chat-composer-input-themed {
+  background-color: var(--chat-composer-input-bg, #ffffff);
+}
+.chat-theme-surface .chat-composer-icon-themed {
+  color: var(--chat-composer-icon, #54656f);
+}
+.chat-theme-surface .chat-bubble-own .chat-rt-content,
+.chat-theme-surface .chat-bubble-own .chat-msg-text {
+  color: var(--chat-bubble-own-text, #111b21);
+}
+.chat-theme-surface .chat-bubble-in .chat-rt-content,
+.chat-theme-surface .chat-bubble-in .chat-msg-text {
+  color: var(--chat-bubble-in-text, #111b21);
+}
+.chat-theme-surface .chat-bubble-own .chat-msg-meta {
+  color: var(--chat-bubble-own-meta, #667781);
+}
+.chat-theme-surface .chat-bubble-in .chat-msg-meta {
+  color: var(--chat-bubble-in-meta, #667781);
+}
+.chat-reply-own {
+  background-color: var(--chat-bubble-own-reply-bg, rgba(0, 0, 0, 0.05));
+  border-left-color: var(--chat-bubble-own-reply-border, rgba(0, 0, 0, 0.18));
+}
+.chat-reply-own .chat-reply-title {
+  color: var(--chat-bubble-own-reply-title, #111b21);
+}
+.chat-reply-own .chat-reply-body {
+  color: var(--chat-bubble-own-reply-body, #667781);
+}
+.chat-reply-in {
+  background-color: var(--chat-bubble-in-reply-bg, rgba(0, 0, 0, 0.05));
+  border-left-color: var(--chat-bubble-in-reply-border, #f97316);
+}
+.chat-reply-in .chat-reply-title {
+  color: var(--chat-bubble-in-reply-title, #111b21);
+}
+.chat-reply-in .chat-reply-body {
+  color: var(--chat-bubble-in-reply-body, #667781);
 }
 
 /* Compact typography for /chat page only (does not affect dock chat or other routes) */
@@ -515,6 +598,10 @@
 @keyframes chatFadeIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes chatSlideInRight {
+  from { opacity: 0.6; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 @keyframes chatMsgIn {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }

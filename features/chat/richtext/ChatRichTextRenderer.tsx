@@ -44,7 +44,7 @@ const ChatRichTextRenderer: React.FC<ChatRichTextRendererProps> = ({
   return (
     <div className={`chat-rt-body ${isOwnMessage ? "chat-rt-own" : ""} ${className}`}>
       <div
-        className={`chat-rt-content break-words inline leading-[1.45] ${
+        className={`chat-rt-content chat-msg-text break-words inline leading-[1.45] ${
           inheritColor ? "" : isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"
         } ${contentClassName ?? "text-[14px] sm:text-[14.5px]"}`}
         dangerouslySetInnerHTML={{ __html: html }}

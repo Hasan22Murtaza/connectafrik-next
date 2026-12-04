@@ -51,6 +51,7 @@ import {
   Mic,
   MinusCircle,
   MoreVertical,
+  Palette,
   Paperclip,
   Pencil,
   Play,
@@ -105,6 +106,7 @@ import MessageAttachments from "./MessageAttachments";
 import { ChatDateDivider, ChatUnreadDivider, MessageBubble } from "./MessageBubble";
 import { ReportChatUserModal } from "./ReportChatUserModal";
 import { DisappearingMessagesModal } from "./DisappearingMessagesModal";
+import { ChatThemeScreen, useChatTheme } from "@/features/chat/theme";
 import TypingIndicator from "./TypingIndicator";
 import {
   disappearingDurationLabel,
@@ -366,6 +368,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const router = useRouter();
   const pathname = usePathname();
   const { confirm, dialog } = useConfirmDialog();
+  const { cssVars: chatThemeCssVars } = useChatTheme();
 
   const [forwardingMessage, setForwardingMessage] = useState<ChatMessage | null>(
     null
@@ -849,6 +852,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
   const [showReportUserModal, setShowReportUserModal] = useState(false);
   const [showDisappearingModal, setShowDisappearingModal] = useState(false);
+  const [showChatThemePanel, setShowChatThemePanel] = useState(false);
   const [savingDisappearing, setSavingDisappearing] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
@@ -3173,6 +3177,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         },
       },
       {
+        id: "chat-theme",
+        label: "Chat theme",
+        Icon: Palette,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setShowChatThemePanel(true);
+        },
+      },
+      {
         id: "close",
         label: "Close chat",
         Icon: XCircle,
@@ -3314,8 +3327,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         }`}
     >
       <div
-        className={`relative flex min-w-0 flex-1 flex-col bg-white dark:bg-surface ${attachmentMenuOpen ? "overflow-visible" : "overflow-hidden"
+        className={`chat-theme-surface relative flex min-w-0 flex-1 flex-col bg-white dark:bg-surface ${attachmentMenuOpen ? "overflow-visible" : "overflow-hidden"
           } ${isPageVariant ? "h-full" : ""}`}
+        style={chatThemeCssVars as React.CSSProperties}
       >
         <div
           className={`flex items-center justify-between gap-1 border-b border-[#e9edef] px-2 py-2 sm:gap-2 sm:px-3 dark:border-border dark:bg-surface ${isPageVariant ? "" : "rounded-tl-2xl rounded-tr-2xl"
@@ -3636,7 +3650,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           </div>
         ) : null}
 
-        <div className={`relative bg-white ${mediaComposerOpen ? "hidden" : ""} ${isPageVariant ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+        <div className={`relative ${mediaComposerOpen ? "hidden" : ""} ${isPageVariant ? "flex min-h-0 flex-1 flex-col" : ""}`}>
           <div
             ref={messagesScrollRef}
             style={
@@ -3644,7 +3658,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 ? { paddingBottom: Math.max(12, keyboardInsetPx * 0.15) }
                 : undefined
             }
-            className={`chat-messages-pane overflow-y-auto overflow-x-hidden bg-white px-2 py-2 sm:px-4 sm:py-3 ${isPageVariant ? "min-h-0 flex-1" : "h-[250px] sm:h-[290px]"} ${typingUserIds.length > 0 ? "pb-12" : ""
+            className={`chat-messages-pane overflow-y-auto overflow-x-hidden px-2 py-2 sm:px-4 sm:py-3 ${isPageVariant ? "min-h-0 flex-1" : "h-[250px] sm:h-[290px]"} ${typingUserIds.length > 0 ? "pb-12" : ""
               }`}
           >
             <div
@@ -3899,7 +3913,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               ? { paddingBottom: `max(0.5rem, ${keyboardInsetPx}px)` }
               : undefined
           }
-          className={`relative overflow-visible border-t border-[#e9edef] bg-[#f0f2f5] px-2 py-1.5 sm:px-2.5 sm:py-2 dark:border-border dark:bg-surface ${isPageVariant ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "rounded-bl-2xl rounded-br-2xl"
+          className={`chat-composer-themed relative overflow-visible border-t border-[#e9edef] px-2 py-1.5 sm:px-2.5 sm:py-2 dark:border-border ${isPageVariant ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "rounded-bl-2xl rounded-br-2xl"
             } ${messagingBlocked ? "pointer-events-none opacity-60" : ""} ${selectionMode || mediaComposerOpen ? "hidden" : ""}`}
           ref={attachMenuRef}
         >
@@ -4137,7 +4151,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                             !parental.canSendDocuments &&
                             !parental.canSendText)))
                     }
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] transition hover:bg-[#f0f2f5] disabled:pointer-events-none disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover ${attachmentMenuOpen ? "text-[#F97316]" : ""
+                    className={`chat-composer-icon-themed flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] transition hover:bg-[#f0f2f5] disabled:pointer-events-none disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover ${attachmentMenuOpen ? "text-[#F97316]" : ""
                       }`}
                     aria-label="Attach"
                     aria-expanded={attachmentMenuOpen}
@@ -4157,7 +4171,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       setAttachmentMenuOpen(false);
                       setEmojiPickerOpen((open) => !open);
                     }}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] transition hover:bg-[#f0f2f5] dark:text-content-secondary dark:hover:bg-surface-hover ${emojiPickerOpen ? "text-[#F97316]" : ""
+                    className={`chat-composer-icon-themed flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] transition hover:bg-[#f0f2f5] dark:text-content-secondary dark:hover:bg-surface-hover ${emojiPickerOpen ? "text-[#F97316]" : ""
                       }`}
                     aria-label="Emoji"
                     aria-expanded={emojiPickerOpen}
@@ -4595,6 +4609,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             </div>
           </div>
         ) : null}
+
+        <ChatThemeScreen
+          isOpen={showChatThemePanel}
+          onClose={() => setShowChatThemePanel(false)}
+        />
       </div>
 
       {isGroupThread ? (

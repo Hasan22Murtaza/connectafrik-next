@@ -100,7 +100,7 @@ export function ChatDateDivider({ dateIso }: { dateIso: string }) {
   const label = formatChatDateDividerLabel(new Date(dateIso));
   return (
     <div className="flex justify-center py-2">
-      <span className="rounded-[7px] border border-[#e9edef] bg-white px-3 py-[5px] text-[12.5px] font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface dark:text-content-secondary">
+      <span className="chat-date-chip rounded-[7px] border border-[#e9edef] bg-white px-3 py-[5px] text-[12.5px] font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface dark:text-content-secondary">
         {label}
       </span>
     </div>
@@ -111,7 +111,7 @@ export function ChatUnreadDivider() {
   return (
     <div className="relative my-2.5 flex items-center justify-center px-2" role="separator" aria-label="Unread messages">
       <div className="absolute inset-x-3 top-1/2 h-px bg-[#e9edef] dark:bg-border sm:inset-x-6" />
-      <span className="relative z-[1] rounded-[7px] border border-[#e9edef] bg-white px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-wide text-[#54656f] dark:border-border dark:bg-surface dark:text-content-secondary">
+      <span className="chat-date-chip relative z-[1] rounded-[7px] border border-[#e9edef] bg-white px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-wide text-[#54656f] dark:border-border dark:bg-surface dark:text-content-secondary">
         Unread messages
       </span>
     </div>
@@ -1014,8 +1014,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   /** Outgoing / incoming bubble fill — WhatsApp-inspired, tokenized for themes */
   const bubbleBg = isOwnMessage ? "chat-bubble-own" : "chat-bubble-in";
   const bubbleShape = isOwnMessage
-    ? "rounded-[18px] rounded-tr-none border border-[#f1dfcf] dark:border-[#5a4237]"
-    : "rounded-[18px] rounded-tl-none border-gray-200 border";
+    ? "rounded-[18px] rounded-tr-none border"
+    : "rounded-[18px] rounded-tl-none border";
   const forwardAccent =
     showForwardBadge && isOwnMessage ? "border-l-[3px] border-gray-100 pl-[9px]" : "";
   const emojiOnly =
@@ -1512,23 +1512,22 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   e.stopPropagation();
                   onScrollToMessage?.(message.reply_to_id!);
                 }}
-                className={`mb-1.5 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${isOwnMessage
-                    ? "border-[#d9b8a0] bg-black/[0.04] dark:border-gray-100 dark:bg-white/10"
-                    : "border-orange-500 bg-surface-secondary/70"
-                  }`}
+                className={`mb-1.5 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${
+                  isOwnMessage ? "chat-reply-own" : "chat-reply-in"
+                }`}
                 aria-label={`Jump to message from ${replyQuote.senderName}`}
               >
-                <div className={`truncate text-[13px] font-semibold ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-tertiary"}`}>
+                <div className="chat-reply-title truncate text-[13px] font-semibold">
                   {replyQuote.senderName}
                 </div>
-                <div className={`truncate text-[12px] italic ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>
+                <div className="chat-reply-body truncate text-[12px] italic">
                   {replyQuote.preview}
                 </div>
               </button>
             ) : null}
 
             {isDeleted ? (
-              <p className={`pr-1 text-sm italic ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-secondary"}`}>This message was deleted</p>
+              <p className={`chat-msg-text pr-1 text-sm italic ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-secondary"}`}>This message was deleted</p>
             ) : callPresentation ? (
               <div className="flex min-w-0 items-center gap-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface shadow-[0_0.5px_1.5px_rgba(11,20,26,0.12)]">
@@ -1543,14 +1542,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-[14px] font-medium leading-snug ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"}`}>{callPresentation.title}</p>
-                  <p className={`text-[12px] leading-snug ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>{callPresentation.subtitle}</p>
+                  <p className={`chat-msg-text text-[14px] font-medium leading-snug ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"}`}>{callPresentation.title}</p>
+                  <p className={`chat-msg-meta text-[12px] leading-snug ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>{callPresentation.subtitle}</p>
                 </div>
                 <div className="flex shrink-0 items-end gap-1 self-end pb-0.5">
                   {showEditedBadge ? (
                     <span className="text-[11px] lowercase leading-none text-content-tertiary">edited</span>
                   ) : null}
-                  <span className={`shrink-0 text-[11px] tabular-nums ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>
+                  <span className={`chat-msg-meta shrink-0 text-[11px] tabular-nums ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>
                     {format(new Date(message.created_at), "h:mm a")}
                   </span>
                   <MessageStatusIndicator status={messageStatus} isOwnMessage={isOwnMessage} />
@@ -1604,15 +1603,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className={`mb-1.5 flex max-w-full items-start gap-2 overflow-hidden rounded-lg border-l-[3px] p-2 transition hover:opacity-95 ${isOwnMessage
-                        ? "border-[#d9b8a0] bg-black/[0.04] dark:border-white dark:bg-white/5"
-                        : "border-orange-500 bg-surface-secondary/60"
-                      }`}
+                    className={`mb-1.5 flex max-w-full items-start gap-2 overflow-hidden rounded-lg border-l-[3px] p-2 transition hover:opacity-95 ${
+                      isOwnMessage ? "chat-reply-own" : "chat-reply-in"
+                    }`}
                   >
-                    <ExternalLink className={`mt-0.5 h-4 w-4 shrink-0 ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`} />
+                    <ExternalLink className="chat-reply-body mt-0.5 h-4 w-4 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-[12px] font-semibold ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-tertiary"}`}>Link</p>
-                      <p className={`break-all text-[11px] ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>{linkPreviewUrl}</p>
+                      <p className="chat-reply-title truncate text-[12px] font-semibold">Link</p>
+                      <p className="chat-reply-body break-all text-[11px]">{linkPreviewUrl}</p>
                     </div>
                   </a>
                 ) : null}
@@ -1709,7 +1707,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   ) : null}
                   <span
                     className={`shrink-0 text-[11px] tabular-nums ${
-                      visualMediaOnly ? "text-white" : "text-content-tertiary"
+                      visualMediaOnly
+                        ? "text-white"
+                        : "chat-msg-meta text-content-tertiary"
                     }`}
                   >
                     {format(new Date(message.created_at), "h:mm a")}
