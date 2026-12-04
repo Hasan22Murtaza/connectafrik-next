@@ -16,7 +16,7 @@ const TABS: { id: GschAdminTab; label: string }[] = [
   { id: 'orgs', label: 'Organizations' },
   { id: 'projects', label: 'Projects' },
   { id: 'tiers', label: 'Tiers' },
-  { id: 'sectors', label: 'Sector Management' },
+  { id: 'sectors', label: 'Industry Management' },
 ]
 
 export default function AdminGlobalHubPage() {
@@ -31,7 +31,7 @@ export default function AdminGlobalHubPage() {
     <>
       <AdminPageHeader
         title="Global Partnership"
-        description="Review verification requests, investment listings, organization tiers, and development sectors."
+        description="Review verification requests, investment listings, organization tiers, and development industries."
         icon={Globe}
       />
 

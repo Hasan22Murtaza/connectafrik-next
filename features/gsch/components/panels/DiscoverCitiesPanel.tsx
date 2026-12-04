@@ -276,7 +276,7 @@ export default function DiscoverCitiesPanel() {
         </div>
         <div>
           <label className={GSCH_LABEL} htmlFor="gsch-discover-sector">
-            Sector
+            Industry
           </label>
           <select
             id="gsch-discover-sector"
@@ -284,7 +284,7 @@ export default function DiscoverCitiesPanel() {
             value={filters.sector_id}
             onChange={(e) => setFilters((f) => ({ ...f, sector_id: e.target.value }))}
           >
-            <option value="">All sectors</option>
+            <option value="">All industries</option>
             {sectorOptions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}

@@ -104,11 +104,11 @@ export const GSCH_NAV_GROUPS: GschNavGroup[] = [
   },
   {
     id: 'sectors',
-    label: 'Sectors',
+    label: 'Industry',
     items: [
       {
         href: '/global-hub/sectors',
-        label: 'Sectors',
+        label: 'Industry',
         match: ['/global-hub/sectors'],
       },
     ],

@@ -183,7 +183,7 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
               {item.industry_sectors?.length > 0 ? (
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
-                    Sectors
+                    Industry
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {item.industry_sectors.map((s) => (

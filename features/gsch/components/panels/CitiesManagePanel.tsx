@@ -510,7 +510,7 @@ export default function CitiesManagePanel() {
               onSectorIdsChange={setSectorIds}
               subSectorIdsBySector={subSectorIdsBySector}
               onSubSectorIdsBySectorChange={setSubSectorIdsBySector}
-              sectorLabel="Sector & industry"
+              sectorLabel="Industry"
               multipleSectors={false}
               disabled={busy}
             />

@@ -112,7 +112,7 @@ export default function AdminSectorsPanel() {
     } catch (err) {
       setSectors([])
       if (err instanceof ApiError && err.status === 403) setForbidden(true)
-      else toast.error(err instanceof ApiError ? err.message : 'Failed to load sectors')
+      else toast.error(err instanceof ApiError ? err.message : 'Failed to load industries')
     } finally {
       setLoading(false)
     }
@@ -150,7 +150,7 @@ export default function AdminSectorsPanel() {
 
   async function saveSector() {
     if (!form.name.trim()) {
-      toast.error('Sector name is required')
+      toast.error('Industry name is required')
       return
     }
     setBusy(true)
@@ -165,10 +165,10 @@ export default function AdminSectorsPanel() {
       }
       if (editingId) {
         await apiClient.patch(`/api/gsch/sectors/${editingId}`, payload)
-        toast.success('Sector updated')
+        toast.success('Industry updated')
       } else {
         await apiClient.post('/api/gsch/sectors', payload)
-        toast.success('Sector created')
+        toast.success('Industry created')
       }
       closeSectorModal()
       await loadSectors()
@@ -190,7 +190,7 @@ export default function AdminSectorsPanel() {
         updatedSubs: number
       }>('/api/gsch/admin/sectors/seed')
       toast.success(
-        `Seeded ${result.sectors} sectors (${result.createdSectors} new, ${result.updatedSectors} updated)`
+        `Seeded ${result.sectors} industries (${result.createdSectors} new, ${result.updatedSectors} updated)`
       )
       await loadSectors()
     } catch (err) {
@@ -207,7 +207,7 @@ export default function AdminSectorsPanel() {
       setSectors((list) =>
         list.map((s) => (s.id === sector.id ? { ...s, is_active: next } : s))
       )
-      toast.success(next ? 'Sector activated' : 'Sector deactivated')
+      toast.success(next ? 'Industry activated' : 'Industry deactivated')
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to update status')
     } finally {
@@ -217,8 +217,8 @@ export default function AdminSectorsPanel() {
 
   async function deleteSector(sector: GschSector) {
     const ok = await confirm({
-      title: 'Delete sector?',
-      message: `Permanently delete “${sector.name}”? This cannot be undone if the sector has no assignments.`,
+      title: 'Delete industry?',
+      message: `Permanently delete “${sector.name}”? This cannot be undone if the industry has no assignments.`,
       confirmLabel: 'Delete',
       variant: 'danger',
     })
@@ -227,21 +227,21 @@ export default function AdminSectorsPanel() {
     setBusy(true)
     try {
       await apiClient.delete(`/api/gsch/sectors/${sector.id}?hard=1`)
-      toast.success('Sector deleted')
+      toast.success('Industry deleted')
       await loadSectors()
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         const soft = await confirm({
           title: 'Archive instead?',
           message:
-            'This sector has assignments and cannot be permanently deleted. Deactivate (archive) it instead?',
+            'This industry has assignments and cannot be permanently deleted. Deactivate (archive) it instead?',
           confirmLabel: 'Deactivate',
           variant: 'danger',
         })
         if (soft) {
           try {
             await apiClient.delete(`/api/gsch/sectors/${sector.id}`)
-            toast.success('Sector deactivated')
+            toast.success('Industry deactivated')
             await loadSectors()
           } catch (softErr) {
             toast.error(
@@ -285,14 +285,14 @@ export default function AdminSectorsPanel() {
       setSubSectors(payload?.data || [])
     } catch (err) {
       setSubSectors([])
-      toast.error(err instanceof ApiError ? err.message : 'Failed to load sub-sectors')
+      toast.error(err instanceof ApiError ? err.message : 'Failed to load sub-industries')
     }
   }
 
   async function saveSubSector() {
     if (!activeSector) return
     if (!subForm.name.trim()) {
-      toast.error('Sub-sector name is required')
+      toast.error('Sub-industry name is required')
       return
     }
     setBusy(true)
@@ -306,13 +306,13 @@ export default function AdminSectorsPanel() {
       }
       if (editingSubId) {
         await apiClient.patch(`/api/gsch/sub-sectors/${editingSubId}`, payload)
-        toast.success('Sub-sector updated')
+        toast.success('Sub-industry updated')
       } else {
         await apiClient.post(
           `/api/gsch/sectors/${activeSector.id}/sub-sectors`,
           payload
         )
-        toast.success('Sub-sector created')
+        toast.success('Sub-industry created')
       }
       setSubForm(emptySubForm)
       setEditingSubId(null)
@@ -344,7 +344,7 @@ export default function AdminSectorsPanel() {
       setSubSectors((list) =>
         list.map((row) => (row.id === ss.id ? { ...row, is_active: next } : row))
       )
-      toast.success(next ? 'Sub-sector activated' : 'Sub-sector deactivated')
+      toast.success(next ? 'Sub-industry activated' : 'Sub-industry deactivated')
       await loadSectors()
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to update status')
@@ -356,7 +356,7 @@ export default function AdminSectorsPanel() {
   async function deleteSub(ss: GschSubSector) {
     if (!activeSector) return
     const ok = await confirm({
-      title: 'Delete sub-sector?',
+      title: 'Delete sub-industry?',
       message: `Permanently delete “${ss.name}”?`,
       confirmLabel: 'Delete',
       variant: 'danger',
@@ -366,7 +366,7 @@ export default function AdminSectorsPanel() {
     setBusy(true)
     try {
       await apiClient.delete(`/api/gsch/sub-sectors/${ss.id}?hard=1`)
-      toast.success('Sub-sector deleted')
+      toast.success('Sub-industry deleted')
       if (editingSubId === ss.id) {
         setEditingSubId(null)
         setSubForm(emptySubForm)
@@ -378,14 +378,14 @@ export default function AdminSectorsPanel() {
         const soft = await confirm({
           title: 'Deactivate instead?',
           message:
-            'This sub-sector has assignments and cannot be permanently deleted. Deactivate it instead?',
+            'This sub-industry has assignments and cannot be permanently deleted. Deactivate it instead?',
           confirmLabel: 'Deactivate',
           variant: 'danger',
         })
         if (soft) {
           try {
             await apiClient.delete(`/api/gsch/sub-sectors/${ss.id}`)
-            toast.success('Sub-sector deactivated')
+            toast.success('Sub-industry deactivated')
             await loadSubSectors(activeSector.id)
             await loadSectors()
           } catch (softErr) {
@@ -406,7 +406,7 @@ export default function AdminSectorsPanel() {
     return (
       <EmptyState
         title="Admin access required"
-        description="Only platform administrators can manage Global Hub sectors."
+        description="Only platform administrators can manage Global Hub industries."
       />
     )
   }
@@ -416,7 +416,7 @@ export default function AdminSectorsPanel() {
       <div className={GSCH_TOOLBAR}>
         <input
           className={`${GSCH_FIELD} max-w-sm`}
-          placeholder="Search sectors…"
+          placeholder="Search industries…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -425,17 +425,17 @@ export default function AdminSectorsPanel() {
           onClick={openAdd}
           className="rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white"
         >
-          Add Sector
+          Add Industry
         </button>
       </div>
 
       {loading ? (
-        <p className={GSCH_MUTED}>Loading sectors…</p>
+        <p className={GSCH_MUTED}>Loading industries…</p>
       ) : sectors.length === 0 ? (
         <div className="space-y-3">
           <EmptyState
-            title="No sectors yet"
-            description="Seed the 14 core sectors or add one manually."
+            title="No industries yet"
+            description="Seed the 14 core industries or add one manually."
           />
           <button
             type="button"
@@ -443,14 +443,14 @@ export default function AdminSectorsPanel() {
             onClick={seedDefaults}
             className="rounded-lg bg-primary-600 px-3.5 py-2 text-sm font-medium text-white disabled:opacity-60"
           >
-            {busy ? 'Seeding…' : 'Seed core sectors'}
+            {busy ? 'Seeding…' : 'Seed core industries'}
           </button>
         </div>
       ) : (
         <GschDataTable>
           <GschTableHead>
-            <GschTableHeadCell>Sector</GschTableHeadCell>
-            <GschTableHeadCell>Sub-sectors</GschTableHeadCell>
+            <GschTableHeadCell>Industry</GschTableHeadCell>
+            <GschTableHeadCell>Sub-industries</GschTableHeadCell>
             <GschTableHeadCell>Cities</GschTableHeadCell>
             <GschTableHeadCell>Orgs</GschTableHeadCell>
             <GschTableHeadCell>Opps</GschTableHeadCell>
@@ -507,7 +507,7 @@ export default function AdminSectorsPanel() {
 
       <GschFormModal
         open={sectorModalOpen}
-        title={editingId ? 'Edit Sector' : 'Add Sector'}
+        title={editingId ? 'Edit Industry' : 'Add Industry'}
         onClose={closeSectorModal}
         footer={
           <>
@@ -525,14 +525,14 @@ export default function AdminSectorsPanel() {
               disabled={busy}
               onClick={saveSector}
             >
-              {busy ? 'Saving…' : 'Save sector'}
+              {busy ? 'Saving…' : 'Save industry'}
             </button>
           </>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className={GSCH_LABEL}>Sector name</label>
+            <label className={GSCH_LABEL}>Industry name</label>
             <input
               className={GSCH_FIELD}
               value={form.name}
@@ -586,7 +586,7 @@ export default function AdminSectorsPanel() {
                 setForm((f) => ({ ...f, is_featured: e.target.checked }))
               }
             />
-            Featured sector
+            Featured industry
           </label>
           <div className="flex items-center justify-between gap-3 sm:justify-start sm:gap-3">
             <span className="text-sm text-content">
@@ -595,7 +595,7 @@ export default function AdminSectorsPanel() {
             <ActiveToggle
               checked={form.is_active}
               onChange={(next) => setForm((f) => ({ ...f, is_active: next }))}
-              label="Sector active status"
+              label="Industry active status"
             />
           </div>
         </div>
@@ -603,8 +603,8 @@ export default function AdminSectorsPanel() {
 
       <GschFormModal
         open={subModalOpen && !!activeSector}
-        title={activeSector ? `Sub-sectors · ${activeSector.name}` : 'Sub-sectors'}
-        description="Add, edit, or remove nested categories for this sector."
+        title={activeSector ? `Sub-industries · ${activeSector.name}` : 'Sub-industries'}
+        description="Add, edit, or remove nested categories for this industry."
         size="xl"
         onClose={closeSubModal}
         footer={
@@ -621,7 +621,7 @@ export default function AdminSectorsPanel() {
           <div className="space-y-5">
             <div className="space-y-3 rounded-xl border border-border p-4">
               <h4 className="text-sm font-semibold text-content">
-                {editingSubId ? 'Edit sub-sector' : 'Add sub-sector'}
+                {editingSubId ? 'Edit sub-industry' : 'Add sub-industry'}
               </h4>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
@@ -685,7 +685,7 @@ export default function AdminSectorsPanel() {
                     onChange={(next) =>
                       setSubForm((f) => ({ ...f, is_active: next }))
                     }
-                    label="Sub-sector active status"
+                    label="Sub-industry active status"
                   />
                 </div>
               </div>
@@ -699,8 +699,8 @@ export default function AdminSectorsPanel() {
                   {busy
                     ? 'Saving…'
                     : editingSubId
-                      ? 'Update sub-sector'
-                      : 'Add sub-sector'}
+                      ? 'Update sub-industry'
+                      : 'Add sub-industry'}
                 </button>
                 {editingSubId ? (
                   <button
@@ -720,7 +720,7 @@ export default function AdminSectorsPanel() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 className={`${GSCH_FIELD} max-w-sm`}
-                placeholder="Search sub-sectors…"
+                placeholder="Search sub-industries…"
                 value={subQ}
                 onChange={(e) => setSubQ(e.target.value)}
                 onKeyDown={(e) => {
@@ -740,8 +740,8 @@ export default function AdminSectorsPanel() {
 
             {subSectors.length === 0 ? (
               <EmptyState
-                title="No sub-sectors"
-                description="Add the first sub-sector for this sector."
+                title="No sub-industries"
+                description="Add the first sub-industry for this industry."
               />
             ) : (
               <GschDataTable>

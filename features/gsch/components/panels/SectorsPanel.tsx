@@ -40,7 +40,7 @@ export default function SectorsPanel({
       )
       setSectors(payload?.data || [])
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Failed to load sectors')
+      toast.error(err instanceof ApiError ? err.message : 'Failed to load industries')
       setSectors([])
     } finally {
       setLoading(false)
@@ -95,8 +95,8 @@ export default function SectorsPanel({
   if (sectors.length === 0) {
     return (
       <EmptyState
-        title="No sectors yet"
-        description="Sectors are managed by platform admins. Once published, they will appear in this dropdown."
+        title="No industries yet"
+        description="Industries are managed by platform admins. Once published, they will appear in this dropdown."
       />
     )
   }
@@ -114,7 +114,7 @@ export default function SectorsPanel({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="gsch-sector-select" className={GSCH_LABEL}>
-            Sector
+            Industry
           </label>
           <select
             id="gsch-sector-select"
@@ -133,7 +133,7 @@ export default function SectorsPanel({
 
         <div>
           <label htmlFor="gsch-sub-sector-select" className={GSCH_LABEL}>
-            Sub-sector
+            Sub-industry
           </label>
           <select
             id="gsch-sub-sector-select"
@@ -144,7 +144,7 @@ export default function SectorsPanel({
             data-tour="gsch-sub-sector-dropdown"
           >
             <option value="">
-              {subSectors.length === 0 ? 'No sub-sectors' : 'All sub-sectors'}
+              {subSectors.length === 0 ? 'No sub-industries' : 'All sub-industries'}
             </option>
             {subSectors.map((sub) => (
               <option key={sub.id} value={sub.slug}>

@@ -159,7 +159,7 @@ export default function HomePanel() {
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-content-secondary">
             Register your organization, complete verification, publish city profiles, and
-            discover international partnerships across investment, business, and sector
+            discover international partnerships across investment, business, and industry
             collaborations.
           </p>
         </div>

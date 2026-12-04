@@ -15,8 +15,8 @@ export default function GlobalHubSectorPage({
 
   return (
     <GschPageShell
-      title="Sectors"
-      subtitle="Browse collaboration sectors and the cities and businesses linked to each one."
+      title="Industry"
+      subtitle="Browse collaboration industries and the cities and businesses linked to each one."
     >
       <Suspense fallback={<GschSkeleton variant="card" count={6} />}>
         <SectorsPanel initialSlug={slug} />

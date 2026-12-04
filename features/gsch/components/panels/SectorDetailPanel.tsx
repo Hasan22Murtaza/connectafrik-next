@@ -69,7 +69,7 @@ export default function SectorDetailPanel({
         setNotFound(true)
         setSector(null)
       } else {
-        toast.error(err instanceof ApiError ? err.message : 'Failed to load sector')
+        toast.error(err instanceof ApiError ? err.message : 'Failed to load industry')
       }
     } finally {
       setLoading(false)
@@ -91,8 +91,8 @@ export default function SectorDetailPanel({
   if (notFound || !sector) {
     return (
       <EmptyState
-        title="Sector not found"
-        description="This sector may have been archived or the link is invalid."
+        title="Industry not found"
+        description="This industry may have been archived or the link is invalid."
       />
     )
   }
@@ -143,7 +143,7 @@ export default function SectorDetailPanel({
           </span>
           {(sector.sub_sectors || []).length > 0 ? (
             <span className={GSCH_COUNT_BADGE}>
-              {(sector.sub_sectors || []).length} sub-sectors
+              {(sector.sub_sectors || []).length} sub-industries
             </span>
           ) : null}
         </div>
@@ -151,7 +151,7 @@ export default function SectorDetailPanel({
 
       <div data-tour="gsch-tabs">
         <GschHubTabs
-          aria-label="Sector content"
+          aria-label="Industry content"
           tabs={[
             {
               id: 'cities',
@@ -195,7 +195,7 @@ export default function SectorDetailPanel({
             description={
               activeSub
                 ? `No cities are linked to ${activeSub.name} yet.`
-                : 'Cities linked to this sector will appear here.'
+                : 'Cities linked to this industry will appear here.'
             }
             action={
               <Link
@@ -229,7 +229,7 @@ export default function SectorDetailPanel({
           description={
             activeSub
               ? `No businesses are linked to ${activeSub.name} yet.`
-              : 'Businesses linked to this sector will appear here.'
+              : 'Businesses linked to this industry will appear here.'
           }
           action={
             <Link

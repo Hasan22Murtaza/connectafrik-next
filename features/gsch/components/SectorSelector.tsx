@@ -23,8 +23,8 @@ type Props = {
 export default function SectorSelector({
   value,
   onChange,
-  label = 'Sectors',
-  placeholder = 'Search sectors…',
+  label = 'Industry',
+  placeholder = 'Search industries…',
   multiple = true,
   disabled = false,
   featuredOnly = false,
@@ -55,7 +55,7 @@ export default function SectorSelector({
       onSectorsLoadedRef.current?.(next)
     } catch (err) {
       setSectors([])
-      setError(err instanceof ApiError ? err.message : 'Failed to load sectors')
+      setError(err instanceof ApiError ? err.message : 'Failed to load industries')
     } finally {
       setLoading(false)
     }
@@ -110,7 +110,7 @@ export default function SectorSelector({
       <input
         type="search"
         className={GSCH_FIELD}
-        placeholder={loading ? 'Loading sectors…' : placeholder}
+        placeholder={loading ? 'Loading industries…' : placeholder}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -118,7 +118,7 @@ export default function SectorSelector({
         }}
         onFocus={() => setOpen(true)}
         disabled={disabled || loading}
-        aria-label={label || 'Search sectors'}
+        aria-label={label || 'Search industries'}
         aria-expanded={open}
         aria-haspopup="listbox"
         autoComplete="off"
@@ -149,12 +149,12 @@ export default function SectorSelector({
           className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-md"
           role="listbox"
           aria-multiselectable={multiple}
-          aria-label={label || 'Sectors'}
+          aria-label={label || 'Industry'}
         >
           {loading ? (
             <p className={`px-3 py-4 ${GSCH_MUTED}`}>Loading…</p>
           ) : filtered.length === 0 ? (
-            <p className={`px-3 py-4 ${GSCH_MUTED}`}>No sectors found</p>
+            <p className={`px-3 py-4 ${GSCH_MUTED}`}>No industries found</p>
           ) : (
             filtered.map((s) => {
               const checked = selectedSet.has(s.id)

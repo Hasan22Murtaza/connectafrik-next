@@ -21,12 +21,12 @@ export default function SubSectorSelector({
   sectorId,
   value,
   onChange,
-  label = 'Sub-sectors',
-  placeholder = 'Search sub-sectors…',
+  label = 'Sub-industry',
+  placeholder = 'Search sub-industries…',
   multiple = true,
   disabled = false,
   className = '',
-  emptyMessage = 'Search after selecting a sector',
+  emptyMessage = 'Search after selecting an industry',
 }: Props) {
   const [items, setItems] = useState<GschSubSector[]>([])
   const [loading, setLoading] = useState(false)
@@ -49,7 +49,7 @@ export default function SubSectorSelector({
       setItems(payload?.data || [])
     } catch (err) {
       setItems([])
-      setError(err instanceof ApiError ? err.message : 'Failed to load sub-sectors')
+      setError(err instanceof ApiError ? err.message : 'Failed to load sub-industries')
     } finally {
       setLoading(false)
     }
@@ -135,7 +135,7 @@ export default function SubSectorSelector({
           if (!inactive) setOpen(true)
         }}
         disabled={disabled || inactive || loading}
-        aria-label={label || 'Search sub-sectors'}
+        aria-label={label || 'Search sub-industries'}
         aria-expanded={open}
         aria-haspopup="listbox"
         autoComplete="off"
@@ -172,7 +172,7 @@ export default function SubSectorSelector({
           {loading ? (
             <p className={`px-3 py-4 ${GSCH_MUTED}`}>Loading…</p>
           ) : filtered.length === 0 ? (
-            <p className={`px-3 py-4 ${GSCH_MUTED}`}>No sub-sectors found</p>
+            <p className={`px-3 py-4 ${GSCH_MUTED}`}>No sub-industries found</p>
           ) : (
             filtered.map((s) => {
               const checked = selectedSet.has(s.id)

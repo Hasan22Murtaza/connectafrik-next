@@ -26,7 +26,7 @@ export default function SectorAssignmentFields({
   subSectorIdsBySector,
   onSubSectorIdsBySectorChange,
   disabled = false,
-  sectorLabel = 'Sectors',
+  sectorLabel = 'Industry',
   multipleSectors = true,
 }: Props) {
   const [sectorCatalog, setSectorCatalog] = useState<GschSector[]>([])
@@ -53,7 +53,7 @@ export default function SectorAssignmentFields({
   }, [sectorIds.join('|')])
 
   const sectorName = (id: string) =>
-    sectorCatalog.find((s) => s.id === id)?.name || 'Sector'
+    sectorCatalog.find((s) => s.id === id)?.name || 'Industry'
 
   const primarySectorId = sectorIds[0] || null
 
@@ -69,7 +69,7 @@ export default function SectorAssignmentFields({
       />
 
       <div>
-        <label className={GSCH_LABEL}>Sub-sectors</label>
+        <label className={GSCH_LABEL}>Sub-industry</label>
         {sectorIds.length <= 1 ? (
           <SubSectorSelector
             sectorId={primarySectorId}
@@ -83,7 +83,7 @@ export default function SectorAssignmentFields({
             }}
             disabled={disabled}
             label=""
-            emptyMessage="Select a sector first"
+            emptyMessage="Select an industry first"
           />
         ) : (
           <div className="space-y-3">

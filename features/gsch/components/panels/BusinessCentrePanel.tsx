@@ -474,7 +474,7 @@ export default function BusinessCentrePanel() {
             </div>
             <div>
               <label className={GSCH_LABEL} htmlFor="gsch-biz-sector">
-                Sector
+                Industry
               </label>
               <select
                 id="gsch-biz-sector"
@@ -482,7 +482,7 @@ export default function BusinessCentrePanel() {
                 value={filterSectorId}
                 onChange={(e) => setFilterSectorId(e.target.value)}
               >
-                <option value="">Sector (any)</option>
+                <option value="">Industry (any)</option>
                 {sectorOptions.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -716,7 +716,7 @@ export default function BusinessCentrePanel() {
             onSectorIdsChange={setSectorIds}
             subSectorIdsBySector={subSectorIdsBySector}
             onSubSectorIdsBySectorChange={setSubSectorIdsBySector}
-            sectorLabel="Industry sectors"
+            sectorLabel="Industry"
             disabled={submitting}
           />
           <div>
