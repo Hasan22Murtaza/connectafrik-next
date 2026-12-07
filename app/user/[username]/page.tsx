@@ -20,8 +20,6 @@ import {
   getVisibleProfileFields, type VisibleProfileFieldsInput,
 } from '@/shared/utils/visibilityUtils'
 import ShareModal from '@/features/social/components/ShareModal'
-import { useMembers } from '@/shared/hooks/useMembers'
-import { sendNotification } from '@/shared/services/notificationService'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
 import { getProfileLocationDisplayLine } from '@/shared/types/location'
 import PostsTab from './components/PostsTab'
@@ -207,7 +205,6 @@ const UserProfilePage: React.FC = () => {
   const { user } = useAuth()
   const { startChatWithMembers, startCall } = useProductionChat()
   const parental = useParentalControls()
-  const { members } = useMembers(false)
 
   const [profile, setProfile] = useState<UserProfileWithVisibility | null>(null)
   const [posts, setPosts] = useState<PostWithAuthor[]>([])
@@ -767,18 +764,6 @@ const UserProfilePage: React.FC = () => {
     router.push(section === 'home' ? '/friends' : `/friends?tab=${section}`)
   }, [router])
 
-  const handleSendToMembers = useCallback(async (memberIds: string[], message: string) => {
-    if (!memberIds.length) { toast.success('No members selected'); return }
-    const name = user?.user_metadata?.full_name || user?.email || 'Someone'
-    const pid = shareModalState.postId
-    const results = await Promise.allSettled(
-      memberIds.map((mid) => sendNotification({ user_id: mid, title: 'Post Shared With You', body: message ? `${name} shared a post with you: "${message}"` : `${name} shared a post with you`, notification_type: 'post_share', data: { type: 'post_share', post_id: pid || '', sender_id: user?.id || '', sender_name: name, message, url: `/post/${pid}` } }))
-    )
-    const ok = results.filter((r) => r.status === 'fulfilled' && (r as PromiseFulfilledResult<any>).value.success).length
-    ok > 0 ? toast.success(`Shared with ${ok} member${ok === 1 ? '' : 's'}`) : toast.error('Failed to send notifications')
-  }, [user, shareModalState.postId])
-
-
   if (loading) {
     return (
       <ProfileSkeleton
@@ -1242,8 +1227,6 @@ const UserProfilePage: React.FC = () => {
           onClose={() => setShareModalState({ open: false, postId: null })}
           postUrl={typeof window !== 'undefined' ? `${window.location.origin}/post/${shareModalState.postId}` : ''}
           postId={shareModalState.postId}
-          members={members.map((m) => ({ id: m.id, name: m.name, avatar_url: m.avatar_url }))}
-          onSendToMembers={handleSendToMembers}
         />
       )}
 

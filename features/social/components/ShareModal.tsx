@@ -1,38 +1,39 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
 import Portal from "@/shared/components/ui/Portal";
-import EmojiPicker from "@/shared/components/ui/EmojiPicker";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/shared/hooks/useProfile";
+import { useProductionChat } from "@/contexts/ProductionChatContext";
+import { friendRequestService } from "@/features/social/services/friendRequestService";
+import { apiClient } from "@/lib/api-client";
 import {
   X,
-  MessageCircle,
   Users,
   Link2,
   ChevronLeft,
   ChevronRight,
-  Globe,
-  ChevronDown,
-  Smile,
-  Newspaper,
-  UserRound,
 } from '@/shared/icons';
-import { FaWhatsapp } from "react-icons/fa";
 import toast from "react-hot-toast";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 
 export interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   postUrl: string;
   postId: string;
-  members: Array<{ id: string; name: string; avatar_url?: string }>;
-  onSendToMembers: (memberIds: string[], message: string) => Promise<void>;
-  /** Optional custom handler when user taps Share now (caption only, no repost). */
-  onShareNow?: (message: string) => Promise<void>;
+  shareContentType?: "post" | "group_post" | "reel";
   /** Optional callback fired whenever a share action succeeds, with the destination platform. */
-  onShared?: (platform: string) => void;
+  onShared?: (platform: string, context?: { groupId?: string }) => void;
 }
 
 const FB_BLUE = "#F97316";
+
+interface ShareGroup {
+  id: string;
+  name: string;
+  avatar_url?: string | null;
+  member_count?: number;
+}
 
 type ShareToOption = {
   name: string;
@@ -49,20 +50,25 @@ const buildShareToOptions = (
   fullUrl: string,
   caption: string,
   onCopy: () => void,
-  onFeedShare: () => void,
+  onOpenGroups: () => void,
   onShared?: (platform: string) => void
 ): ShareToOption[] => [
   {
-    name: "Chat",
-    icon: <MessageCircle className="w-5 h-5 text-gray-700" />,
-    action: () => {
-      onShared?.("chat");
-      window.open("/chat", "_blank", "noopener,noreferrer");
-    },
+    name: "Copy Link",
+    icon: <Link2 className="w-5 h-5 text-gray-700" />,
+    action: onCopy,
   },
   {
     name: "WhatsApp",
-    icon: <FaWhatsapp className="w-5 h-5 text-gray-700" />,
+    icon: (
+      <Image
+        src="/assets/icons/whatsapp_icon.svg"
+        alt=""
+        width={20}
+        height={20}
+        className="h-5 w-5"
+      />
+    ),
     action: () => {
       onShared?.("whatsapp");
       window.open(
@@ -73,28 +79,9 @@ const buildShareToOptions = (
     },
   },
   {
-    name: "News Feed",
-    icon: <Newspaper className="w-5 h-5 text-gray-700" />,
-    action: onFeedShare,
-  },
-  {
-    name: "Copy Link",
-    icon: <Link2 className="w-5 h-5 text-gray-700" />,
-    action: onCopy,
-  },
-  {
     name: "Groups",
     icon: <Users className="w-5 h-5 text-gray-700" />,
-    action: () => {
-      window.open("/groups", "_blank", "noopener,noreferrer");
-    },
-  },
-  {
-    name: "Friends",
-    icon: <UserRound className="w-5 h-5 text-gray-700" />,
-    action: () => {
-      window.open("/friends", "_blank", "noopener,noreferrer");
-    },
+    action: onOpenGroups,
   },
 ];
 
@@ -112,20 +99,12 @@ const MemberAvatar: React.FC<{
   >
     <div
       className={`relative rounded-full p-0.5 transition-colors ${
-        selected ? "ring-2 ring-content ring-offset-1" : ""
+        selected ? "ring-2 ring-[#F97316] ring-offset-1" : ""
       }`}
     >
-      {avatarUrl ? (
-        <img
-          src={avatarUrl}
-          alt={name}
-          className="h-12 w-12 rounded-full object-cover"
-        />
-      ) : (
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-200 text-sm font-semibold text-gray-600">
-          {name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      <div className="h-12 w-12">
+        <UserAvatar name={name} imageUrl={avatarUrl} className="h-full w-full" />
+      </div>
       {selected && (
         <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#F97316] text-[10px] font-bold text-white">
           ✓
@@ -143,19 +122,28 @@ const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   postUrl,
   postId,
-  members,
-  onSendToMembers,
-  onShareNow,
+  shareContentType = "post",
   onShared,
 }) => {
   const { user } = useAuth();
   const { profile } = useProfile();
+  const {
+    currentUser: chatUser,
+    startChatWithMembers,
+    sendMessage: sendChatMessage,
+  } = useProductionChat();
+  const [friends, setFriends] = useState<Array<{ id: string; name: string; avatar_url?: string }>>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [groups, setGroups] = useState<ShareGroup[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(false);
+  const [groupsError, setGroupsError] = useState<string | null>(null);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [showGroupPicker, setShowGroupPicker] = useState(false);
+  const [sharingToGroup, setSharingToGroup] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
-  const [sharingNow, setSharingNow] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const membersScrollRef = useRef<HTMLDivElement>(null);
   const [memberScrollState, setMemberScrollState] = useState({
     canScrollLeft: false,
@@ -171,14 +159,36 @@ const ShareModal: React.FC<ShareModalProps> = ({
     profile?.avatar_url || user?.user_metadata?.avatar_url || undefined;
 
   const fullUrl = (() => {
-    if (!postUrl) return "";
-    if (/^https?:\/\//.test(postUrl)) return postUrl;
+    const targetUrl = postUrl || `/post/${postId}`;
+    if (/^https?:\/\//.test(targetUrl)) return targetUrl;
     const base =
       typeof window !== "undefined"
         ? window.location.origin
         : process.env.NEXT_PUBLIC_APP_URL || "";
-    return `${base}${postUrl.startsWith("/") ? "" : "/"}${postUrl}`;
+    return `${base}${targetUrl.startsWith("/") ? "" : "/"}${targetUrl}`;
   })();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setFriendsLoading(true);
+    void friendRequestService.getFriends().then((friendList) => {
+      if (!active) return;
+      setFriends(
+        friendList.map((friend) => ({
+          id: friend.id,
+          name: friend.full_name || friend.username,
+          avatar_url: friend.avatar_url,
+        }))
+      );
+    }).finally(() => {
+      if (active) setFriendsLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -194,7 +204,8 @@ const ShareModal: React.FC<ShareModalProps> = ({
       setSelected([]);
       setMessage("");
       setCopied(false);
-      setShowEmojiPicker(false);
+      setShowGroupPicker(false);
+      setSelectedGroupId(null);
     }
   }, [isOpen]);
 
@@ -206,64 +217,146 @@ const ShareModal: React.FC<ShareModalProps> = ({
 
   const handleSendToSelected = async () => {
     if (selected.length === 0) return;
+    if (!chatUser) {
+      toast.error("Chat is not ready. Please try again.");
+      return;
+    }
+
     setSending(true);
     try {
-      await onSendToMembers(selected, message);
-      onShared?.("members");
+      const selectedFriends = friends.filter((friend) => selected.includes(friend.id));
+      const content = buildShareText(message, fullUrl);
+      const results = await Promise.all(
+        selectedFriends.map(async (friend) => {
+          const participant = {
+            id: friend.id,
+            name: friend.name,
+            avatarUrl: friend.avatar_url,
+          };
+          const threadId = await startChatWithMembers([participant], {
+            participant_ids: [friend.id],
+            type: "direct",
+            openInDock: false,
+          });
+          if (!threadId) return false;
+
+          return sendChatMessage(threadId, content, {
+            content,
+            message_type: "text",
+            metadata: {
+              post_id: postId,
+              post_url: fullUrl,
+            },
+          });
+        })
+      );
+      const sentCount = results.filter(Boolean).length;
+      if (sentCount === 0) {
+        toast.error("Could not share the post in chat.");
+        return;
+      }
+
+      onShared?.("friends");
+      toast.success(
+        sentCount === selectedFriends.length
+          ? `Shared with ${sentCount} friend${sentCount === 1 ? "" : "s"} in chat`
+          : `Shared with ${sentCount} of ${selectedFriends.length} friends`
+      );
       setSelected([]);
       setMessage("");
       onClose();
+    } catch (error) {
+      console.error("Error sharing post with friends:", error);
+      toast.error("Could not share the post in chat.");
     } finally {
       setSending(false);
     }
   };
 
-  const handleShareNow = async () => {
-    setSharingNow(true);
+  const loadGroups = async () => {
+    setGroupsLoading(true);
+    setGroupsError(null);
     try {
-      if (selected.length > 0) {
-        await onSendToMembers(selected, message);
-        onShared?.("members");
-        setSelected([]);
-      } else if (onShareNow) {
-        await onShareNow(message);
-        onShared?.("internal");
-      } else {
-        const shareText = buildShareText(message, fullUrl);
-        if (navigator.share) {
-          await navigator.share({
-            url: fullUrl,
-            text: message.trim() || undefined,
-          });
-          onShared?.("native");
-        } else {
-          await navigator.clipboard.writeText(shareText);
-          onShared?.("copy");
-          toast.success("Link copied");
-        }
+      const nextGroups: ShareGroup[] = [];
+      let page = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        const response = await apiClient.get<{
+          data: ShareGroup[];
+          hasMore?: boolean;
+        }>("/api/groups/mine", { page, limit: 50 });
+        const pageGroups = response.data || [];
+        nextGroups.push(...pageGroups);
+        hasMore = Boolean(response.hasMore) && pageGroups.length > 0;
+        page += 1;
       }
-      setMessage("");
-      onClose();
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return;
-      }
-      const msg =
-        err && typeof err === "object" && "message" in err
-          ? String((err as { message: string }).message)
-          : "Could not share";
-      toast.error(msg);
+
+      setGroups(nextGroups);
+    } catch (error) {
+      console.error("Error loading groups for sharing:", error);
+      setGroupsError("Could not load your groups. Try again.");
     } finally {
-      setSharingNow(false);
+      setGroupsLoading(false);
+    }
+  };
+
+  const handleOpenGroups = () => {
+    setShowGroupPicker(true);
+    setSelectedGroupId(null);
+    void loadGroups();
+  };
+
+  const handleShareToGroup = async () => {
+    if (!selectedGroupId) return;
+    const selectedGroup = groups.find((group) => group.id === selectedGroupId);
+    if (!selectedGroup) return;
+
+    setSharingToGroup(true);
+    try {
+      const sharePayload =
+        shareContentType === "reel"
+          ? {
+              title: message.trim().slice(0, 200) || "Shared a post",
+              content: fullUrl,
+              post_type: "discussion",
+            }
+          : {
+              title: "",
+              content: message.trim(),
+              post_type: "discussion",
+              ...(shareContentType === "group_post"
+                ? { shared_group_post_id: postId }
+                : { shared_post_id: postId }),
+            };
+      await apiClient.post(`/api/groups/${selectedGroupId}/posts`, {
+        ...sharePayload,
+      });
+      onShared?.("group", { groupId: selectedGroupId });
+      toast.success(`Shared to ${selectedGroup.name}`);
+      setShowGroupPicker(false);
+      onClose();
+    } catch (error) {
+      console.error("Error sharing post to group:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "Could not share post to group.";
+      toast.error(errorMessage);
+    } finally {
+      setSharingToGroup(false);
     }
   };
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(buildShareText(message, fullUrl));
-    onShared?.("copy");
-    setCopied(true);
-    toast.success("Link copied");
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      onShared?.("copy");
+      setCopied(true);
+      toast.success("Link copied");
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Error copying share link:", error);
+      toast.error("Could not copy link.");
+    }
   };
 
   const updateMemberScrollState = useCallback(() => {
@@ -297,7 +390,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
       window.removeEventListener("resize", update);
       resizeObserver.disconnect();
     };
-  }, [isOpen, members.length, updateMemberScrollState]);
+  }, [isOpen, friends.length, updateMemberScrollState]);
 
   const scrollMembers = (direction: "left" | "right") => {
     const el = membersScrollRef.current;
@@ -314,7 +407,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
     fullUrl,
     message,
     handleCopy,
-    handleShareNow,
+    handleOpenGroups,
     onShared
   );
 
@@ -336,32 +429,22 @@ const ShareModal: React.FC<ShareModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="relative flex items-center justify-between border-b border-gray-200 bg-primary-500 px-4 py-3">
-            <h2 className="text-xl font-bold text-white">Share</h2>
+          <div className="relative flex items-center justify-between border-b border-gray-200  px-4 py-3">
+            <h2 className="text-xl font-bold text-content">Share</h2>
             <button
               type="button"
               onClick={onClose}
-              className="text-gray-100 hover:text-gray-700 focus:outline-none"
+              className="text-content hover:text-gray-700 focus:outline-none"
               aria-label="Close"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Compose + Share now */}
+          {/* Compose */}
           <div className="px-4 py-3">
             <div className="flex gap-3">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  className="h-10 w-10 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-sm font-bold text-gray-600">
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-10 w-10 text-sm" />
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-semibold text-gray-900">
                   {displayName}
@@ -386,11 +469,11 @@ const ShareModal: React.FC<ShareModalProps> = ({
 
           <div className="border-t border-gray-200" />
 
-          {/* Send to members */}
+          {/* Send to friends */}
           <div className="px-4 py-3">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-[17px] font-bold text-gray-900">
-                Send to Members
+                Send to Friends
               </h3>
               {selected.length > 0 && (
                 <button
@@ -411,10 +494,12 @@ const ShareModal: React.FC<ShareModalProps> = ({
                 className="flex flex-1 gap-2 overflow-x-auto scrollbar-hide py-1 "
                 style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
               >
-                {members.length === 0 ? (
-                  <p className="py-2 text-sm text-gray-500">No members found.</p>
+                {friendsLoading ? (
+                  <p className="py-2 text-sm text-gray-500">Loading friends…</p>
+                ) : friends.length === 0 ? (
+                  <p className="py-2 text-sm text-gray-500">No friends found.</p>
                 ) : (
-                  members.map((m) => (
+                  friends.map((m) => (
                     <MemberAvatar
                       key={m.id}
                       name={m.name}
@@ -451,48 +536,151 @@ const ShareModal: React.FC<ShareModalProps> = ({
           <div className="border-t border-gray-200" />
 
           {/* Share to */}
-          <div className="px-4 py-4">
-            <h3 className="mb-3 text-[17px] font-bold text-gray-900">Share to</h3>
-            <div className="flex flex-wrap justify-between gap-y-4">
+          <div className="px-4 py-3">
+            <h3 className="mb-2 text-xs font-semibold text-gray-700">Share to</h3>
+            <div className="grid grid-cols-3 gap-2">
               {shareOptions.map((option) => (
                 <button
                   key={option.name}
                   type="button"
                   onClick={option.action}
-                  className="flex w-[72px] flex-col items-center gap-1.5 focus:outline-none"
+                  className={`inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+                    option.name === "WhatsApp"
+                      ? "border-green-200 bg-green-50 text-green-700 hover:bg-green-100 focus-visible:ring-green-500"
+                      : "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 focus-visible:ring-gray-400"
+                  }`}
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-200 transition-colors hover:bg-gray-300">
-                    {option.name === "Copy Link" && copied ? (
-                      <span className="text-xs font-semibold text-gray-700">
-                        ✓
-                      </span>
-                    ) : (
-                      option.icon
-                    )}
-                  </div>
-                  <span className="text-center text-xs text-gray-800">
+                  {option.name === "Copy Link" && copied ? (
+                    <span className="shrink-0 text-sm leading-none" aria-hidden="true">✓</span>
+                  ) : (
+                    option.icon
+                  )}
+                  <span className="truncate">
                     {option.name === "Copy Link" && copied ? "Copied!" : option.name}
                   </span>
                 </button>
               ))}
             </div>
-
-            
-         <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={handleShareNow}
-                disabled={sharingNow}
-                className="rounded-md bg-[var(--african-orange)] px-4 py-1.5 text-[15px] font-semibold text-white transition-opacity hover:bg-[var(--african-orange-dark)] disabled:opacity-60"
-              >
-                {sharingNow ? "Sharing..." : "Share now"}
-              </button>
-            </div>
           </div>
-          
         </div>
-
       </div>
+
+      {showGroupPicker && (
+        <>
+          <div
+            className="fixed inset-0 z-[1010] bg-black/50"
+            onClick={() => !sharingToGroup && setShowGroupPicker(false)}
+            aria-hidden="true"
+          />
+          <div
+            className="fixed inset-0 z-[1011] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share post to a group"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <section className="w-full max-w-md overflow-hidden rounded-xl bg-white shadow-xl">
+              <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+                <h3 className="text-lg font-bold text-content">Share to a group</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowGroupPicker(false)}
+                  disabled={sharingToGroup}
+                  className="rounded-full p-1 text-content-secondary hover:bg-gray-100 disabled:opacity-50"
+                  aria-label="Close group selector"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </header>
+
+              <div className="max-h-[55vh] min-h-28 overflow-y-auto p-3">
+                {groupsLoading ? (
+                  <p className="py-8 text-center text-sm text-content-secondary">
+                    Loading groups…
+                  </p>
+                ) : groupsError ? (
+                  <div className="py-6 text-center">
+                    <p className="text-sm text-red-600">{groupsError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void loadGroups()}
+                      className="mt-3 text-sm font-semibold text-primary-600 hover:underline"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : groups.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-content-secondary">
+                    You haven’t joined any groups yet.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {groups.map((group) => {
+                      const isSelected = selectedGroupId === group.id;
+                      return (
+                        <button
+                          key={group.id}
+                          type="button"
+                          onClick={() => setSelectedGroupId(group.id)}
+                          aria-pressed={isSelected}
+                          className={`flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors ${
+                            isSelected
+                              ? "bg-orange-50 ring-1 ring-orange-400"
+                              : "hover:bg-gray-50"
+                          }`}
+                        >
+                          <UserAvatar
+                            name={group.name}
+                            imageUrl={group.avatar_url}
+                            className="h-10 w-10 text-sm"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-gray-900">
+                              {group.name}
+                            </span>
+                            <span className="block text-xs text-gray-500">
+                              {group.member_count ?? 0} members
+                            </span>
+                          </span>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              isSelected
+                                ? "border-orange-500 bg-orange-500 text-white"
+                                : "border-gray-300"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {isSelected ? "✓" : null}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <footer className="flex justify-end gap-2 border-t border-gray-200 px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => setShowGroupPicker(false)}
+                  disabled={sharingToGroup}
+                  className="rounded-lg px-4 py-2 text-sm font-semibold text-content-secondary hover:bg-gray-100 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareToGroup}
+                  disabled={!selectedGroupId || groupsLoading || sharingToGroup}
+                  className="rounded-lg bg-[var(--african-orange)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--african-orange-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {sharingToGroup ? "Sharing…" : "Share post"}
+                </button>
+              </footer>
+            </section>
+          </div>
+        </>
+      )}
     </Portal>
   );
 };

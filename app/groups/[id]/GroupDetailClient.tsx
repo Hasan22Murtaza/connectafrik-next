@@ -45,8 +45,6 @@ import GroupMediaGallery from '@/features/groups/components/GroupMediaGallery'
 import GroupFilesList from '@/features/groups/components/GroupFilesList'
 import GroupsSidebar from '@/features/groups/components/GroupsSidebar'
 import ShareModal from '@/features/social/components/ShareModal'
-import { useMembers } from '@/shared/hooks/useMembers'
-import { sendNotification } from '@/shared/services/notificationService'
 import { useGroupEvents } from '@/shared/hooks/useGroupEvents'
 import {
   canApproveGroupJoinRequests,
@@ -123,6 +121,7 @@ const GroupDetailPage: React.FC = () => {
     loadingMore: postsLoadingMore,
     hasMore: postsHasMore,
     loadMore: loadMorePosts,
+    refetch: refetchGroupPosts,
     createGroupPost,
     toggleLike,
     recordShare,
@@ -154,7 +153,6 @@ const GroupDetailPage: React.FC = () => {
   const [filesLoading, setFilesLoading] = useState(false)
   const [membersRefreshKey, setMembersRefreshKey] = useState(0)
   const [shareModalState, setShareModalState] = useState<{ open: boolean; postId: string | null }>({ open: false, postId: null })
-  const { members } = useMembers(shareModalState.open)
   const feedShimmerCount = useFeedShimmerCount()
 
   useEffect(() => {
@@ -436,45 +434,6 @@ const GroupDetailPage: React.FC = () => {
 
   const handleShare = (postId: string) => {
     setShareModalState({ open: true, postId })
-  }
-
-  const handleSendToMembers = async (memberIds: string[], message: string) => {
-    if (!memberIds.length) {
-      toast.success('No members selected')
-      return
-    }
-
-    const senderName = user?.user_metadata?.full_name || user?.email || 'Someone'
-    const postId = shareModalState.postId
-
-    const results = await Promise.allSettled(
-      memberIds.map((memberId) =>
-        sendNotification({
-          user_id: memberId,
-          title: 'Post Shared With You',
-          body: message
-            ? `${senderName} shared a group post with you: "${message}"`
-            : `${senderName} shared a group post with you`,
-          notification_type: 'post_share',
-          data: {
-            type: 'post_share',
-            post_id: postId || '',
-            group_id: groupId,
-            sender_id: user?.id || '',
-            sender_name: senderName,
-            message,
-            url: `/groups/${groupId}?post=${postId}`,
-          },
-        })
-      )
-    )
-
-    const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
-    if (succeeded > 0) {
-      toast.success(`Shared with ${succeeded} member${succeeded === 1 ? '' : 's'}`)
-    } else {
-      toast.error('Failed to send notifications')
-    }
   }
 
   const shareUrl = useMemo(() => {
@@ -1279,9 +1238,11 @@ const GroupDetailPage: React.FC = () => {
             onClose={() => setShareModalState({ open: false, postId: null })}
             postUrl={shareUrl}
             postId={shareModalState.postId}
-            members={members}
-            onSendToMembers={handleSendToMembers}
-            onShared={(platform) => {
+            shareContentType="group_post"
+            onShared={(platform, context) => {
+              if (platform === 'group' && context?.groupId === groupId) {
+                void refetchGroupPosts({ silent: true })
+              }
               if (shareModalState.postId) {
                 recordShare(shareModalState.postId, { platform })
               }

@@ -37,6 +37,10 @@ export interface GroupPost {
   content: string
   post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
   media_urls: string[] | null
+  shared_post_id?: string | null
+  shared_group_post_id?: string | null
+  shared_post?: SharedPost | null
+  shared_group_post?: SharedGroupPost | null
   background_id?: string | null
   likes_count: number
   comments_count: number
@@ -58,6 +62,41 @@ export interface GroupPost {
   isLiked?: boolean
   reactions?: GroupReactionGroup[]
   reactions_total_count?: number
+}
+
+export interface SharedPost {
+  id: string
+  author_id: string
+  content: string
+  tags?: string[] | null
+  media_urls: string[] | null
+  media_type?: string | null
+  category?: string | null
+  location?: string | null
+  feeling?: { emoji: string; label: string } | null
+  background_id?: string | null
+  created_at: string
+  author?: {
+    id: string
+    username: string
+    full_name: string
+    avatar_url: string | null
+    country?: string | null
+  } | null
+}
+
+export interface SharedGroupPost {
+  id: string
+  group_id: string
+  author_id: string
+  title: string
+  content: string
+  post_type: GroupPost['post_type']
+  media_urls: string[] | null
+  background_id?: string | null
+  created_at: string
+  author?: GroupPost['author']
+  shared_post?: SharedPost | null
 }
 
 export const useGroupPosts = (groupId: string) => {

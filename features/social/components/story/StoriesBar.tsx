@@ -6,6 +6,7 @@ import { Camera, ChevronLeft, ChevronRight, Play, Plus, Video } from '@/shared/i
 import { getStoryRecommendations, getUserStories, Story } from '@/features/social/services/storiesService'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 import StoryViewer from './StoryViewer'
 import { ListFilter } from 'lucide-react'
 
@@ -236,13 +237,7 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
           <div className="absolute top-2 sm:top-3 left-2 sm:left-3 z-10 pointer-events-none">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full p-[2px] sm:p-[2.5px] bg-primary-500">
               <div className="w-full h-full rounded-full bg-surface p-[1.5px] sm:p-[2px]">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Your profile" className="w-full h-full rounded-full object-cover" loading="lazy" />
-                ) : (
-                  <div className="w-full h-full rounded-full bg-primary-500 flex items-center justify-center">
-                    <span className="text-white font-bold text-xs sm:text-sm">{userName.charAt(0).toUpperCase()}</span>
-                  </div>
-                )}
+                <UserAvatar name={userName} imageUrl={avatarUrl} alt="Your profile" className="h-full w-full text-xs sm:text-sm" />
               </div>
             </div>
           </div>
@@ -268,13 +263,7 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
         <button type="button" onClick={hasStories ? onView : undefined} className="absolute inset-x-0 top-0 h-[136px] sm:h-[148px] text-left">
           <div className="absolute inset-x-0 top-0 h-[96px] sm:h-[108px]" />
           <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2 w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full p-[3px] bg-white shadow-sm">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={userName} className="w-full h-full rounded-full object-cover" loading="lazy" />
-            ) : (
-              <div className="w-full h-full rounded-full bg-gradient-to-br from-primary-500 to-orange-400 flex items-center justify-center">
-                <span className="text-white text-lg font-bold">{userName.charAt(0).toUpperCase()}</span>
-              </div>
-            )}
+            <UserAvatar name={userName} imageUrl={avatarUrl} className="h-full w-full text-lg" />
           </div>
           <div className="absolute top-[48px]  right-7 w-6 h-6 rounded-full bg-[#ff6900] border-2 border-white flex items-center justify-center shadow-sm">
             <Plus className="w-3.5 h-3.5 text-white" />

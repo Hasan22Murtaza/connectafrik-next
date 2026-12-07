@@ -3,6 +3,7 @@ import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { sanitizePostBackgroundId } from '@/features/social/constants/postBackgrounds'
 import { canModerateGroupContent, isGroupStaffRole } from '@/lib/groups/roles'
+import { attachGroupPostShares } from '@/lib/groups/groupPostShares'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -59,6 +60,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       .in('id', authorIds)
 
     const profileMap = new Map((profiles || []).map((p: { id: string }) => [p.id, p]))
+    const postsWithShares = await attachGroupPostShares(supabase, posts)
 
     const { data: reactionsData } = await supabase
       .from('group_post_reactions')
@@ -114,9 +116,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
       }
     }
 
-    const result = posts.map((post: {
+    const result = postsWithShares.map((post: {
       id: string
       author_id: string
+      shared_post: unknown
+      shared_group_post: unknown
       group_post_comments?: { count: number }[]
       [key: string]: unknown
     }) => {
@@ -132,6 +136,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return {
         ...rest,
         author: profileMap.get(post.author_id) ?? null,
+        shared_post: post.shared_post,
+        shared_group_post: post.shared_group_post,
         comments_count: realCommentCount,
         isLiked: likedPostIds.has(post.id),
         reactions: reactionGroupsArray,
@@ -161,8 +167,23 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const body = await request.json()
 
     const { title, content, post_type, media_urls } = body
+    const sharedPostId =
+      typeof body.shared_post_id === 'string' ? body.shared_post_id : null
+    const sharedGroupPostId =
+      typeof body.shared_group_post_id === 'string'
+        ? body.shared_group_post_id
+        : null
+    const normalizedContent = typeof content === 'string' ? content : ''
 
-    if (!content) {
+    if (
+      (body.shared_post_id != null && !sharedPostId) ||
+      (body.shared_group_post_id != null && !sharedGroupPostId) ||
+      (sharedPostId && sharedGroupPostId)
+    ) {
+      return errorResponse('Invalid shared post reference', 400)
+    }
+
+    if (!normalizedContent.trim() && !sharedPostId && !sharedGroupPostId) {
       return errorResponse('Content is required', 400)
     }
 
@@ -186,6 +207,38 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse('Only group members can post', 403)
     }
 
+    if (sharedPostId) {
+      const { data: sourcePost, error: sourcePostError } = await supabase
+        .from('posts')
+        .select('id')
+        .eq('id', sharedPostId)
+        .eq('is_deleted', false)
+        .maybeSingle()
+
+      if (sourcePostError) {
+        return errorResponse(sourcePostError.message, 400)
+      }
+      if (!sourcePost) {
+        return errorResponse('Post not found or unavailable', 404)
+      }
+    }
+
+    if (sharedGroupPostId) {
+      const { data: sourcePost, error: sourcePostError } = await supabase
+        .from('group_posts')
+        .select('id')
+        .eq('id', sharedGroupPostId)
+        .eq('is_deleted', false)
+        .maybeSingle()
+
+      if (sourcePostError) {
+        return errorResponse(sourcePostError.message, 400)
+      }
+      if (!sourcePost) {
+        return errorResponse('Group post not found or unavailable', 404)
+      }
+    }
+
     const isStaff = isGroupStaffRole(actorMembership.role)
     if (actorMembership.posting_restricted && !isStaff) {
       return errorResponse('You are restricted from posting in this group', 403)
@@ -205,9 +258,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
         group_id: groupId,
         author_id: user.id,
         title: title ?? '',
-        content,
-        post_type: post_type ?? 'text',
+        content: normalizedContent,
+        post_type: post_type ?? 'discussion',
         media_urls: normalizedMedia,
+        shared_post_id: sharedPostId,
+        shared_group_post_id: sharedGroupPostId,
         background_id,
         likes_count: 0,
         comments_count: 0,

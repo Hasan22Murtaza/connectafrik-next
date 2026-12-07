@@ -33,6 +33,7 @@ import { formatStoryRelativeTime } from './storyRelativeTime'
 import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'react-hot-toast'
 import { apiClient } from '@/lib/api-client'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 import StoryLinkCard from './StoryLinkCard'
 import {
   extractStoryLink,
@@ -506,15 +507,11 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
             <div className="absolute top-5 md:top-8 left-2 md:left-3 right-2 md:right-3 z-20 flex items-center justify-between">
               <div className="flex items-center gap-2 md:gap-3">
-                <div className={`w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden ring-2 ${chromeRing}`}>
-                  {currentStory.user_avatar ? (
-                    <img src={currentStory.user_avatar} alt={currentStory.user_name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-semibold">
-                      {currentStory.user_name?.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                </div>
+                <UserAvatar
+                  name={currentStory.user_name}
+                  imageUrl={currentStory.user_avatar}
+                  className={`h-8 w-8 md:h-10 md:w-10 text-xs md:text-sm ring-2 ${chromeRing}`}
+                />
                 <div>
                   <p className={`${chromeText} font-semibold text-xs md:text-sm drop-shadow-sm`}>{currentStory.user_name}</p>
                   <p className={`${chromeMuted} text-[10px] md:text-xs`}>{formatStoryRelativeTime(currentStory.created_at)}</p>
@@ -736,13 +733,11 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   ) : (
                     replies.map((reply) => (
                       <div key={reply.id} className="flex items-start gap-2.5 group">
-                        <div className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white text-xs md:text-sm font-semibold flex-shrink-0 ring-1 ring-white/10">
-                          {reply.author_avatar ? (
-                            <img src={reply.author_avatar} alt={reply.author_name} className="w-full h-full rounded-full object-cover" />
-                          ) : (
-                            reply.author_name?.charAt(0).toUpperCase() || '?'
-                          )}
-                        </div>
+                        <UserAvatar
+                          name={reply.author_name}
+                          imageUrl={reply.author_avatar}
+                          className="h-8 w-8 md:h-9 md:w-9 text-xs md:text-sm ring-1 ring-white/10"
+                        />
                         <div className="flex-1 min-w-0">
                           <div className="bg-white/10 rounded-2xl rounded-tl-md px-3.5 py-2.5">
                             <p className="text-white text-xs md:text-sm font-semibold leading-tight">{reply.author_name}</p>

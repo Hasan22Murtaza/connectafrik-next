@@ -18,7 +18,6 @@ import {
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useReels, useUpdateReel, useDeleteReel } from '@/shared/hooks/useReels'
-import { useMembers } from '@/shared/hooks/useMembers'
 import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 import ReelShortsSlide from '@/features/social/components/ReelShortsSlide'
 import ShareModal from '@/features/social/components/ShareModal'
@@ -26,7 +25,6 @@ import ReelComments from '@/features/social/components/ReelComments'
 import { ReportReelModal } from '@/features/social/components/ReportReelModal'
 import { ReelsNav } from '@/features/social/components/ReelsNav'
 import { trackEvent } from '@/features/social/services/engagementTracking'
-import { sendNotification } from '@/shared/services/notificationService'
 import {
   REEL_CATEGORIES,
   MAX_REEL_TITLE_LENGTH,
@@ -111,8 +109,6 @@ export function ReelsVerticalFeed({
   )
   const { updateReel, loading: updating } = useUpdateReel()
   const { deleteReel, loading: deleting } = useDeleteReel()
-  const { members } = useMembers()
-  const memoizedMembers = useMemo(() => members, [members])
   const { confirm, dialog } = useConfirmDialog()
   const [reportReelId, setReportReelId] = useState<string | null>(null)
 
@@ -329,44 +325,6 @@ export function ReelsVerticalFeed({
     [editTags]
   )
 
-  const handleSendToMembers = useCallback(
-    async (memberIds: string[], message: string) => {
-      if (!memberIds.length) {
-        toast.success('No members selected')
-        return
-      }
-      const senderName = user?.user_metadata?.full_name || user?.email || 'Someone'
-      const reelId = shareModalState.reelId
-      const results = await Promise.allSettled(
-        memberIds.map((memberId) =>
-          sendNotification({
-            user_id: memberId,
-            title: 'Reel Shared With You',
-            body: message
-              ? `${senderName} shared a reel with you: "${message}"`
-              : `${senderName} shared a reel with you`,
-            notification_type: 'post_share',
-            data: {
-              type: 'reel_share',
-              reel_id: reelId || '',
-              sender_id: user?.id || '',
-              sender_name: senderName,
-              message,
-              url: `/reels/${reelId}`,
-            },
-          })
-        )
-      )
-      const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
-      if (succeeded > 0) {
-        toast.success(`Shared with ${succeeded} member${succeeded === 1 ? '' : 's'}`)
-      } else {
-        toast.error('Failed to send notifications')
-      }
-    },
-    [user, shareModalState.reelId]
-  )
-
   const shouldLoadMedia = useCallback(
     (index: number) => {
       if (reels.length === 0) return false
@@ -580,8 +538,7 @@ export function ReelsVerticalFeed({
           onClose={() => setShareModalState({ open: false, reelId: null })}
           postUrl={shareUrl}
           postId={activeShareReel.id}
-          members={memoizedMembers}
-          onSendToMembers={handleSendToMembers}
+          shareContentType="reel"
         />
       )}
 

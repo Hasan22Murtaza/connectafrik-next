@@ -720,7 +720,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       >
         {useModalShell ? (
           <>
-            <div className="relative flex shrink-0 px-4 py-3 ">
+            <div className="relative flex shrink-0 px-4 py-3 border-b border-gray-200 ">
               <h2 id="create-post-dialog-title" className=" text-lg font-semibold text-content">
                 {isEditMode ? 'Edit post' : 'Create post'}
               </h2>

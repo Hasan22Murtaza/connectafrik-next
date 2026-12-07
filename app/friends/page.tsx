@@ -11,6 +11,7 @@ import {
 import { Friend, FriendRequest } from "@/shared/types";
 import FriendsSidebar, { type FriendsSection } from "@/features/social/components/FriendsSidebar";
 import FriendProfileCard from "@/features/social/components/FriendProfileCard";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 import { friendRequestService } from "@/features/social/services/friendRequestService";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import {
@@ -1211,17 +1212,14 @@ const FriendsPageContent: React.FC = () => {
                         <Link
                           href={`/user/${friend.id}`}
                           aria-label={`View ${friend.full_name}'s profile`}
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-sm font-bold text-white sm:h-14 sm:w-14 ${
-                            isToday
-                              ? "bg-emerald-500"
-                              : "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300"
-                          }`}
+                          className="flex shrink-0"
                         >
-                          {friend.avatar_url ? (
-                            <img src={friend.avatar_url} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            friend.full_name?.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "?"
-                          )}
+                            <UserAvatar
+                              name={friend.full_name}
+                              imageUrl={friend.avatar_url}
+                              className="h-12 w-12 text-sm sm:h-14 sm:w-14"
+                              roundedClassName="rounded-2xl"
+                            />
                         </Link>
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-2">

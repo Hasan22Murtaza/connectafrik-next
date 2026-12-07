@@ -6,6 +6,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { GroupPost } from '@/shared/hooks/useGroupPosts'
+import type { SharedGroupPost, SharedPost } from '@/shared/hooks/useGroupPosts'
 import GroupPostCommentsSection from '@/features/groups/components/GroupPostCommentsSection'
 import { useGroupPostReactions, GroupReactionGroup, GroupPostReactionsData } from '@/shared/hooks/useGroupPostReactions'
 import PostEngagement from '@/shared/components/PostEngagement'
@@ -15,6 +16,7 @@ import { getPostBackgroundPreset } from '@/features/social/constants/postBackgro
 import { canModerateGroupContent, type GroupPostModerationAction } from '@/lib/groups/roles'
 import { POST_REPORT_REASON_OPTIONS, type PostReportReason } from '@/lib/reports/types'
 import { apiClient } from '@/lib/api-client'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 import toast from 'react-hot-toast'
 
 interface GroupPostCardProps {
@@ -52,6 +54,136 @@ const POST_TYPE_COLORS = {
   resource: 'bg-orange-100 text-orange-700'
 }
 
+type SharedPostContent = SharedPost | SharedGroupPost
+
+const isSharedGroupPost = (post: SharedPostContent): post is SharedGroupPost =>
+  'group_id' in post
+
+const GroupSharedPostPreview: React.FC<{
+  post: SharedPostContent | null
+  onOpen: (href: string) => void
+}> = ({ post, onOpen }) => {
+  if (!post) {
+    return (
+      <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
+        This post isn’t available.
+      </div>
+    )
+  }
+
+  const nestedPost = isSharedGroupPost(post) ? post.shared_post : null
+  const content = nestedPost ?? post
+  const isGroupPost = isSharedGroupPost(content)
+  const authorName =
+    content.author?.full_name?.trim() ||
+    content.author?.username?.trim() ||
+    'Unknown'
+  const mediaType = 'media_type' in content ? content.media_type : null
+  const mediaUrls = content.media_urls ?? []
+  const backgroundPreset =
+    mediaUrls.length === 0 ? getPostBackgroundPreset(content.background_id) : null
+  const socialPost = isGroupPost ? null : content
+  const href = isGroupPost
+    ? `/groups/${content.group_id}?post=${content.id}`
+    : `/post/${content.id}`
+
+  return (
+    <article className="mt-3 overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <div className="flex items-center gap-2.5 px-3 pt-3">
+        <UserAvatar
+          name={authorName}
+          imageUrl={content.author?.avatar_url}
+          className="h-8 w-8 text-xs"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-gray-900">{authorName}</p>
+          <p className="text-xs text-gray-500">Original post</p>
+        </div>
+      </div>
+
+      <div className="px-3 py-2">
+        {isGroupPost && content.title && (
+          <h4 className="mb-1 font-semibold text-gray-900">{content.title}</h4>
+        )}
+        {socialPost?.feeling && (
+          <p className="mb-1 text-xs text-gray-500">
+            {socialPost.feeling.emoji} {socialPost.feeling.label}
+          </p>
+        )}
+        {socialPost?.location && (
+          <p className="mb-1 text-xs text-gray-500">
+            Location: {socialPost.location}
+          </p>
+        )}
+        {content.content.trim() && (
+          <div
+            className={backgroundPreset ? 'rounded-lg p-4 text-center' : undefined}
+            style={backgroundPreset ? { background: backgroundPreset.css } : undefined}
+          >
+            <ChatRichTextRenderer
+              content={content.content}
+              inheritColor
+              contentClassName={`whitespace-pre-wrap break-words text-sm ${
+                backgroundPreset
+                  ? `${backgroundPreset.textClass} font-semibold drop-shadow`
+                  : 'text-gray-700'
+              }`}
+            />
+          </div>
+        )}
+        {socialPost?.tags && socialPost.tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {socialPost.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+        {mediaUrls.length > 0 && (
+          <div className={`mt-2 grid gap-1.5 ${mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+            {mediaUrls.map((url, index) => {
+              const isVideo =
+                mediaType?.toLowerCase().includes('video') ||
+                /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url)
+              return isVideo ? (
+                <video
+                  key={`${url}-${index}`}
+                  src={url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="max-h-[480px] w-full rounded-md bg-black object-contain"
+                />
+              ) : (
+                <img
+                  key={`${url}-${index}`}
+                  src={url}
+                  alt={`Shared post media ${index + 1}`}
+                  loading="lazy"
+                  className="max-h-[480px] w-full rounded-md object-contain"
+                />
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-gray-100 px-3 py-2">
+        <button
+          type="button"
+          onClick={() => onOpen(href)}
+          className="text-xs font-semibold text-orange-600 hover:underline"
+        >
+          View original post
+        </button>
+      </div>
+    </article>
+  )
+}
 
 
 const GroupPostCard: React.FC<GroupPostCardProps> = ({
@@ -231,10 +363,15 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">Restricted</span>
               )}
               <span className={`text-xs px-2 py-0.5 rounded ${POST_TYPE_COLORS[post.post_type]}`}>
-                {POST_TYPE_LABELS[post.post_type]}
+                {post.shared_post_id || post.shared_group_post_id
+                  ? 'Shared post'
+                  : POST_TYPE_LABELS[post.post_type]}
               </span>
             </div>
             <p className="text-sm text-gray-500">
+              {post.shared_post_id || post.shared_group_post_id
+                ? 'shared a post · '
+                : ''}
               {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
             </p>
           </div>
@@ -388,7 +525,21 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
 
       {/* Content */}
       <>
-        {backgroundPreset ? (
+        {post.shared_post_id || post.shared_group_post_id ? (
+          <>
+            {post.content.trim() && (
+              <ChatRichTextRenderer
+                content={post.content}
+                inheritColor
+                contentClassName="mb-2 whitespace-pre-wrap break-words text-gray-700"
+              />
+            )}
+            <GroupSharedPostPreview
+              post={post.shared_post ?? post.shared_group_post ?? null}
+              onOpen={(href) => router.push(href)}
+            />
+          </>
+        ) : backgroundPreset ? (
           <div
             className="mb-4 flex min-h-[220px] flex-col items-center justify-center rounded-xl p-6 sm:p-8 text-center"
             style={{ background: backgroundPreset.css }}

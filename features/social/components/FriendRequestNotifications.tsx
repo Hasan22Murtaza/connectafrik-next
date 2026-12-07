@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { X, Check, UserPlus } from '@/shared/icons'
 import { friendRequestService, FriendRequest } from '@/features/social/services/friendRequestService'
 import { useAuth } from '@/contexts/AuthContext'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 
 const FriendRequestNotifications: React.FC = () => {
   const { user } = useAuth()
@@ -82,24 +83,11 @@ const FriendRequestNotifications: React.FC = () => {
           className="rounded-lg bg-white p-4 shadow-lg border border-gray-200 animate-slide-in"
         >
           <div className="flex items-start space-x-3">
-            <div className="flex-shrink-0">
-              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gray-200">
-                {request.sender?.avatar_url ? (
-                  <img
-                    src={request.sender.avatar_url}
-                    alt={request.sender.full_name}
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none'
-                      e.currentTarget.nextElementSibling?.classList.remove('hidden')
-                    }}
-                  />
-                ) : null}
-                <span className={request.sender?.avatar_url ? 'hidden' : 'text-lg font-semibold text-gray-600'}>
-                  {request.sender?.full_name?.charAt(0).toUpperCase() || 'U'}
-                </span>
-              </div>
-            </div>
+            <UserAvatar
+              name={request.sender?.full_name || 'Someone'}
+              imageUrl={request.sender?.avatar_url}
+              className="h-12 w-12 text-lg"
+            />
 
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between">

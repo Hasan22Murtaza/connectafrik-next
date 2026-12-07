@@ -5,7 +5,6 @@ import { Globe, TrendingUp, Users } from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { usePosts } from '@/shared/hooks/usePosts'
-import { useMembers } from '@/shared/hooks/useMembers'
 import FeedLayout from '@/shared/components/layout/FeedLayout'
 import Advertisement from '@/shared/components/ui/Advertisement'
 import { StoriesBar } from '@/features/social/components/story'
@@ -16,7 +15,6 @@ import { FeedReelsStrip } from '@/features/social/components/FeedReelsStrip'
 import ShareModal from '@/features/social/components/ShareModal'
 import { updateEngagementReward } from '@/features/social/services/fairnessRankingService'
 import { trackEvent } from '@/features/social/services/engagementTracking'
-import { sendNotification } from '@/shared/services/notificationService'
 import toast from 'react-hot-toast'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
 import { getResolvedFeedInlineIndices } from '@/lib/social/feedInlinePlacement'
@@ -41,7 +39,6 @@ const FeedPage: React.FC = () => {
   const [isComposerOpen, setIsComposerOpen] = useState(false)
 
   const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts(activeCategory)
-  const { members } = useMembers()
   const handleEmojiReaction = useEmojiReaction({ onLikesCountChange: updatePostLikesCount, trackEngagement: true })
 
   // Posts are already sorted by created_at DESC from the database
@@ -68,8 +65,6 @@ const FeedPage: React.FC = () => {
       }),
     [filteredPosts.length, feedInlineSeed, user]
   )
-
-  const memoizedMembers = useMemo(() => members, [members])
 
   const handleCreatePost = useCallback(async (postData: {
     content: string
@@ -162,46 +157,6 @@ const FeedPage: React.FC = () => {
   }) => {
     updatePost(postId, updates)
   }, [updatePost])
-
-  const handleSendToMembers = useCallback(async (memberIds: string[], message: string) => {
-    if (!memberIds.length) {
-      toast.success('No members selected')
-      return
-    }
-
-    const senderName = user?.user_metadata?.full_name || user?.email || 'Someone'
-    const postId = shareModalState.postId
-
-    // Send FCM notification to each selected member
-    const results = await Promise.allSettled(
-      memberIds.map((memberId) =>
-        sendNotification({
-          user_id: memberId,
-          title: 'Post Shared With You',
-          body: message
-            ? `${senderName} shared a post with you: "${message}"`
-            : `${senderName} shared a post with you`,
-          notification_type: 'post_share',
-          data: {
-            type: 'post_share',
-            post_id: postId || '',
-            sender_id: user?.id || '',
-            sender_name: senderName,
-            message,
-            url: `/post/${postId}`,
-          },
-        })
-      )
-    )
-
-    const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
-    if (succeeded > 0) {
-      toast.success(`Shared with ${succeeded} member${succeeded === 1 ? '' : 's'}`)
-    } else {
-      toast.error('Failed to send notifications')
-    }
-  }, [user?.id, shareModalState.postId])
-
 
 
 
@@ -390,8 +345,6 @@ const FeedPage: React.FC = () => {
           onClose={() => setShareModalState({ open: false, postId: null })}
           postUrl={shareUrl}
           postId={activeSharePost.id}
-          members={memoizedMembers}
-          onSendToMembers={handleSendToMembers}
         />
       )}
 

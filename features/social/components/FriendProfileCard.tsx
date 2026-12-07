@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 
 interface MutualFriendPreview {
   user_id: string;
@@ -36,13 +37,6 @@ export default function FriendProfileCard({
   children,
 }: FriendProfileCardProps) {
   const displayName = fullName?.trim() || "Unknown User";
-  const initials =
-    displayName
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "U";
 
   return (
     <article
@@ -68,19 +62,11 @@ export default function FriendProfileCard({
         <div className="absolute right-2 top-2 z-10">{coverAction}</div>
       )}
 
-      <div className="relative z-10 -mt-7 ml-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-orange-100 shadow-md dark:border-surface">
-        <span className="text-lg font-bold text-orange-700">{initials}</span>
-        {avatarUrl && (
-          <img
-            src={avatarUrl}
-            alt={displayName}
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
-            className="absolute inset-0 h-full w-full rounded-full object-cover"
-          />
-        )}
-      </div>
+      <UserAvatar
+        name={displayName}
+        imageUrl={avatarUrl}
+        className="relative z-10 -mt-7 ml-4 h-14 w-14 border-[3px] border-white text-lg shadow-md dark:border-surface"
+      />
 
       <div className="flex flex-1 flex-col px-4 pb-4 pt-2">
         <Link href={`/user/${userId}`}>
@@ -114,24 +100,18 @@ export default function FriendProfileCard({
               <div className="flex shrink-0 -space-x-2">
                 {mutualFriends.slice(0, 3).map((friend, index) => {
                   const friendName = friend.full_name || friend.username || "Mutual friend";
-                  const fallbackAvatar = "/assets/images/profile-dp.svg";
-
                   return (
                     <Link
                       key={friend.user_id}
                       href={`/user/${friend.user_id}`}
                       aria-label={`View ${friendName}'s profile`}
-                      className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-orange-100 text-[10px] font-semibold text-orange-700 shadow-sm dark:border-surface"
+                      className="relative"
                       style={{ zIndex: 3 - index }}
                     >
-                      <img
-                        src={friend.avatar_url || fallbackAvatar}
-                        alt={friendName}
-                        onError={(event) => {
-                          if (event.currentTarget.src.endsWith(fallbackAvatar)) return;
-                          event.currentTarget.src = fallbackAvatar;
-                        }}
-                        className="absolute inset-0 h-full w-full object-cover"
+                      <UserAvatar
+                        name={friendName}
+                        imageUrl={friend.avatar_url}
+                        className="h-7 w-7 border-2 border-white text-[10px] shadow-sm dark:border-surface"
                       />
                     </Link>
                   );
