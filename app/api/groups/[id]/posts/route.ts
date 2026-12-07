@@ -173,7 +173,17 @@ export async function POST(request: NextRequest, context: RouteContext) {
       typeof body.shared_group_post_id === 'string'
         ? body.shared_group_post_id
         : null
-    const normalizedContent = typeof content === 'string' ? content : ''
+    const submittedContent = typeof content === 'string' ? content.trim() : ''
+    const submittedTitle = typeof title === 'string' ? title.trim() : ''
+    const hasSharedPost = Boolean(sharedPostId || sharedGroupPostId)
+    const normalizedTitle =
+      hasSharedPost && submittedTitle.length < 5 ? 'Shared post' : submittedTitle
+    const shareContentPrefix = 'Shared post\n\n'
+    const normalizedContent = hasSharedPost
+      ? submittedContent
+        ? `${shareContentPrefix}${submittedContent}`
+        : 'Shared post'
+      : submittedContent
 
     if (
       (body.shared_post_id != null && !sharedPostId) ||
@@ -183,8 +193,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse('Invalid shared post reference', 400)
     }
 
-    if (!normalizedContent.trim() && !sharedPostId && !sharedGroupPostId) {
-      return errorResponse('Content is required', 400)
+    if (normalizedTitle.length < 5 || normalizedTitle.length > 200) {
+      return errorResponse('Title must be between 5 and 200 characters', 400)
+    }
+
+    if (normalizedContent.length < 10 || normalizedContent.length > 5000) {
+      return errorResponse('Content must be between 10 and 5000 characters', 400)
     }
 
     const serviceClient = createServiceClient()
@@ -257,7 +271,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       .insert({
         group_id: groupId,
         author_id: user.id,
-        title: title ?? '',
+        title: normalizedTitle,
         content: normalizedContent,
         post_type: post_type ?? 'discussion',
         media_urls: normalizedMedia,

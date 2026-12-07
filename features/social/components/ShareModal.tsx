@@ -317,8 +317,8 @@ const ShareModal: React.FC<ShareModalProps> = ({
       const sharePayload =
         shareContentType === "reel"
           ? {
-              title: message.trim().slice(0, 200) || "Shared a post",
-              content: fullUrl,
+              title: "Shared a post",
+              content: buildShareText(message, fullUrl),
               post_type: "discussion",
             }
           : {

@@ -61,8 +61,7 @@ const isSharedGroupPost = (post: SharedPostContent): post is SharedGroupPost =>
 
 const GroupSharedPostPreview: React.FC<{
   post: SharedPostContent | null
-  onOpen: (href: string) => void
-}> = ({ post, onOpen }) => {
+}> = ({ post }) => {
   if (!post) {
     return (
       <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-500">
@@ -83,10 +82,6 @@ const GroupSharedPostPreview: React.FC<{
   const backgroundPreset =
     mediaUrls.length === 0 ? getPostBackgroundPreset(content.background_id) : null
   const socialPost = isGroupPost ? null : content
-  const href = isGroupPost
-    ? `/groups/${content.group_id}?post=${content.id}`
-    : `/post/${content.id}`
-
   return (
     <article className="mt-3 overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center gap-2.5 px-3 pt-3">
@@ -172,15 +167,6 @@ const GroupSharedPostPreview: React.FC<{
         )}
       </div>
 
-      <div className="border-t border-gray-100 px-3 py-2">
-        <button
-          type="button"
-          onClick={() => onOpen(href)}
-          className="text-xs font-semibold text-orange-600 hover:underline"
-        >
-          View original post
-        </button>
-      </div>
     </article>
   )
 }
@@ -224,6 +210,16 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   })
 
   const isAuthor = user?.id === post.author_id
+
+  const isSharedPost = Boolean(post.shared_post_id || post.shared_group_post_id)
+  const shareContentPrefix = 'Shared post\n\n'
+  const shareCaption = !isSharedPost
+    ? post.content
+    : post.content === 'Shared post'
+      ? ''
+      : post.content.startsWith(shareContentPrefix)
+        ? post.content.slice(shareContentPrefix.length)
+        : post.content
 
   const hasMedia = !!(post.media_urls && post.media_urls.length > 0)
   // Decorative text backgrounds only render on text-only posts (same as feed).
@@ -527,16 +523,15 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       <>
         {post.shared_post_id || post.shared_group_post_id ? (
           <>
-            {post.content.trim() && (
+            {shareCaption.trim() && (
               <ChatRichTextRenderer
-                content={post.content}
+                content={shareCaption}
                 inheritColor
                 contentClassName="mb-2 whitespace-pre-wrap break-words text-gray-700"
               />
             )}
             <GroupSharedPostPreview
               post={post.shared_post ?? post.shared_group_post ?? null}
-              onOpen={(href) => router.push(href)}
             />
           </>
         ) : backgroundPreset ? (
