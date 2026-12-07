@@ -29,7 +29,7 @@ export const SETTINGS_NAV: SettingsNavItem[] = [
     id: 'notifications',
     href: '/profile?tab=notifications',
     label: 'Notifications',
-    description: 'Push, email, and activity alerts',
+    description: 'Sounds, push, email, and alerts',
     icon: Bell,
   },
   {

@@ -21,6 +21,10 @@ const DynamicGlobalCallNotification = dynamic(() => import('@/shared/components/
   ssr: false,
 })
 
+const DynamicGlobalMessageTone = dynamic(() => import('@/shared/components/ui/GlobalMessageTone'), {
+  ssr: false,
+})
+
 const DynamicFriendsRequiredCallDialog = dynamic(
   () => import('@/shared/components/ui/FriendsRequiredCallDialog'),
   { ssr: false }
@@ -38,6 +42,7 @@ export default function GlobalComponents() {
       {/* {user && <DynamicMobileChatButton/>} */}
       {/* {user && <DynamicFriendRequestNotifications />} */}
       {user && !isCallPage && <DynamicGlobalCallNotification />}
+      {user && <DynamicGlobalMessageTone />}
       {user && <DynamicFriendsRequiredCallDialog />}
     </>
   )

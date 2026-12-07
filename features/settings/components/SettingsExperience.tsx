@@ -23,7 +23,7 @@ const PANEL_COPY: Record<SettingsTab, { title: string; description: string }> = 
   },
   notifications: {
     title: 'Notifications',
-    description: 'Choose what you want to hear about, and how.',
+    description: 'Choose ringtones, message tones, and what you want alerts for.',
   },
   security: {
     title: 'Security',

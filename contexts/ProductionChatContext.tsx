@@ -542,6 +542,11 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
             },
           })
         )
+        if (bumpUnread) {
+          void import('@/features/settings/sounds/messageToneService').then(({ playMessageTone }) => {
+            void playMessageTone()
+          })
+        }
       }
     },
     [currentUser?.id]
