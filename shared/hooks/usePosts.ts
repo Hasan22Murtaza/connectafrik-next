@@ -96,6 +96,13 @@ interface ShareResponse {
   shares_count?: number
 }
 
+const appendUniqueById = <T extends { id: string }>(prev: T[], next: T[]): T[] => {
+  if (!next.length) return prev
+  const seen = new Set(prev.map((p) => p.id))
+  const unique = next.filter((p) => !seen.has(p.id))
+  return unique.length ? [...prev, ...unique] : prev
+}
+
 export const usePosts = (category?: string, options?: UsePostsOptions) => {
   const { user } = useAuth()
   const cultureSubcategory = options?.cultureSubcategory
@@ -106,17 +113,39 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(true)
   const pageRef = useRef(0)
+  const inFlightRef = useRef(false)
+  const requestIdRef = useRef(0)
+  const hasMoreRef = useRef(true)
+  const loadingRef = useRef(true)
+  const loadingMoreRef = useRef(false)
+
+  hasMoreRef.current = hasMore
+  loadingRef.current = loading
+  loadingMoreRef.current = loadingMore
 
   const fetchPosts = useCallback(async (pageNum: number = 0, append: boolean = false) => {
+    if (append) {
+      if (inFlightRef.current || loadingRef.current || loadingMoreRef.current) return
+      if (!hasMoreRef.current) return
+      if (pageNum !== pageRef.current + 1) return
+    }
+
+    const requestId = ++requestIdRef.current
+    inFlightRef.current = true
+
     try {
       if (append) {
         setLoadingMore(true)
+        loadingMoreRef.current = true
       } else {
         setLoading(true)
+        loadingRef.current = true
+        setError(null)
       }
 
       const params: Record<string, string | number | boolean | undefined> = {
         page: pageNum,
+        limit: PAGE_SIZE,
       }
 
       if (category && category !== 'all') {
@@ -134,33 +163,53 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
 
       const response = await apiClient.get<PostsListResponse>('/api/posts', params)
 
+      // Ignore obsolete responses (category change / rapid refetch)
+      if (requestId !== requestIdRef.current) return
+
+      const pageData = response.data ?? []
+
       if (append) {
-        setPosts(prev => [...prev, ...response.data])
+        setPosts((prev) => appendUniqueById(prev, pageData))
       } else {
-        setPosts(response.data)
+        setPosts(pageData)
       }
 
-      setHasMore(response.hasMore)
+      const nextHasMore = Boolean(response.hasMore)
+      setHasMore(nextHasMore)
+      hasMoreRef.current = nextHasMore
       pageRef.current = pageNum
     } catch (error: any) {
-      setError(error.message)
+      if (requestId !== requestIdRef.current) return
+      // Keep existing content on pagination failure; allow retry
+      if (!append) {
+        setError(error.message)
+      } else {
+        console.error('Error loading more posts:', error.message)
+      }
     } finally {
-      setLoading(false)
-      setLoadingMore(false)
+      if (requestId === requestIdRef.current) {
+        setLoading(false)
+        setLoadingMore(false)
+        loadingRef.current = false
+        loadingMoreRef.current = false
+        inFlightRef.current = false
+      }
     }
   }, [category, cultureSubcategory, politicsSubcategory, user?.id])
 
   useEffect(() => {
     pageRef.current = 0
     setHasMore(true)
+    hasMoreRef.current = true
+    inFlightRef.current = false
     fetchPosts(0, false)
   }, [fetchPosts])
 
   const loadMore = useCallback(() => {
-    if (!loading && !loadingMore && hasMore) {
-      fetchPosts(pageRef.current + 1, true)
-    }
-  }, [loading, loadingMore, hasMore, fetchPosts])
+    if (loadingRef.current || loadingMoreRef.current || inFlightRef.current) return
+    if (!hasMoreRef.current) return
+    fetchPosts(pageRef.current + 1, true)
+  }, [fetchPosts])
 
   const createPost = async (postData: {
     content: string

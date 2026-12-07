@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import {
   UserPlus, UserCheck, MessageCircle, Phone, Video, MoreHorizontal, Edit,
@@ -218,6 +218,13 @@ const UserProfilePage: React.FC = () => {
   const [mutualFriendsCount, setMutualFriendsCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [postsTabLoading, setPostsTabLoading] = useState(false)
+  const [postsLoadingMore, setPostsLoadingMore] = useState(false)
+  const [postsHasMore, setPostsHasMore] = useState(true)
+  const postsPageRef = useRef(0)
+  const postsInFlightRef = useRef(false)
+  const postsHasMoreRef = useRef(true)
+  const postsLoadingRef = useRef(false)
+  const postsLoadingMoreRef = useRef(false)
   const [photosTabLoading, setPhotosTabLoading] = useState(false)
   const [friendsTabLoading, setFriendsTabLoading] = useState(false)
   const [postsTabFetched, setPostsTabFetched] = useState(false)
@@ -310,6 +317,13 @@ const UserProfilePage: React.FC = () => {
     setFriendshipStatus('none')
     setFriendRequestId(null)
     setPostsTabFetched(false)
+    setPostsHasMore(true)
+    setPostsLoadingMore(false)
+    postsPageRef.current = 0
+    postsHasMoreRef.current = true
+    postsInFlightRef.current = false
+    postsLoadingRef.current = false
+    postsLoadingMoreRef.current = false
     setPhotosTabFetched(false)
     setFriendsTabFetched(false)
     setAboutTabFetched(false)
@@ -352,10 +366,12 @@ const UserProfilePage: React.FC = () => {
       let cancelled = false
         ; (async () => {
           setPostsTabLoading(true)
+          postsLoadingRef.current = true
+          postsInFlightRef.current = true
           try {
-            const postsRes = await apiClient.get<{ data: PostWithAuthor[] }>(
+            const postsRes = await apiClient.get<{ data: PostWithAuthor[]; hasMore?: boolean }>(
               `/api/users/${identifierApiPath}/posts`,
-              { limit: 20 }
+              { page: 0, limit: 20 }
             )
             if (cancelled) return
             const rows = postsRes.data || []
@@ -370,15 +386,25 @@ const UserProfilePage: React.FC = () => {
               },
             }))
             setPosts(withAuthor)
+            const nextHasMore = Boolean(postsRes.hasMore)
+            setPostsHasMore(nextHasMore)
+            postsHasMoreRef.current = nextHasMore
+            postsPageRef.current = 0
             setPostsTabFetched(true)
           } catch (e) {
             console.error(e)
             if (!cancelled) {
               setPosts([])
+              setPostsHasMore(false)
+              postsHasMoreRef.current = false
               setPostsTabFetched(true)
             }
           } finally {
-            if (!cancelled) setPostsTabLoading(false)
+            if (!cancelled) {
+              setPostsTabLoading(false)
+              postsLoadingRef.current = false
+              postsInFlightRef.current = false
+            }
           }
         })()
       return () => { cancelled = true }
@@ -645,6 +671,50 @@ const UserProfilePage: React.FC = () => {
     updatePost(postId, (p) => ({ ...p, likes_count: Math.max(0, (p.likes_count || 0) + delta) }))
   }, [updatePost])
   const handleEmojiReaction = useEmojiReaction({ onLikesCountChange: handleUserLikesCountChange })
+
+  const loadMorePosts = useCallback(async () => {
+    if (!profile || !identifierApiPath) return
+    if (postsInFlightRef.current || postsLoadingRef.current || postsLoadingMoreRef.current) return
+    if (!postsHasMoreRef.current) return
+
+    const nextPage = postsPageRef.current + 1
+    postsInFlightRef.current = true
+    postsLoadingMoreRef.current = true
+    setPostsLoadingMore(true)
+
+    try {
+      const postsRes = await apiClient.get<{ data: PostWithAuthor[]; hasMore?: boolean }>(
+        `/api/users/${identifierApiPath}/posts`,
+        { page: nextPage, limit: 20 }
+      )
+      const rows = postsRes.data || []
+      const withAuthor = rows.map((p) => ({
+        ...p,
+        author: p.author || {
+          id: profile.id,
+          username: profile.username,
+          full_name: profile.full_name,
+          avatar_url: profile.avatar_url,
+          country: profile.country,
+        },
+      }))
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p.id))
+        const unique = withAuthor.filter((p) => !seen.has(p.id))
+        return unique.length ? [...prev, ...unique] : prev
+      })
+      const nextHasMore = Boolean(postsRes.hasMore)
+      setPostsHasMore(nextHasMore)
+      postsHasMoreRef.current = nextHasMore
+      postsPageRef.current = nextPage
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setPostsLoadingMore(false)
+      postsLoadingMoreRef.current = false
+      postsInFlightRef.current = false
+    }
+  }, [profile, identifierApiPath])
 
   const handleLike = useCallback(async (postId: string) => {
     if (!user) { toast.error('Please sign in to like posts'); return }
@@ -1126,6 +1196,10 @@ const UserProfilePage: React.FC = () => {
                     onEdit={handleEdit}
                     onEmojiReaction={handleEmojiReaction}
                     onCloseComments={() => setShowCommentsFor(null)}
+                    hasMore={postsHasMore}
+                    loadingMore={postsLoadingMore}
+                    onLoadMore={loadMorePosts}
+                    scrollEnabled={activeTab === 'posts' && postsTabFetched}
                   />
                 )
               )}

@@ -27,6 +27,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { getCachedManagedGroups, getCachedGroups, useGroups } from '@/shared/hooks/useGroups'
 import { useGroupChat } from '@/shared/hooks/useGroupChat'
 import { useGroupPosts } from '@/shared/hooks/useGroupPosts'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 import { Group } from '@/shared/types'
 import { formatDistanceToNow } from 'date-fns'
 import toast from 'react-hot-toast'
@@ -59,6 +60,7 @@ import {
   useFeedShimmerCount,
   GroupPostsFeedShimmer,
   GroupDetailPageShimmer,
+  PostCardShimmer,
 } from '@/shared/components/ui/ShimmerLoaders'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 
@@ -118,6 +120,9 @@ const GroupDetailPage: React.FC = () => {
   const {
     posts: groupPosts,
     loading: postsLoading,
+    loadingMore: postsLoadingMore,
+    hasMore: postsHasMore,
+    loadMore: loadMorePosts,
     createGroupPost,
     toggleLike,
     recordShare,
@@ -138,6 +143,7 @@ const GroupDetailPage: React.FC = () => {
     return 'posts'
   })
   const [visitedTabs, setVisitedTabs] = useState<Set<GroupTab>>(() => new Set(['posts', activeTab]))
+
   const [showInviteModal, setShowInviteModal] = useState(false)
   const [showCreateEventModal, setShowCreateEventModal] = useState(false)
   const [showCommentsFor, setShowCommentsFor] = useState<string | null>(null)
@@ -919,34 +925,56 @@ const GroupDetailPage: React.FC = () => {
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      {feedPosts.map((post) => (
-                        <GroupPostCard
-                          key={post.id}
-                          post={post}
-                          onLike={() => toggleLike(post.id)}
-                          onComment={() => handleComment(post.id)}
-                          onShare={() => handleShare(post.id)}
-                          onDelete={() => handleDeletePost(post.id)}
-                          onEdit={(data) =>
-                            updatePost(post.id, {
-                              title: data.title,
-                              content: data.content,
-                              media_urls: data.media_urls ?? [],
-                              background_id: data.background_id ?? null,
-                            })
-                          }
-                          onEmojiReaction={handleEmojiReaction}
-                          isPostLiked={post.isLiked}
-                          viewerRole={viewerRole}
-                          onModerate={(action) => moderatePost(post.id, action)}
-                          prefetchedReactionGroups={(post.reactions ?? []) as any}
-                          prefetchedTotalReactionCount={post.reactions_total_count ?? 0}
-                          showCommentsFor={showCommentsFor === post.id}
-                          onToggleComments={() => setShowCommentsFor(showCommentsFor === post.id ? null : post.id)}
-                        />
-                      ))}
-                    </div>
+                    <SmartInfiniteScroll
+                      dataLength={feedPosts.length}
+                      next={loadMorePosts}
+                      hasMore={postsHasMore}
+                      loadingMore={postsLoadingMore}
+                      scrollThreshold="1100px"
+                      enabled={Boolean(groupId) && feedPosts.length > 0}
+                      loader={
+                        <div className="space-y-3" aria-busy="true" aria-live="polite">
+                          <PostCardShimmer />
+                          <PostCardShimmer />
+                        </div>
+                      }
+                      endMessage={
+                        feedPosts.length >= 10 ? (
+                          <div className="py-4 text-center text-sm text-gray-400">
+                            You&apos;ve reached the end of the posts
+                          </div>
+                        ) : null
+                      }
+                    >
+                      <div className="space-y-4">
+                        {feedPosts.map((post) => (
+                          <GroupPostCard
+                            key={post.id}
+                            post={post}
+                            onLike={() => toggleLike(post.id)}
+                            onComment={() => handleComment(post.id)}
+                            onShare={() => handleShare(post.id)}
+                            onDelete={() => handleDeletePost(post.id)}
+                            onEdit={(data) =>
+                              updatePost(post.id, {
+                                title: data.title,
+                                content: data.content,
+                                media_urls: data.media_urls ?? [],
+                                background_id: data.background_id ?? null,
+                              })
+                            }
+                            onEmojiReaction={handleEmojiReaction}
+                            isPostLiked={post.isLiked}
+                            viewerRole={viewerRole}
+                            onModerate={(action) => moderatePost(post.id, action)}
+                            prefetchedReactionGroups={(post.reactions ?? []) as any}
+                            prefetchedTotalReactionCount={post.reactions_total_count ?? 0}
+                            showCommentsFor={showCommentsFor === post.id}
+                            onToggleComments={() => setShowCommentsFor(showCommentsFor === post.id ? null : post.id)}
+                          />
+                        ))}
+                      </div>
+                    </SmartInfiniteScroll>
                   )}
                 </div>
               )}

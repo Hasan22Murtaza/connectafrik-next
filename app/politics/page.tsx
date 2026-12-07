@@ -7,8 +7,10 @@ import CommentsSection from '@/features/social/components/CommentsSection'
 import { usePoliticsStats } from '@/shared/hooks/usePoliticsStats'
 import { usePosts } from '@/shared/hooks/usePosts'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
+import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 import { Globe, Plus, TrendingUp, Users, Filter } from '@/shared/icons'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import toast from 'react-hot-toast'
 
 const PoliticsPage: React.FC = () => {
@@ -31,26 +33,6 @@ const PoliticsPage: React.FC = () => {
     politicsSubcategory: selectedSubcategory ?? undefined
   })
   const handleEmojiReaction = useEmojiReaction({ onLikesCountChange: updatePostLikesCount, trackEngagement: true })
-
-  // Infinite scroll observer
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const sentinel = loadMoreRef.current
-    if (!sentinel) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !postsLoading && !loadingMore) {
-          loadMore()
-        }
-      },
-      { rootMargin: '300px' }
-    )
-
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [hasMore, postsLoading, loadingMore, loadMore])
 
   const handleCreatePost = async (postData: any) => {
     const { error } = await createPost({ ...postData, category: 'politics' })
@@ -320,68 +302,54 @@ const PoliticsPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-6">
-                  {posts.map((post) => (
-                    <React.Fragment key={post.id}>
-                      <PostCard
-                        post={post}
-                        onLike={handleLike}
-                        onComment={handleComment}
-                        onShare={handleShare}
-                        onEmojiReaction={handleEmojiReaction}
-                        canComment={(post as { canComment?: boolean }).canComment ?? true}
-                      />
-                      {showCommentsFor === post.id && (
-                        <div className="lg:hidden">
-                          <CommentsSection
-                            postId={post.id}
-                            isOpen
-                            onClose={() => setShowCommentsFor(null)}
-                            canComment={(post as { canComment?: boolean }).canComment ?? true}
-                            initialComments={(post as { comments?: any[] | null }).comments}
-                            totalCommentsCount={post.comments_count}
-                          />
-                        </div>
-                      )}
-                    </React.Fragment>
-                  ))}
-
-                  {/* Infinite scroll sentinel */}
-                  <div ref={loadMoreRef} className="h-1" />
-
-                  {/* Shimmer loading skeleton for more posts */}
-                  {loadingMore && (
-                    <div className="space-y-6">
-                      {Array.from({ length: 2 }).map((_, idx) => (
-                        <div key={idx} className="bg-surface rounded-2xl shadow-card p-4 animate-pulse">
-                          <div className="flex space-x-3 mb-4">
-                            <div className="w-10 h-10 bg-surface-tertiary rounded-full" />
-                            <div className="flex-1">
-                              <div className="h-4 bg-surface-tertiary rounded w-1/4 mb-2" />
-                              <div className="h-3 bg-surface-tertiary rounded w-1/3" />
-                            </div>
-                          </div>
-                          <div className="space-y-2 mb-4">
-                            <div className="h-4 bg-surface-tertiary rounded" />
-                            <div className="h-4 bg-surface-tertiary rounded w-3/4" />
-                          </div>
-                          <div className="flex space-x-4">
-                            <div className="h-8 bg-surface-tertiary rounded w-16" />
-                            <div className="h-8 bg-surface-tertiary rounded w-16" />
-                            <div className="h-8 bg-surface-tertiary rounded w-16" />
-                          </div>
-                        </div>
-                      ))}
+                <SmartInfiniteScroll
+                  dataLength={posts.length}
+                  next={loadMore}
+                  hasMore={hasMore}
+                  loadingMore={loadingMore}
+                  scrollThreshold="1100px"
+                  enabled={!postsLoading && posts.length > 0}
+                  loader={
+                    <div className="space-y-3" aria-busy="true" aria-live="polite">
+                      <PostCardShimmer />
+                      <PostCardShimmer />
                     </div>
-                  )}
-
-                  {/* End of feed message — only show if more than one page was loaded */}
-                  {!hasMore && posts.length >= 10 && (
-                    <div className="py-6 text-center text-sm text-content-tertiary">
-                      You&apos;ve reached the end of political discussions
-                    </div>
-                  )}
-                </div>
+                  }
+                  endMessage={
+                    posts.length >= 10 ? (
+                      <div className="py-6 text-center text-sm text-content-tertiary">
+                        You&apos;ve reached the end of political discussions
+                      </div>
+                    ) : null
+                  }
+                >
+                  <div className="space-y-6">
+                    {posts.map((post) => (
+                      <React.Fragment key={post.id}>
+                        <PostCard
+                          post={post}
+                          onLike={handleLike}
+                          onComment={handleComment}
+                          onShare={handleShare}
+                          onEmojiReaction={handleEmojiReaction}
+                          canComment={(post as { canComment?: boolean }).canComment ?? true}
+                        />
+                        {showCommentsFor === post.id && (
+                          <div className="lg:hidden">
+                            <CommentsSection
+                              postId={post.id}
+                              isOpen
+                              onClose={() => setShowCommentsFor(null)}
+                              canComment={(post as { canComment?: boolean }).canComment ?? true}
+                              initialComments={(post as { comments?: any[] | null }).comments}
+                              totalCommentsCount={post.comments_count}
+                            />
+                          </div>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </SmartInfiniteScroll>
               )}
             </div>
           </div>

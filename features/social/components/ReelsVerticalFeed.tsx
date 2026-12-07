@@ -19,6 +19,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useReels, useUpdateReel, useDeleteReel } from '@/shared/hooks/useReels'
 import { useMembers } from '@/shared/hooks/useMembers'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 import ReelShortsSlide from '@/features/social/components/ReelShortsSlide'
 import ShareModal from '@/features/social/components/ShareModal'
 import ReelComments from '@/features/social/components/ReelComments'
@@ -63,7 +64,6 @@ export function ReelsVerticalFeed({
   })
 
   const scrollRef = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
   const [commentsPanelEl, setCommentsPanelEl] = useState<HTMLDivElement | null>(null)
   const intersectionRatiosRef = useRef<Map<string, number>>(new Map())
   const [activeReelId, setActiveReelId] = useState<string | null>(null)
@@ -102,7 +102,7 @@ export function ReelsVerticalFeed({
     return true
   }, [enabled, feed, user?.id])
 
-  const { reels, loading, error, hasMore, loadMore, refresh, removeReel, patchReel } = useReels(
+  const { reels, loading, loadingMore, error, hasMore, loadMore, refresh, removeReel, patchReel } = useReels(
     reelFilters,
     sortOptions,
     {
@@ -194,22 +194,6 @@ export function ReelsVerticalFeed({
     root.querySelectorAll('[data-reel-slide]').forEach((el) => observer.observe(el))
     return () => observer.disconnect()
   }, [reels])
-
-  useEffect(() => {
-    const root = scrollRef.current
-    const sentinel = sentinelRef.current
-    if (!root || !sentinel || !hasMore) return
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const [e] = entries
-        if (e?.isIntersecting && !loading) loadMore()
-      },
-      { root, rootMargin: '400px 0px' }
-    )
-    io.observe(sentinel)
-    return () => io.disconnect()
-  }, [hasMore, loading, loadMore, reels.length])
 
   const handleLikeTracked = useCallback(
     (reelId: string) => {
@@ -517,39 +501,56 @@ export function ReelsVerticalFeed({
             </div>
 
             <div
+              id="reels-vertical-scroll"
               ref={scrollRef}
               className="h-[100dvh] w-full overflow-y-auto overflow-x-hidden overscroll-y-contain scroll-smooth bg-surface [-webkit-overflow-scrolling:touch] snap-y snap-mandatory pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-14 sm:pt-16 lg:h-[calc(100dvh-4.5rem)] lg:pb-0 lg:pt-0"
               style={{ scrollSnapStop: 'always' } as React.CSSProperties}
             >
-              {reels.map((reel, index) => (
-                <ReelShortsSlide
-                  key={reel.id}
-                  reel={reel}
-                  isActive={activeReelId === reel.id}
-                  loadMedia={shouldLoadMedia(index)}
-                  onLikeTracked={handleLikeTracked}
-                  onComment={() => handleCommentOpen(reel.id)}
-                  onShare={() => handleShare(reel.id)}
-                  isOwner={!!user?.id && user.id === reel.author_id}
-                  onEdit={() => openEditModal(reel)}
-                  onDelete={() => handleDelete(reel.id)}
-                  onReport={() => setReportReelId(reel.id)}
-                  onNotInterested={() => handleNotInterested(reel.id)}
-                />
-              ))}
-
-              {hasMore && (
-                <div
-                  ref={sentinelRef}
-                  className="flex h-24 w-full shrink-0 snap-start items-center justify-center bg-surface"
-                  aria-hidden
-                >
-                  {loading && (
-                    <div className="h-16 w-10 animate-shimmer rounded-lg" aria-hidden />
-                  )}
-                </div>
-              )}
+              <SmartInfiniteScroll
+                dataLength={reels.length}
+                next={loadMore}
+                hasMore={hasMore}
+                loadingMore={loadingMore}
+                // ~3 full-viewport slides ahead; index prefetch also covers snap feeds
+                scrollThreshold="2400px"
+                scrollableTarget="reels-vertical-scroll"
+                enabled={reelsEnabled && reels.length > 0}
+                activeIndex={activeIndex}
+                prefetchRemaining={3}
+                className="!overflow-visible !h-auto"
+                style={{ overflow: 'visible', height: 'auto' }}
+                // Keep package loader empty — snap feeds use a non-snapping overlay below
+                loader={null}
+              >
+                {reels.map((reel, index) => (
+                  <ReelShortsSlide
+                    key={reel.id}
+                    reel={reel}
+                    isActive={activeReelId === reel.id}
+                    loadMedia={shouldLoadMedia(index)}
+                    onLikeTracked={handleLikeTracked}
+                    onComment={() => handleCommentOpen(reel.id)}
+                    onShare={() => handleShare(reel.id)}
+                    isOwner={!!user?.id && user.id === reel.author_id}
+                    onEdit={() => openEditModal(reel)}
+                    onDelete={() => handleDelete(reel.id)}
+                    onReport={() => setReportReelId(reel.id)}
+                    onNotInterested={() => handleNotInterested(reel.id)}
+                  />
+                ))}
+              </SmartInfiniteScroll>
             </div>
+
+            {/* Catch-up indicator — never a snap target; only when user is on last loaded reel */}
+            {loadingMore && hasMore && activeIndex >= Math.max(0, reels.length - 1) && (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center lg:bottom-8"
+                aria-busy="true"
+                aria-live="polite"
+              >
+                <div className="h-1.5 w-28 animate-shimmer rounded-full bg-surface-tertiary/90" />
+              </div>
+            )}
           </div>
 
           {showCommentsFor && (

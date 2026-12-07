@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, Globe, TrendingUp, Users, Sparkles } from '@/shared/icons'
+import React, { useCallback, useMemo, useState } from 'react'
+import { Globe, TrendingUp, Users } from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { usePosts } from '@/shared/hooks/usePosts'
@@ -21,6 +21,8 @@ import toast from 'react-hot-toast'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
 import { getResolvedFeedInlineIndices } from '@/lib/social/feedInlinePlacement'
 import { FeedVideoAutoplayProvider } from '@/features/social/context/FeedVideoAutoplayContext'
+import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 
 const FEED_CATEGORIES = [
   { id: 'all' as const, label: 'All Posts', icon: Globe },
@@ -41,36 +43,6 @@ const FeedPage: React.FC = () => {
   const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts(activeCategory)
   const { members } = useMembers()
   const handleEmojiReaction = useEmojiReaction({ onLikesCountChange: updatePostLikesCount, trackEngagement: true })
-
-  // Infinite scroll observer
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
-
-useEffect(() => {
-  const sentinel = loadMoreRef.current
-  if (!sentinel) return
-
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (
-        entry.isIntersecting &&
-        hasMore &&
-        !loading &&
-        !loadingMore
-      ) {
-        loadMore()
-      }
-    },
-    {
-      root: null,
-      rootMargin: `0px 0px ${Math.round(window.innerHeight * 2)}px 0px`,
-      threshold: 0,
-    }
-  )
-
-  observer.observe(sentinel)
-
-  return () => observer.disconnect()
-}, [hasMore, loading, loadingMore, loadMore])
 
   // Posts are already sorted by created_at DESC from the database
   const filteredPosts = useMemo(() => {
@@ -277,73 +249,58 @@ useEffect(() => {
     }
 
     return (
-      <div className="space-y-2 ">
-        {filteredPosts.map((post, index) => (
-          <React.Fragment key={post.id}>
-            <PostCard
-              post={post}
-              onLike={handleToggleLike}
-              onComment={handleComment}
-              onShare={handleShare}
-              onRepost={handleRepost}
-              onDelete={handleDelete}
-              onEdit={handleEdit}
-              onEmojiReaction={handleEmojiReaction}
-              isPostLiked={post.isLiked}
-              canComment={post.canComment}
-              canFollow={post.canFollow}
-              feedVideoAutoplay
-            />
-            {user && pymkAfterIndex !== null && index === pymkAfterIndex ? (
-              <div className="pt-1">
-                <PeopleYouMayKnow />
-              </div>
-            ) : null}
-            {reelsAfterIndex !== null && index === reelsAfterIndex ? (
-              <div className="pt-1">
-                <FeedReelsStrip />
-              </div>
-            ) : null}
-          </React.Fragment>
-        ))}
-
-        {/* Infinite scroll sentinel */}
-        <div ref={loadMoreRef} className="h-1" />
-
-        {/* Shimmer loading skeleton for more posts */}
-        {loadingMore && (
-          <div className="space-y-2 sm:space-y-2">
-            {Array.from({ length: 2 }).map((_, idx) => (
-              <div key={idx} className="animate-pulse rounded-2xl border border-gray-200 bg-white p-2">
-                <div className="flex items-center space-x-3">
-                  <div className="h-10 w-10 rounded-full bg-gray-200" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3 w-1/3 rounded bg-gray-200" />
-                    <div className="h-3 w-1/4 rounded bg-gray-200" />
-                  </div>
-                </div>
-                <div className="mt-4 space-y-2">
-                  <div className="h-3 w-full rounded bg-gray-200" />
-                  <div className="h-3 w-5/6 rounded bg-gray-200" />
-                  <div className="h-3 w-4/6 rounded bg-gray-200" />
-                </div>
-                <div className="mt-4 flex items-center space-x-6">
-                  <div className="h-3 w-12 rounded bg-gray-200" />
-                  <div className="h-3 w-12 rounded bg-gray-200" />
-                  <div className="h-3 w-12 rounded bg-gray-200" />
-                </div>
-              </div>
-            ))}
+      <SmartInfiniteScroll
+        dataLength={filteredPosts.length}
+        next={loadMore}
+        hasMore={hasMore}
+        loadingMore={loadingMore}
+        scrollThreshold="1100px"
+        enabled={!loading && filteredPosts.length > 0}
+        loader={
+          <div className="space-y-2" aria-busy="true" aria-live="polite">
+            <PostCardShimmer />
+            <PostCardShimmer />
           </div>
-        )}
-
-        {/* End of feed message — only show if more than one page was loaded */}
-        {!hasMore && filteredPosts.length >= 10 && (
-          <div className="py-6 text-center text-sm text-gray-400">
-            You&apos;ve reached the end of the feed
-          </div>
-        )}
-      </div>
+        }
+        endMessage={
+          filteredPosts.length >= 10 ? (
+            <div className="py-6 text-center text-sm text-gray-400">
+              You&apos;ve reached the end of the feed
+            </div>
+          ) : null
+        }
+      >
+        <div className="space-y-2 ">
+          {filteredPosts.map((post, index) => (
+            <React.Fragment key={post.id}>
+              <PostCard
+                post={post}
+                onLike={handleToggleLike}
+                onComment={handleComment}
+                onShare={handleShare}
+                onRepost={handleRepost}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+                onEmojiReaction={handleEmojiReaction}
+                isPostLiked={post.isLiked}
+                canComment={post.canComment}
+                canFollow={post.canFollow}
+                feedVideoAutoplay
+              />
+              {user && pymkAfterIndex !== null && index === pymkAfterIndex ? (
+                <div className="pt-1">
+                  <PeopleYouMayKnow />
+                </div>
+              ) : null}
+              {reelsAfterIndex !== null && index === reelsAfterIndex ? (
+                <div className="pt-1">
+                  <FeedReelsStrip />
+                </div>
+              ) : null}
+            </React.Fragment>
+          ))}
+        </div>
+      </SmartInfiniteScroll>
     )
   }
 

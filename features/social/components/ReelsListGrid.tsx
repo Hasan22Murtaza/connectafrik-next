@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Home } from '@/shared/icons'
@@ -15,6 +15,7 @@ import {
   ReelsGridLoadMoreShimmer,
   ReelsGridShimmer,
 } from '@/shared/components/ui/ShimmerLoaders'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 
 type Props = {
   feed: Extract<ReelFeedType, 'foryou' | 'following' | 'explore'>
@@ -31,8 +32,6 @@ function ListBody({ feed }: Props) {
       ? (categoryParam as ReelCategory)
       : undefined
 
-  const sentinelRef = useRef<HTMLDivElement>(null)
-
   const reelFilters = useMemo(() => {
     const f: { feed: ReelFeedType; category?: ReelCategory } = { feed }
     if (feed === 'explore' && exploreCategory) f.category = exploreCategory
@@ -48,22 +47,13 @@ function ListBody({ feed }: Props) {
   )
 
   const enabled = !(feed === 'following' && !user?.id)
-  const { reels, loading, error, hasMore, loadMore, refresh } = useReels(reelFilters, sortOptions, {
-    enabled,
-  })
-
-  useEffect(() => {
-    const el = sentinelRef.current
-    if (!el || !hasMore || loading) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) loadMore()
-      },
-      { rootMargin: '480px 0px' }
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [hasMore, loading, loadMore, reels.length])
+  const { reels, loading, loadingMore, error, hasMore, loadMore, refresh } = useReels(
+    reelFilters,
+    sortOptions,
+    {
+      enabled,
+    }
+  )
 
   const feedHrefFor = useCallback(
     (reelId: string) =>
@@ -118,18 +108,25 @@ function ListBody({ feed }: Props) {
             </p>
           </div>
         ) : (
-          <div className={`px-2.5 pt-2 sm:px-4 lg:px-5 ${gridClass}`}>
-            {reels.map((reel, i) => (
-              <div key={reel.id} className="mb-2.5 break-inside-avoid sm:mb-3 rounded-lg overflow-hidden">
-                <ReelCard reel={reel} index={i} href={feedHrefFor(reel.id)} />
-              </div>
-            ))}
-          </div>
+          <SmartInfiniteScroll
+            dataLength={reels.length}
+            next={loadMore}
+            hasMore={hasMore}
+            loadingMore={loadingMore}
+            scrollThreshold="720px"
+            enabled={enabled && reels.length > 0}
+            prefetchRemaining={6}
+            loader={<ReelsGridLoadMoreShimmer />}
+          >
+            <div className={`px-2.5 pt-2 sm:px-4 lg:px-5 ${gridClass}`}>
+              {reels.map((reel, i) => (
+                <div key={reel.id} className="mb-2.5 break-inside-avoid sm:mb-3 rounded-lg overflow-hidden">
+                  <ReelCard reel={reel} index={i} href={feedHrefFor(reel.id)} />
+                </div>
+              ))}
+            </div>
+          </SmartInfiniteScroll>
         )}
-
-        <div ref={sentinelRef} className="h-8 w-full" aria-hidden />
-
-        {loading && reels.length > 0 && <ReelsGridLoadMoreShimmer />}
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-[46] border-t border-border bg-surface/90 px-2 pb-[calc(0.4rem+env(safe-area-inset-bottom))] pt-1 lg:hidden">

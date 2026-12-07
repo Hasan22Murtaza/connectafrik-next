@@ -17,6 +17,7 @@ import { supabase } from '@/lib/supabase'
 import { apiClient } from '@/lib/api-client'
 import { useRouter } from 'next/navigation'
 import { useProductionChat } from '@/contexts/ProductionChatContext'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 
 type FilterType = 'all' | 'unread' | NotificationType
 
@@ -32,16 +33,35 @@ const NotificationsPage: React.FC = () => {
   const [hasMore, setHasMore] = useState(false)
   const [filter, setFilter] = useState<FilterType>('all')
   const [stats, setStats] = useState({ total: 0, unread: 0 })
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const pageRef = useRef(0)
+  const inFlightRef = useRef(false)
+  const hasMoreRef = useRef(false)
+  const loadingRef = useRef(false)
+  const loadingMoreRef = useRef(false)
+
+  hasMoreRef.current = hasMore
+  loadingRef.current = loading
+  loadingMoreRef.current = loadingMore
+  pageRef.current = page
 
   const fetchNotifications = useCallback(async (targetPage = 0, append = false) => {
     if (!user) return
 
+    if (append) {
+      if (inFlightRef.current || loadingRef.current || loadingMoreRef.current) return
+      if (!hasMoreRef.current) return
+      if (targetPage !== pageRef.current + 1) return
+    }
+
+    inFlightRef.current = true
+
     try {
       if (append) {
         setLoadingMore(true)
+        loadingMoreRef.current = true
       } else {
         setLoading(true)
+        loadingRef.current = true
       }
       const includeRead = filter !== 'unread'
       const res = await apiClient.get<{ data: any[]; page: number; pageSize: number; hasMore: boolean }>(
@@ -77,23 +97,31 @@ const NotificationsPage: React.FC = () => {
         return [...prev, ...uniqueNew]
       })
       setPage(targetPage)
-      setHasMore(typeof res?.hasMore === 'boolean' ? res.hasMore : transformedNotifications.length === PAGE_SIZE)
+      pageRef.current = targetPage
+      const nextHasMore =
+        typeof res?.hasMore === 'boolean' ? res.hasMore : transformedNotifications.length === PAGE_SIZE
+      setHasMore(nextHasMore)
+      hasMoreRef.current = nextHasMore
     } catch (error) {
       console.error('Error fetching notifications:', error)
-      toast.error('Failed to load notifications')
-    } finally {
-      if (append) {
-        setLoadingMore(false)
-      } else {
-        setLoading(false)
+      if (!append) {
+        toast.error('Failed to load notifications')
       }
+    } finally {
+      setLoading(false)
+      setLoadingMore(false)
+      loadingRef.current = false
+      loadingMoreRef.current = false
+      inFlightRef.current = false
     }
   }, [user?.id, filter])
 
-  const loadMore = useCallback(async () => {
-    if (!user || loading || loadingMore || !hasMore || filter !== 'all') return
-    await fetchNotifications(page + 1, true)
-  }, [user?.id, loading, loadingMore, hasMore, filter, page, fetchNotifications])
+  const loadMore = useCallback(() => {
+    if (!user || filter !== 'all') return
+    if (loadingRef.current || loadingMoreRef.current || inFlightRef.current) return
+    if (!hasMoreRef.current) return
+    void fetchNotifications(pageRef.current + 1, true)
+  }, [user?.id, filter, fetchNotifications])
 
   // Helper function to get default title based on notification type
   const getDefaultTitle = (type: string): string => {
@@ -428,23 +456,6 @@ const NotificationsPage: React.FC = () => {
   }, [user?.id, fetchNotifications])
 
   useEffect(() => {
-    const sentinel = loadMoreRef.current
-    if (!sentinel) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore && filter === 'all') {
-          loadMore()
-        }
-      },
-      { rootMargin: '300px' }
-    )
-
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [hasMore, loading, loadingMore, filter, loadMore])
-
-  useEffect(() => {
     const unreadCount = notifications.filter((n) => !n.is_read).length
     setStats((prev) => ({ ...prev, total: notifications.length, unread: unreadCount }))
   }, [notifications])
@@ -530,7 +541,40 @@ const NotificationsPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <>
+            <SmartInfiniteScroll
+              dataLength={filteredNotifications.length}
+              next={loadMore}
+              hasMore={filter === 'all' && hasMore}
+              loadingMore={loadingMore}
+              scrollThreshold="800px"
+              enabled={filter === 'all' && filteredNotifications.length > 0}
+              loader={
+                <div className="space-y-2" aria-busy="true" aria-live="polite">
+                  {Array.from({ length: 2 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-border bg-surface p-3 sm:rounded-lg sm:p-4"
+                    >
+                      <div className="flex items-start space-x-3 sm:space-x-4">
+                        <div className="h-8 w-8 shrink-0 animate-shimmer rounded-full sm:h-10 sm:w-10" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-4 w-1/3 animate-shimmer rounded" />
+                          <div className="h-3 w-full animate-shimmer rounded" />
+                          <div className="h-3 w-2/3 animate-shimmer rounded" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              }
+              endMessage={
+                filter === 'all' && notifications.length >= PAGE_SIZE ? (
+                  <div className="py-4 text-center text-sm text-content-tertiary">
+                    You&apos;ve reached the end of notifications
+                  </div>
+                ) : null
+              }
+            >
               {filteredNotifications.map((notification) => (
                 <div
                   key={notification.id}
@@ -583,16 +627,7 @@ const NotificationsPage: React.FC = () => {
                 </div>
               ))}
 
-              {filter === 'all' && <div ref={loadMoreRef} className="h-1" />}
-
-              {filter === 'all' && loadingMore && (
-                <div className="py-4 text-center text-sm text-content-secondary">Loading more notifications...</div>
-              )}
-
-              {filter === 'all' && !hasMore && notifications.length >= PAGE_SIZE && (
-                <div className="py-4 text-center text-sm text-content-tertiary">You&apos;ve reached the end of notifications</div>
-              )}
-            </>
+            </SmartInfiniteScroll>
           )}
         </div>
       </div>
