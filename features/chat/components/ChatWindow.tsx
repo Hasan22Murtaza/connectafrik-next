@@ -79,7 +79,6 @@ import {
   Unlock,
   UserMinus,
   UserPlus,
-  Users,
   Video,
   X,
   XCircle,
@@ -122,7 +121,12 @@ import { MuteNotificationsModal } from "./MuteNotificationsModal";
 import { ChatListsModal } from "./ChatListsModal";
 import { ExportChatModal } from "./ExportChatModal";
 import { ScheduleCallModal } from "./ScheduleCallModal";
+import {
+  ViewScheduleModal,
+  type ScheduledCallRow,
+} from "./ViewScheduleModal";
 import { SendCallLinkModal } from "./SendCallLinkModal";
+import { useUpcomingScheduledCall } from "@/features/chat/hooks/useUpcomingScheduledCall";
 import { ChatThemeScreen, useChatTheme } from "@/features/chat/theme";
 import { isThreadMuted } from "@/lib/chat/chatMute";
 import {
@@ -561,7 +565,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const pendingCallerId = pendingCall?.callerId;
   const currentUserId = currentUser?.id || null;
   const { activeSession, canJoin, isInCall } = useActiveCallSession(threadId, currentUserId ?? undefined);
+  const {
+    nextCall: upcomingScheduledCall,
+    canJoinScheduled,
+    isDue: scheduledCallIsDue,
+    refresh: refreshScheduledCalls,
+    dueToastShownRef,
+  } = useUpcomingScheduledCall(threadId);
   const threadActiveCall = activeCallsByThread[threadId];
+  const canJoinOrStartScheduled = canJoin || (canJoinScheduled && !isInCall);
 
   const otherParticipants = useMemo(
     () =>
@@ -875,6 +887,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const draftBeforeComposerEditRef = useRef("");
   const composerEditorRef = useRef<ChatRichTextEditorHandle>(null);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
+  /** WhatsApp-style: keep the first panel short; secondary actions live under More. */
+  const [optionsMenuPanel, setOptionsMenuPanel] = useState<"main" | "more">("main");
   const [showReportUserModal, setShowReportUserModal] = useState(false);
   const [showDisappearingModal, setShowDisappearingModal] = useState(false);
   const [showChatThemePanel, setShowChatThemePanel] = useState(false);
@@ -882,6 +896,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [showListsModal, setShowListsModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showScheduleCallModal, setShowScheduleCallModal] = useState(false);
+  const [editingScheduledCall, setEditingScheduledCall] =
+    useState<ScheduledCallRow | null>(null);
+  const [showViewScheduleModal, setShowViewScheduleModal] = useState(false);
+  const [focusScheduledCallId, setFocusScheduledCallId] = useState<
+    string | null
+  >(null);
   const [showCallLinkModal, setShowCallLinkModal] = useState(false);
   const [exportingChat, setExportingChat] = useState(false);
   const [savingDisappearing, setSavingDisappearing] = useState(false);
@@ -1464,13 +1484,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowOptionsMenu(false);
+      const menu = menuRef.current;
+      if (!menu) return;
+      const target = event.target as Node | null;
+      // Clicking "More" swaps the panel and unmounts the button mid-event;
+      // composedPath still includes the menu even if the target was detached.
+      const path =
+        typeof event.composedPath === "function" ? event.composedPath() : [];
+      if (
+        (target && menu.contains(target)) ||
+        path.includes(menu)
+      ) {
+        return;
       }
+      setShowOptionsMenu(false);
     };
 
     if (showOptionsMenu) {
       document.addEventListener("click", handleClickOutside);
+    } else {
+      setOptionsMenuPanel("main");
     }
 
     return () => {
@@ -2588,14 +2621,92 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     }
   };
 
-  const handleJoinCall = async () => {
+  const handleJoinCall = async (
+    preferredType?: "audio" | "video",
+    options?: { scheduledCallId?: string | null; fromSchedule?: boolean }
+  ) => {
+    const fromSchedule = Boolean(
+      options?.fromSchedule || options?.scheduledCallId || canJoinScheduled
+    );
     try {
       userInitiatedCall.current = true;
-      await joinCall(threadId);
+      if (canJoin) {
+        await joinCall(threadId);
+        return;
+      }
+      const type =
+        preferredType ||
+        (upcomingScheduledCall?.call_type === "video"
+          ? "video"
+          : upcomingScheduledCall?.call_type === "audio"
+            ? "audio"
+            : canStartVideoCall
+              ? "video"
+              : "audio");
+      const allowed = type === "video" ? canStartVideoCall : canStartAudioCall;
+      if (!allowed) {
+        toast.error(
+          type === "video"
+            ? "Video calls are restricted by your parent."
+            : "Audio calls are restricted by your parent."
+        );
+        userInitiatedCall.current = false;
+        return;
+      }
+      // WhatsApp-style scheduled Join: first joiner starts a room others can enter.
+      await startCall(
+        threadId,
+        type,
+        fromSchedule ? undefined : primaryParticipant?.id,
+        fromSchedule ? undefined : primaryParticipant?.name,
+        fromSchedule ? undefined : primaryParticipant?.avatarUrl,
+        fromSchedule ? { forceGroupCall: true } : undefined
+      );
     } catch {
       userInitiatedCall.current = false;
     }
   };
+
+  const openViewSchedule = useCallback((scheduledCallId?: string | null) => {
+    setFocusScheduledCallId(scheduledCallId || null);
+    setShowViewScheduleModal(true);
+  }, []);
+
+  // WhatsApp-like: when the scheduled time hits, prompt to join; organizer auto-starts.
+  useEffect(() => {
+    if (!upcomingScheduledCall || !scheduledCallIsDue || isInCall) return;
+    const id = upcomingScheduledCall.id;
+    if (dueToastShownRef.current === id) return;
+    dueToastShownRef.current = id;
+
+    const title =
+      upcomingScheduledCall.title?.trim() ||
+      (upcomingScheduledCall.call_type === "video"
+        ? "Video call"
+        : "Voice call");
+    toast.success(`${title} is starting — tap Join`, { duration: 6000 });
+
+    const isOrganizer =
+      !!currentUserId && upcomingScheduledCall.created_by === currentUserId;
+    if (!isOrganizer || canJoin || messagingBlocked) return;
+
+    const timer = window.setTimeout(() => {
+      void handleJoinCall(
+        upcomingScheduledCall.call_type === "video" ? "video" : "audio",
+        { scheduledCallId: id, fromSchedule: true }
+      );
+    }, 800);
+    return () => window.clearTimeout(timer);
+    // handleJoinCall closes over latest state; intentional one-shot on due.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    upcomingScheduledCall?.id,
+    scheduledCallIsDue,
+    isInCall,
+    canJoin,
+    currentUserId,
+    messagingBlocked,
+  ]);
 
 
   const handleFilesSelected = (files: FileUploadResult[]) => {
@@ -3201,7 +3312,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
 
 
-  const chatHeaderOptionsMenuSections = useMemo((): ChatHeaderOptionsMenuSection[] => {
+  const chatHeaderOptionsMenu = useMemo((): {
+    main: ChatHeaderOptionsMenuSection[];
+    more: ChatHeaderOptionsMenuSection[];
+  } => {
     const disappearingLabel = disappearingDurationLabel(
       thread?.disappearing_duration_sec ?? null
     );
@@ -3209,7 +3323,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     const caret = <ChevronRight className="h-3.5 w-3.5 text-[#8696a0]" />;
 
     if (isGroupThread) {
-      const groupGeneral: ChatHeaderOptionsMenuItem[] = [
+      const groupPrimary: ChatHeaderOptionsMenuItem[] = [
         ...(isCurrentUserGroupAdmin
           ? [
               {
@@ -3283,12 +3397,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           },
         },
         {
-          id: "lock",
-          label: thread?.is_locked ? "Unlock chat" : "Lock chat",
-          Icon: thread?.is_locked ? Unlock : Lock,
-          onClick: () => void handleLockToggle(),
-        },
-        {
           id: "chat-theme",
           label: "Chat theme",
           Icon: Palette,
@@ -3296,6 +3404,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             setShowOptionsMenu(false);
             setShowChatThemePanel(true);
           },
+        },
+      ];
+
+      const groupMoreGeneral: ChatHeaderOptionsMenuItem[] = [
+        {
+          id: "lock",
+          label: thread?.is_locked ? "Unlock chat" : "Lock chat",
+          Icon: thread?.is_locked ? Unlock : Lock,
+          onClick: () => void handleLockToggle(),
         },
         {
           id: "favourite",
@@ -3364,13 +3481,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         },
       ];
 
-      return [
-        { id: "general", items: groupGeneral },
-        { id: "destructive", items: groupDestructive },
-      ];
+      return {
+        main: [{ id: "general", items: groupPrimary }],
+        more: [
+          { id: "more-general", items: groupMoreGeneral },
+          { id: "destructive", items: groupDestructive },
+        ],
+      };
     }
 
-    const general: ChatHeaderOptionsMenuItem[] = [
+    const primary: ChatHeaderOptionsMenuItem[] = [
       {
         id: "contact-info",
         label: "Profile details",
@@ -3431,6 +3551,18 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         },
       },
       {
+        id: "chat-theme",
+        label: "Customize look",
+        Icon: Palette,
+        onClick: () => {
+          setShowOptionsMenu(false);
+          setShowChatThemePanel(true);
+        },
+      },
+    ];
+
+    const moreGeneral: ChatHeaderOptionsMenuItem[] = [
+      {
         id: "lock",
         label: thread?.is_locked ? "Remove PIN lock" : "Secure with PIN",
         Icon: thread?.is_locked ? Unlock : Lock,
@@ -3451,15 +3583,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             } satisfies ChatHeaderOptionsMenuItem,
           ]
         : []),
-      {
-        id: "chat-theme",
-        label: "Customize look",
-        Icon: Palette,
-        onClick: () => {
-          setShowOptionsMenu(false);
-          setShowChatThemePanel(true);
-        },
-      },
       {
         id: "favourite",
         label: thread?.is_favourite ? "Unstar conversation" : "Star conversation",
@@ -3522,20 +3645,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         disabled: messagingBlocked,
         onClick: () => {
           setShowOptionsMenu(false);
+          setEditingScheduledCall(null);
           setShowScheduleCallModal(true);
-        },
-      },
-      {
-        id: "group-call",
-        label: "New group call",
-        Icon: Users,
-        disabled: messagingBlocked || (!canStartAudioCall && !canStartVideoCall),
-        onClick: () => {
-          setShowOptionsMenu(false);
-          const type = canStartVideoCall ? "video" : "audio";
-          void startCall(threadId, type, undefined, undefined, undefined, {
-            forceGroupCall: true,
-          });
         },
       },
     ];
@@ -3584,12 +3695,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       },
     ];
 
-    return [
-      { id: "general", items: general },
-      { id: "calling", items: calling },
-      ...(safety.length ? [{ id: "safety", items: safety }] : []),
-      { id: "destructive", items: destructive },
-    ];
+    return {
+      main: [{ id: "general", items: primary }],
+      more: [
+        { id: "more-general", items: moreGeneral },
+        { id: "calling", items: calling },
+        ...(safety.length ? [{ id: "safety", items: safety }] : []),
+        { id: "destructive", items: destructive },
+      ],
+    };
   }, [
     thread?.is_block,
     thread?.is_locked,
@@ -3617,7 +3731,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     changePin,
     setThreadMuted,
     setThreadFavourite,
-    startCall,
     threadId,
   ]);
 
@@ -3727,7 +3840,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               <div className="truncate text-[16px] font-medium leading-tight text-[#111b21] dark:text-content">
                 {displayThreadName}
               </div>
-              {(canJoin || isInCall || threadActiveCall) && (
+              {(canJoin || isInCall || threadActiveCall || scheduledCallIsDue) && (
                 <div className="mt-0.5 flex items-center gap-2">
                   {canJoin && activeSession?.participantProfiles?.length ? (
                     <div className="flex -space-x-1.5">
@@ -3748,7 +3861,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   <span className="min-w-0 truncate text-xs font-medium text-green-600 dark:text-green-400">
                     {canJoin
                       ? `Group call · ${activeSession?.participants.length ?? threadActiveCall?.participantCount ?? 0} in call`
-                      : `In call · ${activeSession?.participants.length ?? threadActiveCall?.participantCount ?? 0} participants`}
+                      : isInCall
+                        ? `In call · ${activeSession?.participants.length ?? threadActiveCall?.participantCount ?? 0} participants`
+                        : scheduledCallIsDue
+                          ? "Scheduled call starting"
+                          : "Call active"}
                   </span>
                 </div>
               )}
@@ -3815,10 +3932,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             >
               <Search className="h-5 w-5" />
             </button>
-            {canJoin && (
+            {canJoinOrStartScheduled && (
               <button
                 type="button"
-                onClick={() => void handleJoinCall()}
+                onClick={() =>
+                  void handleJoinCall(
+                    upcomingScheduledCall?.call_type === "video"
+                      ? "video"
+                      : "audio",
+                    {
+                      scheduledCallId: upcomingScheduledCall?.id,
+                      fromSchedule: canJoinScheduled && !canJoin,
+                    }
+                  )
+                }
                 disabled={messagingBlocked}
                 className="mr-1 flex  flex-shrink-0 items-center gap-1 rounded-full bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40 sm:max-w-none sm:gap-1.5 sm:px-3"
               >
@@ -3826,7 +3953,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <span className="truncate">Join</span>
               </button>
             )}
-            {!canJoin && !isInCall && (
+            {!canJoinOrStartScheduled && !isInCall && (
               <>
                 <button
                   type="button"
@@ -3875,7 +4002,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setShowOptionsMenu((open) => !open);
+                  setShowOptionsMenu((open) => {
+                    if (open) setOptionsMenuPanel("main");
+                    return !open;
+                  });
                 }}
                 className="h-9 w-9 flex items-center justify-center rounded-full text-content-tertiary shrink-0 hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-40 dark:text-content-secondary"
                 aria-expanded={showOptionsMenu}
@@ -3888,51 +4018,121 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <div
                   ref={menuRef}
                   role="menu"
-                  className="absolute right-0 top-full z-50 mt-1.5 w-[min(220px,calc(100vw-1.25rem))] max-h-[min(70vh,420px)] overflow-y-auto overscroll-contain rounded-2xl border border-border/70 bg-surface-elevated py-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
+                  data-chat-options-menu=""
+                  className={`absolute right-0 top-full z-50 mt-1.5 w-[min(220px,calc(100vw-1.25rem))] rounded-2xl border border-border/70 bg-surface-elevated py-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out] ${
+                    optionsMenuPanel === "more"
+                      ? "max-h-[min(70vh,420px)] overflow-y-auto overscroll-contain"
+                      : ""
+                  }`}
                 >
-                  {chatHeaderOptionsMenuSections.map((section, sectionIdx) => (
-                    <React.Fragment key={section.id}>
-                      {sectionIdx > 0 ? (
+                  {(() => {
+                    const renderSections = (
+                      sections: ChatHeaderOptionsMenuSection[]
+                    ) =>
+                      sections.map((section, sectionIdx) => (
+                        <React.Fragment key={section.id}>
+                          {sectionIdx > 0 ? (
+                            <div
+                              role="separator"
+                              className="my-1 border-t border-[#e9edef] dark:border-border"
+                            />
+                          ) : null}
+                          {section.items.map((item) => {
+                            const {
+                              id,
+                              label,
+                              tone = "default",
+                              trailing,
+                              disabled,
+                              onClick,
+                            } = item;
+                            const baseRow =
+                              "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14px] leading-[20px] transition-colors";
+                            const rowClass = disabled
+                              ? `${baseRow} cursor-not-allowed text-content-tertiary opacity-60`
+                              : tone === "danger"
+                                ? `${baseRow} text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10`
+                                : `${baseRow} text-content hover:bg-surface-hover`;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                role="menuitem"
+                                disabled={disabled}
+                                onClick={onClick}
+                                className={rowClass}
+                              >
+                                <span className="min-w-0 flex-1 truncate font-medium">
+                                  {label}
+                                </span>
+                                {trailing ? (
+                                  <span className="shrink-0 text-[12px] text-content-tertiary">
+                                    {trailing}
+                                  </span>
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </React.Fragment>
+                      ));
+
+                    // Keep both panels mounted so the click target is not detached
+                    // mid-event (which made the outside-click handler close the menu).
+                    return (
+                      <>
                         <div
-                          role="separator"
-                          className="my-1 border-t border-[#e9edef] dark:border-border"
-                        />
-                      ) : null}
-                      {section.items.map((item) => {
-                        const {
-                          id,
-                          label,
-                          tone = "default",
-                          trailing,
-                          disabled,
-                          onClick,
-                        } = item;
-                        const baseRow =
-                          "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14px] leading-[20px] transition-colors";
-                        const rowClass =
-                          disabled
-                            ? `${baseRow} cursor-not-allowed text-content-tertiary opacity-60`
-                            : tone === "danger"
-                              ? `${baseRow} text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10`
-                              : `${baseRow} text-content hover:bg-surface-hover`;
-                        return (
+                          className={optionsMenuPanel === "main" ? "block" : "hidden"}
+                          aria-hidden={optionsMenuPanel !== "main"}
+                        >
+                          {renderSections(chatHeaderOptionsMenu.main)}
+                          <div
+                            role="separator"
+                            className="my-1 border-t border-[#e9edef] dark:border-border"
+                          />
                           <button
-                            key={id}
                             type="button"
                             role="menuitem"
-                            disabled={disabled}
-                            onClick={onClick}
-                            className={rowClass}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              setOptionsMenuPanel("more");
+                            }}
+                            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14px] leading-[20px] text-content transition-colors hover:bg-surface-hover"
                           >
-                            <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-                            {trailing ? (
-                              <span className="shrink-0 text-[12px] text-content-tertiary">{trailing}</span>
-                            ) : null}
+                            <span className="min-w-0 flex-1 truncate font-medium">
+                              More
+                            </span>
+                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8696a0]" />
                           </button>
-                        );
-                      })}
-                    </React.Fragment>
-                  ))}
+                        </div>
+                        <div
+                          className={optionsMenuPanel === "more" ? "block" : "hidden"}
+                          aria-hidden={optionsMenuPanel !== "more"}
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              setOptionsMenuPanel("main");
+                            }}
+                            className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-[14px] leading-[20px] text-content transition-colors hover:bg-surface-hover"
+                          >
+                            <ChevronLeft className="h-4 w-4 shrink-0 text-content-tertiary" />
+                            <span className="min-w-0 flex-1 truncate font-medium">
+                              Back
+                            </span>
+                          </button>
+                          <div
+                            role="separator"
+                            className="my-1 border-t border-[#e9edef] dark:border-border"
+                          />
+                          {renderSections(chatHeaderOptionsMenu.more)}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -4172,6 +4372,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                         uploadProgressByMessage[message.id]
                           ? () => cancelMessageUpload(message.id)
                           : undefined
+                      }
+                      canJoinScheduledCall={canJoinOrStartScheduled}
+                      onJoinScheduledCall={(opts) =>
+                        void handleJoinCall(opts?.callType, {
+                          scheduledCallId: opts?.scheduledCallId,
+                          fromSchedule: true,
+                        })
+                      }
+                      onViewScheduledCall={(scheduledCallId) =>
+                        openViewSchedule(scheduledCallId)
                       }
                     />
                   </Fragment>
@@ -5269,12 +5479,18 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
       <ScheduleCallModal
         isOpen={showScheduleCallModal}
-        onClose={() => setShowScheduleCallModal(false)}
+        editCall={editingScheduledCall}
+        onClose={() => {
+          setShowScheduleCallModal(false);
+          setEditingScheduledCall(null);
+        }}
         onSchedule={async (input) => {
           try {
             await apiClient.post(`/api/chat/threads/${threadId}/scheduled-calls`, input);
             toast.success("Call scheduled");
             setShowScheduleCallModal(false);
+            setEditingScheduledCall(null);
+            void refreshScheduledCalls();
           } catch (e: unknown) {
             const msg =
               e && typeof e === "object" && "message" in e
@@ -5282,6 +5498,48 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 : "Could not schedule call";
             toast.error(msg);
           }
+        }}
+        onUpdate={async (id, input) => {
+          try {
+            await apiClient.patch(`/api/chat/threads/${threadId}/scheduled-calls`, {
+              id,
+              ...input,
+            });
+            toast.success("Schedule updated");
+            setShowScheduleCallModal(false);
+            setEditingScheduledCall(null);
+            void refreshScheduledCalls();
+            setShowViewScheduleModal(true);
+          } catch (e: unknown) {
+            const msg =
+              e && typeof e === "object" && "message" in e
+                ? String((e as { message: string }).message)
+                : "Could not update schedule";
+            toast.error(msg);
+          }
+        }}
+      />
+
+      <ViewScheduleModal
+        isOpen={showViewScheduleModal}
+        threadId={threadId}
+        currentUserId={currentUserId}
+        focusScheduledCallId={focusScheduledCallId}
+        canJoinActiveCall={canJoin}
+        onClose={() => {
+          setShowViewScheduleModal(false);
+          setFocusScheduledCallId(null);
+        }}
+        onJoin={async (call) => {
+          await handleJoinCall(
+            call.call_type === "video" ? "video" : "audio",
+            { scheduledCallId: call.id, fromSchedule: true }
+          );
+        }}
+        onEdit={(call) => {
+          setShowViewScheduleModal(false);
+          setEditingScheduledCall(call);
+          setShowScheduleCallModal(true);
         }}
       />
 

@@ -3,17 +3,31 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Calendar, X } from '@/shared/icons'
 
+export type ScheduleCallDraft = {
+  call_type: 'audio' | 'video'
+  scheduled_at: string
+  timezone: string
+  title?: string
+}
+
 interface ScheduleCallModalProps {
   isOpen: boolean
   saving?: boolean
   defaultCallType?: 'audio' | 'video'
-  onClose: () => void
-  onSchedule: (input: {
-    call_type: 'audio' | 'video'
+  /** When set, modal opens in edit mode prefilled from this call */
+  editCall?: {
+    id: string
+    call_type?: string | null
     scheduled_at: string
-    timezone: string
-    title?: string
-  }) => void | Promise<void>
+    timezone?: string | null
+    title?: string | null
+  } | null
+  onClose: () => void
+  onSchedule: (input: ScheduleCallDraft) => void | Promise<void>
+  onUpdate?: (
+    id: string,
+    input: ScheduleCallDraft
+  ) => void | Promise<void>
 }
 
 function pad(n: number) {
@@ -44,14 +58,20 @@ export function ScheduleCallModal({
   isOpen,
   saving = false,
   defaultCallType = 'audio',
+  editCall = null,
   onClose,
   onSchedule,
+  onUpdate,
 }: ScheduleCallModalProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const isEditing = Boolean(editCall?.id)
   const timezone = useMemo(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    [isOpen]
+    () =>
+      (editCall?.timezone && editCall.timezone.trim()) ||
+      Intl.DateTimeFormat().resolvedOptions().timeZone ||
+      'UTC',
+    [isOpen, editCall?.timezone]
   )
   const minParts = useMemo(
     () => splitLocal(new Date(Date.now() + 5 * 60_000)),
@@ -66,11 +86,22 @@ export function ScheduleCallModal({
 
   useEffect(() => {
     if (!isOpen) return
-    const next = splitLocal(new Date(Date.now() + 60 * 60_000))
-    setCallType(defaultCallType)
-    setDatePart(next.date)
-    setTimePart(next.time)
-    setTitle('')
+    if (editCall?.scheduled_at) {
+      const parsed = new Date(editCall.scheduled_at)
+      const next = Number.isFinite(parsed.getTime())
+        ? splitLocal(parsed)
+        : splitLocal(new Date(Date.now() + 60 * 60_000))
+      setCallType(editCall.call_type === 'video' ? 'video' : 'audio')
+      setDatePart(next.date)
+      setTimePart(next.time)
+      setTitle(editCall.title?.trim() || '')
+    } else {
+      const next = splitLocal(new Date(Date.now() + 60 * 60_000))
+      setCallType(defaultCallType)
+      setDatePart(next.date)
+      setTimePart(next.time)
+      setTitle('')
+    }
     setSubmitting(false)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -81,7 +112,7 @@ export function ScheduleCallModal({
       window.cancelAnimationFrame(frame)
       document.body.style.overflow = prev
     }
-  }, [isOpen, defaultCallType])
+  }, [isOpen, defaultCallType, editCall])
 
   const busy = saving || submitting
   const preview = formatPreview(datePart, timePart)
@@ -108,12 +139,17 @@ export function ScheduleCallModal({
     }
     setSubmitting(true)
     try {
-      await onSchedule({
+      const payload: ScheduleCallDraft = {
         call_type: callType,
         scheduled_at: parsed.toISOString(),
         timezone,
         title: title.trim() || undefined,
-      })
+      }
+      if (isEditing && editCall?.id && onUpdate) {
+        await onUpdate(editCall.id, payload)
+      } else {
+        await onSchedule(payload)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -142,7 +178,7 @@ export function ScheduleCallModal({
           </div>
           <div className="min-w-0 flex-1 pt-1">
             <h2 id={titleId} className="text-[17px] font-semibold leading-tight text-content">
-              Schedule call
+              {isEditing ? 'Edit event' : 'Schedule call'}
             </h2>
           </div>
           <button
@@ -157,7 +193,9 @@ export function ScheduleCallModal({
         </div>
 
         <p className="px-4 pb-4 text-[13px] leading-relaxed text-content-secondary">
-          Choose how you’ll connect, then set the moment.
+          {isEditing
+            ? 'Update the time or details for this scheduled call.'
+            : 'Choose how you’ll connect, then set the moment.'}
         </p>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
@@ -259,7 +297,13 @@ export function ScheduleCallModal({
             onClick={() => void submit()}
             className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary-600 px-4 py-2.5 text-[15px] font-semibold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {busy ? 'Scheduling…' : 'Schedule call'}
+            {busy
+              ? isEditing
+                ? 'Saving…'
+                : 'Scheduling…'
+              : isEditing
+                ? 'Save changes'
+                : 'Schedule call'}
           </button>
         </div>
       </div>

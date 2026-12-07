@@ -53,7 +53,11 @@ import {
   normalizeDisappearingDurationSec,
 } from "@/lib/chat/chatDisappearingMessages";
 import { formatScheduledCallWhen } from "@/lib/chat/scheduledCallMessages";
-import React, { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  isScheduledCallEnded,
+  isScheduledCallJoinWindow,
+} from "@/lib/chat/scheduledCallTiming";
+import React, { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import ReactionIcon, {
   KIND_TO_EMOJI,
@@ -117,6 +121,108 @@ export function ChatUnreadDivider() {
       <span className="chat-date-chip relative z-[1] rounded-[7px] border border-[#e9edef] bg-white px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-wide text-[#54656f] dark:border-border dark:bg-surface dark:text-content-secondary">
         Unread messages
       </span>
+    </div>
+  );
+}
+
+function ScheduledCallMessageCard({
+  message,
+  canJoinScheduledCall = false,
+  onJoinScheduledCall,
+  onViewScheduledCall,
+}: {
+  message: ChatMessage;
+  canJoinScheduledCall?: boolean;
+  onJoinScheduledCall?: (opts?: {
+    callType?: "audio" | "video";
+    scheduledCallId?: string | null;
+  }) => void;
+  onViewScheduledCall?: (scheduledCallId: string | null) => void;
+}) {
+  const meta = (message.metadata || {}) as {
+    call_type?: string | null;
+    scheduled_at?: string | null;
+    timezone?: string | null;
+    title?: string | null;
+    scheduled_call_id?: string | null;
+  };
+  const callType = meta.call_type === "video" ? "video" : "audio";
+  const scheduledAt =
+    typeof meta.scheduled_at === "string" && meta.scheduled_at
+      ? meta.scheduled_at
+      : message.created_at;
+  const scheduledCallId =
+    typeof meta.scheduled_call_id === "string" && meta.scheduled_call_id
+      ? meta.scheduled_call_id
+      : null;
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const ended = isScheduledCallEnded(scheduledAt, null, now);
+  const inJoinWindow = isScheduledCallJoinWindow(scheduledAt, null, now);
+  const canJoinNow = !ended && (canJoinScheduledCall || inJoinWindow);
+  const whenLabel = formatScheduledCallWhen(scheduledAt, meta.timezone);
+  const title =
+    typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : null;
+
+  return (
+    <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
+      <div className="w-full max-w-[min(92%,22rem)] overflow-hidden rounded-[8px] border border-[#e9edef] bg-white text-left shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface">
+        <div className="flex items-start gap-2.5 px-3.5 pt-2.5 pb-2">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-content-secondary">
+            <Calendar className="h-4 w-4" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-content">
+              {title ||
+                (callType === "video"
+                  ? "Scheduled video call"
+                  : "Scheduled voice call")}
+            </p>
+            <p className="mt-0.5 text-[12px] leading-snug text-[#54656f] dark:text-content-secondary">
+              {whenLabel}
+            </p>
+            <p className="mt-1 text-[11px] text-content-tertiary">
+              {callType === "video" ? "Video call" : "Voice call"}
+            </p>
+          </div>
+        </div>
+        <div className="border-t border-[#e9edef] dark:border-border">
+          {ended ? (
+            <div className="px-3.5 py-2.5 text-center text-[13px] font-medium text-content-tertiary">
+              Event has ended
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 divide-x divide-[#e9edef] dark:divide-border">
+              <button
+                type="button"
+                disabled={!canJoinNow}
+                onClick={() => {
+                  if (!canJoinNow) return;
+                  onJoinScheduledCall?.({
+                    callType,
+                    scheduledCallId,
+                  });
+                }}
+                className="px-2 py-2.5 text-center text-[13px] font-semibold text-primary-600 transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-content-tertiary"
+              >
+                Join
+              </button>
+              <button
+                type="button"
+                onClick={() => onViewScheduledCall?.(scheduledCallId)}
+                className="px-2 py-2.5 text-center text-[13px] font-semibold text-primary-600 transition hover:bg-surface-hover"
+              >
+                View schedule
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -260,6 +366,13 @@ interface MessageBubbleProps {
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
+  /** Active/due scheduled call on this thread that the viewer can join */
+  canJoinScheduledCall?: boolean;
+  onJoinScheduledCall?: (opts?: {
+    callType?: "audio" | "video";
+    scheduledCallId?: string | null;
+  }) => void;
+  onViewScheduledCall?: (scheduledCallId: string | null) => void;
 }
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({
@@ -301,6 +414,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onCancelUpload,
   // showTail = true,
   isClusterEnd = true,
+  canJoinScheduledCall = false,
+  onJoinScheduledCall,
+  onViewScheduledCall,
 }) => {
   // Declare early — handlers below must not hit TDZ on `isDeleted`.
   const isDeleted = Boolean(message.is_deleted);
@@ -960,45 +1076,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   }
 
   if (message.message_type === "scheduled_call") {
-    const meta = (message.metadata || {}) as {
-      call_type?: string | null
-      scheduled_at?: string | null
-      timezone?: string | null
-      title?: string | null
-      actor_name?: string | null
-    }
-    const callType = meta.call_type === "video" ? "video" : "audio"
-    const scheduledAt =
-      typeof meta.scheduled_at === "string" && meta.scheduled_at
-        ? meta.scheduled_at
-        : message.created_at
-    const actorName =
-      typeof meta.actor_name === "string" && meta.actor_name.trim()
-        ? meta.actor_name.trim()
-        : message.sender?.name || null
-    const whenLabel = formatScheduledCallWhen(scheduledAt, meta.timezone)
-    const title =
-      typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : null
-    const who = isOwnMessage ? "You" : actorName || "Someone"
     return (
-      <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
-        <div className="flex max-w-[min(92%,22rem)] items-start gap-2.5 rounded-[8px] border border-[#e9edef] bg-white px-3.5 py-2.5 text-left shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-500 dark:bg-orange-500/15">
-            <Calendar className="h-4 w-4" aria-hidden />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-content">
-              {title || (callType === "video" ? "Scheduled video call" : "Scheduled voice call")}
-            </p>
-            <p className="mt-0.5 text-[12px] leading-snug text-[#54656f] dark:text-content-secondary">
-              {whenLabel}
-            </p>
-            <p className="mt-1 text-[11px] text-content-tertiary">
-              {who} scheduled this {callType === "video" ? "video" : "voice"} call
-            </p>
-          </div>
-        </div>
-      </div>
+      <ScheduledCallMessageCard
+        message={message}
+        canJoinScheduledCall={canJoinScheduledCall}
+        onJoinScheduledCall={onJoinScheduledCall}
+        onViewScheduledCall={onViewScheduledCall}
+      />
     );
   }
 

@@ -157,17 +157,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .maybeSingle()
 
     if (!existing) return errorResponse('Scheduled call not found', 404)
-    if (existing.created_by !== user.id) {
-      return errorResponse('Only the organizer can update this call', 403)
-    }
 
+    const isOrganizer = existing.created_by === user.id
     const updates: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     }
 
-    if (body.status === 'cancelled') {
-      updates.status = 'cancelled'
+    // Any participant can mark the call started/completed (WhatsApp-style first Join).
+    if (body.status === 'completed') {
+      updates.status = 'completed'
+    } else if (body.status === 'cancelled' || body.status === 'missed') {
+      if (!isOrganizer) {
+        return errorResponse('Only the organizer can update this call', 403)
+      }
+      updates.status = body.status
     } else {
+      if (!isOrganizer) {
+        return errorResponse('Only the organizer can update this call', 403)
+      }
       if (body.call_type === 'audio' || body.call_type === 'video') {
         updates.call_type = body.call_type
       }
