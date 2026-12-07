@@ -6,7 +6,6 @@ import { apiClient } from '@/lib/api-client'
 import { formatScheduledCallWhen } from '@/lib/chat/scheduledCallMessages'
 import {
   isScheduledCallEnded,
-  isScheduledCallJoinWindow,
   isScheduledCallUpcoming,
 } from '@/lib/chat/scheduledCallTiming'
 import { Bell, Calendar, Loader2, Pencil, Video, X } from '@/shared/icons'
@@ -29,9 +28,7 @@ interface ViewScheduleModalProps {
   currentUserId?: string | null
   /** Prefer this scheduled call when opening from a chat card */
   focusScheduledCallId?: string | null
-  canJoinActiveCall?: boolean
   onClose: () => void
-  onJoin: (call: ScheduledCallRow) => void | Promise<void>
   onEdit?: (call: ScheduledCallRow) => void
 }
 
@@ -40,9 +37,7 @@ export function ViewScheduleModal({
   threadId,
   currentUserId,
   focusScheduledCallId = null,
-  canJoinActiveCall = false,
   onClose,
-  onJoin,
   onEdit,
 }: ViewScheduleModalProps) {
   const titleId = useId()
@@ -50,7 +45,6 @@ export function ViewScheduleModal({
   const [loading, setLoading] = useState(false)
   const [calls, setCalls] = useState<ScheduledCallRow[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [joining, setJoining] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -156,27 +150,11 @@ export function ViewScheduleModal({
   const ended = selected
     ? isScheduledCallEnded(selected.scheduled_at, selected.status, now)
     : false
-  const canJoin =
-    !!selected &&
-    !ended &&
-    (canJoinActiveCall ||
-      isScheduledCallJoinWindow(selected.scheduled_at, selected.status, now))
   const isOrganizer =
     !!selected && !!currentUserId && selected.created_by === currentUserId
   const title =
     selected?.title?.trim() ||
     (selected?.call_type === 'video' ? 'Scheduled video call' : 'Scheduled voice call')
-
-  const handleJoin = async () => {
-    if (joining || !canJoin || !selected) return
-    setJoining(true)
-    try {
-      await onJoin(selected)
-      onClose()
-    } finally {
-      setJoining(false)
-    }
-  }
 
   return (
     <div
@@ -256,23 +234,11 @@ export function ViewScheduleModal({
                   <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-content-secondary">
                     <Video className="h-4 w-4" aria-hidden />
                   </div>
-                  <div className="flex min-w-0 flex-1 items-start justify-between gap-2 pt-1">
-                    <div>
-                      <p className="text-[15px] font-medium text-content">{callTypeLabel}</p>
-                      <p className="mt-0.5 text-[13px] text-content-secondary">
-                        {selected.call_type === 'video' ? 'Video' : 'Audio'} · scheduled
-                      </p>
-                    </div>
-                    {canJoin ? (
-                      <button
-                        type="button"
-                        disabled={joining}
-                        onClick={() => void handleJoin()}
-                        className="shrink-0 rounded-full bg-primary-600 px-4 py-1.5 text-[13px] font-semibold text-white transition hover:bg-primary-700 disabled:opacity-50"
-                      >
-                        {joining ? 'Joining…' : 'Join'}
-                      </button>
-                    ) : null}
+                  <div className="min-w-0 pt-1">
+                    <p className="text-[15px] font-medium text-content">{callTypeLabel}</p>
+                    <p className="mt-0.5 text-[13px] text-content-secondary">
+                      {selected.call_type === 'video' ? 'Video' : 'Audio'} · scheduled
+                    </p>
                   </div>
                 </div>
 
@@ -327,19 +293,6 @@ export function ViewScheduleModal({
             </div>
           )}
         </div>
-
-        {selected && canJoin ? (
-          <div className="border-t border-border px-4 py-3">
-            <button
-              type="button"
-              disabled={joining}
-              onClick={() => void handleJoin()}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary-600 px-4 py-2.5 text-[15px] font-semibold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {joining ? 'Joining…' : 'Join'}
-            </button>
-          </div>
-        ) : null}
       </div>
     </div>
   )

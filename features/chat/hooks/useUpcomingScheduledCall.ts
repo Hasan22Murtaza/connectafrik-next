@@ -1,9 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiClient } from '@/lib/api-client'
 import {
-  isScheduledCallDue,
   isScheduledCallJoinWindow,
   isScheduledCallUpcoming,
   parseScheduledAtMs,
@@ -27,7 +26,6 @@ export function useUpcomingScheduledCall(threadId: string | null | undefined) {
   const [calls, setCalls] = useState<ScheduledCallRow[]>([])
   const [now, setNow] = useState(() => Date.now())
   const [loading, setLoading] = useState(false)
-  const dueToastShownRef = useRef<string | null>(null)
 
   const refresh = useCallback(async () => {
     if (!threadId) {
@@ -66,9 +64,6 @@ export function useUpcomingScheduledCall(threadId: string | null | undefined) {
 
   const canJoinScheduled = Boolean(
     nextCall && isScheduledCallJoinWindow(nextCall.scheduled_at, nextCall.status, now)
-  )
-  const isDue = Boolean(
-    nextCall && isScheduledCallDue(nextCall.scheduled_at, nextCall.status, now)
   )
 
   // Tick while a call is near / inside the join window so Join flips on at the right second.
@@ -135,9 +130,7 @@ export function useUpcomingScheduledCall(threadId: string | null | undefined) {
     calls,
     nextCall,
     canJoinScheduled,
-    isDue,
     refresh,
     markCompleted,
-    dueToastShownRef,
   }
 }

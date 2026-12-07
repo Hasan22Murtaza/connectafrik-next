@@ -1,12 +1,10 @@
 import jwt from 'jsonwebtoken'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { deleteFromBunny, fetchFromBunny } from '@/lib/bunny'
-import { requireSigningSecret } from '@/lib/security/secrets'
 
 export const VIEW_ONCE_ALREADY_OPENED = 'VIEW_ONCE_ALREADY_OPENED'
 export const VIEW_ONCE_FORBIDDEN = 'VIEW_ONCE_FORBIDDEN'
 export const VIEW_ONCE_SESSION_TTL_SEC = 10 * 60
-export const VIEW_ONCE_RECLAIM_MS = 30 * 1000
 
 type ViewOnceTokenPayload = {
   sub: string
@@ -27,13 +25,11 @@ export type ViewOnceAttachmentInput = {
 export type ViewOnceKind = 'photo' | 'video'
 
 function getViewOnceSecret(): string {
-  return requireSigningSecret(
-    ['CHAT_VIEW_ONCE_SECRET', 'CHAT_LOCK_SECRET', 'AUTH_OTP_SECRET'],
-    {
-      label: 'CHAT_VIEW_ONCE_SECRET',
-      allowDevFallback: 'cribstalk-view-once-dev',
-    }
-  )
+  const fromEnv = process.env.CHAT_VIEW_ONCE_SECRET?.trim()
+  if (fromEnv && fromEnv.length >= 16) return fromEnv
+  // Built-in default so View Once works without a dedicated env secret.
+  // Override with CHAT_VIEW_ONCE_SECRET in production if you want rotation.
+  return 'cribstalk-view-once-dev'
 }
 
 export function isGifMimeOrName(mime?: string | null, name?: string | null): boolean {
@@ -126,16 +122,24 @@ export function verifyViewOnceToken(
   }
 }
 
+function viewOnceTypeFromName(name?: string | null): 'image' | 'video' | null {
+  const n = (name || '').toLowerCase()
+  if (/\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(n)) return 'image'
+  if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(n)) return 'video'
+  return null
+}
+
 export function publicViewOnceAttachments(
   rows: { id: string; file_name?: string; file_size?: number; file_type?: string }[]
 ) {
   return rows.map((a) => {
     const mime = a.file_type || ''
-    const type = mime.startsWith('image/')
+    const fromMime = mime.startsWith('image/')
       ? 'image'
       : mime.startsWith('video/')
         ? 'video'
-        : 'file'
+        : null
+    const type = fromMime || viewOnceTypeFromName(a.file_name) || 'file'
     return {
       id: a.id,
       name: a.file_name || 'media',

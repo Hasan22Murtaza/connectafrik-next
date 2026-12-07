@@ -47,6 +47,7 @@ import {
   Video,
   MessageSquare,
   Calendar,
+  Phone,
 } from '@/shared/icons';
 import {
   disappearingSystemContentForViewer,
@@ -190,6 +191,21 @@ function ScheduledCallMessageCard({
               {callType === "video" ? "Video call" : "Voice call"}
             </p>
           </div>
+          {canJoinNow ? (
+            <button
+              type="button"
+              onClick={() =>
+                onJoinScheduledCall?.({
+                  callType,
+                  scheduledCallId,
+                })
+              }
+              className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
+            >
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Join
+            </button>
+          ) : null}
         </div>
         <div className="border-t border-[#e9edef] dark:border-border">
           {ended ? (
@@ -197,29 +213,13 @@ function ScheduledCallMessageCard({
               Event has ended
             </div>
           ) : (
-            <div className="grid grid-cols-2 divide-x divide-[#e9edef] dark:divide-border">
-              <button
-                type="button"
-                disabled={!canJoinNow}
-                onClick={() => {
-                  if (!canJoinNow) return;
-                  onJoinScheduledCall?.({
-                    callType,
-                    scheduledCallId,
-                  });
-                }}
-                className="px-2 py-2.5 text-center text-[13px] font-semibold text-primary-600 transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-content-tertiary"
-              >
-                Join
-              </button>
-              <button
-                type="button"
-                onClick={() => onViewScheduledCall?.(scheduledCallId)}
-                className="px-2 py-2.5 text-center text-[13px] font-semibold text-primary-600 transition hover:bg-surface-hover"
-              >
-                View schedule
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onViewScheduledCall?.(scheduledCallId)}
+              className="w-full px-2 py-2.5 text-center text-[13px] font-semibold text-primary-600 transition hover:bg-surface-hover"
+            >
+              View schedule
+            </button>
           )}
         </div>
       </div>
@@ -366,7 +366,6 @@ interface MessageBubbleProps {
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
-  /** Active/due scheduled call on this thread that the viewer can join */
   canJoinScheduledCall?: boolean;
   onJoinScheduledCall?: (opts?: {
     callType?: "audio" | "video";
@@ -640,7 +639,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const canCopy = Boolean((message.content || "").trim());
   const hasAttachments = Boolean(message.attachments && message.attachments.length > 0);
   const isViewOnce = isViewOnceMessage(message);
-  const viewOnceOpened = Boolean(message.view_once_opened) || viewOnceOpenedLocal;
+  // Sender: reflect claim/opened from server. Recipient: only mark opened after a
+  // successful view (close) or a definitive "gone" response — so failed loads stay tappable.
+  const viewOnceOpened = isOwnMessage
+    ? Boolean(message.view_once_opened) || viewOnceOpenedLocal
+    : viewOnceOpenedLocal;
   const viewOnceKind = viewOnceKindFromMessage(message);
   const canSaveOrOpen = hasAttachments && !isDeleted && !isUploading && !isViewOnce;
   const canSelect = Boolean(onEnterSelection) && !isDeleted;
@@ -741,37 +744,52 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     revokeViewOnceBlobs();
     setMediaViewer(null);
     if (wasViewOnce && viewOnceMessageId) {
+      setViewOnceOpenedLocal(true);
       void supabaseMessagingService.completeViewOnce(threadId, viewOnceMessageId);
     }
   }, [mediaViewer, revokeViewOnceBlobs, threadId]);
 
   const handleOpenViewOnce = useCallback(async () => {
     if (!isViewOnceMessage(message) || isOwnMessage || viewOnceOpening) return;
-    if (message.view_once_opened || viewOnceOpenedLocal) {
+    if (viewOnceOpenedLocal) {
       toast.error("This message is no longer available");
       return;
     }
     setViewOnceOpening(true);
+    revokeViewOnceBlobs();
     try {
       const claimed = await supabaseMessagingService.claimViewOnce(threadId, message.id);
-      setViewOnceOpenedLocal(true);
+      const sealedByOrder = (message.attachments || []).filter((a) => a.sealed);
       const items: ChatMediaViewerItem[] = [];
       for (const att of claimed.attachments) {
-        if (att.type !== "image" && att.type !== "video") continue;
+        const mime = (att.mimeType || "").toLowerCase();
+        const name = (att.name || "").toLowerCase();
+        const mediaType: "image" | "video" | null =
+          att.type === "image" || mime.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(name)
+            ? "image"
+            : att.type === "video" || mime.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)
+              ? "video"
+              : null;
+        if (!mediaType) continue;
+
         let blob = await supabaseMessagingService.fetchViewOnceMedia(
           threadId,
           message.id,
           att.id,
           claimed.token
         );
-        const sealed = message.attachments?.[items.length]?.sealed;
+        const sealed =
+          message.attachments?.find((a) => a.id === att.id)?.sealed ||
+          sealedByOrder[items.length]?.sealed;
         if (message.e2ee_version === 2 || message.e2ee_version === 3) {
           if (!sealed?.key || !sealed.sha256) {
             throw new Error("This message can't be read on this device");
           }
           const { openAttachment } = await import("@/lib/message-e2ee/attachment-seal");
           const opened = await openAttachment(new Uint8Array(await blob.arrayBuffer()), sealed.key, sealed.sha256);
-          blob = opened.type ? opened : new Blob([await opened.arrayBuffer()], { type: sealed.plainMime || att.mimeType });
+          blob = opened.type
+            ? opened
+            : new Blob([await opened.arrayBuffer()], { type: sealed.plainMime || att.mimeType });
         }
         const objectUrl = URL.createObjectURL(blob);
         viewOnceBlobUrlsRef.current.push(objectUrl);
@@ -779,17 +797,18 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           id: att.id,
           url: objectUrl,
           name: att.name,
-          type: att.type,
-          mimeType: att.mimeType,
+          type: mediaType,
+          mimeType: att.mimeType || (mediaType === "video" ? "video/mp4" : "image/jpeg"),
         });
       }
       if (!items.length) {
-        toast.error("This message is no longer available");
-        void supabaseMessagingService.completeViewOnce(threadId, message.id);
+        // Do not call completeViewOnce here — that would delete storage after a type/fetch glitch.
+        toast.error("Could not load View Once media. Tap to try again.");
         return;
       }
       setMediaViewer({ items, index: 0, viewOnce: true, messageId: message.id });
     } catch (error) {
+      revokeViewOnceBlobs();
       const status = error instanceof ApiError ? error.status : 0;
       if (status === 409 || status === 410) {
         setViewOnceOpenedLocal(true);
@@ -797,12 +816,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       } else if (status === 403) {
         toast.error("You cannot open this View Once message");
       } else {
+        // Keep placeholder tappable so reclaim can retry while storage exists.
         toast.error(error instanceof Error ? error.message : "Could not open View Once message");
       }
     } finally {
       setViewOnceOpening(false);
     }
-  }, [isOwnMessage, message, threadId, viewOnceOpenedLocal, viewOnceOpening]);
+  }, [isOwnMessage, message, revokeViewOnceBlobs, threadId, viewOnceOpenedLocal, viewOnceOpening]);
 
   React.useEffect(() => {
     setViewOnceOpenedLocal(false);

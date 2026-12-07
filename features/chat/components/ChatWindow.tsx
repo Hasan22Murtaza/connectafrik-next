@@ -568,12 +568,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const {
     nextCall: upcomingScheduledCall,
     canJoinScheduled,
-    isDue: scheduledCallIsDue,
     refresh: refreshScheduledCalls,
-    dueToastShownRef,
   } = useUpcomingScheduledCall(threadId);
   const threadActiveCall = activeCallsByThread[threadId];
-  const canJoinOrStartScheduled = canJoin || (canJoinScheduled && !isInCall);
 
   const otherParticipants = useMemo(
     () =>
@@ -2672,43 +2669,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setShowViewScheduleModal(true);
   }, []);
 
-  // WhatsApp-like: when the scheduled time hits, prompt to join; organizer auto-starts.
-  useEffect(() => {
-    if (!upcomingScheduledCall || !scheduledCallIsDue || isInCall) return;
-    const id = upcomingScheduledCall.id;
-    if (dueToastShownRef.current === id) return;
-    dueToastShownRef.current = id;
-
-    const title =
-      upcomingScheduledCall.title?.trim() ||
-      (upcomingScheduledCall.call_type === "video"
-        ? "Video call"
-        : "Voice call");
-    toast.success(`${title} is starting — tap Join`, { duration: 6000 });
-
-    const isOrganizer =
-      !!currentUserId && upcomingScheduledCall.created_by === currentUserId;
-    if (!isOrganizer || canJoin || messagingBlocked) return;
-
-    const timer = window.setTimeout(() => {
-      void handleJoinCall(
-        upcomingScheduledCall.call_type === "video" ? "video" : "audio",
-        { scheduledCallId: id, fromSchedule: true }
-      );
-    }, 800);
-    return () => window.clearTimeout(timer);
-    // handleJoinCall closes over latest state; intentional one-shot on due.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    upcomingScheduledCall?.id,
-    scheduledCallIsDue,
-    isInCall,
-    canJoin,
-    currentUserId,
-    messagingBlocked,
-  ]);
-
-
   const handleFilesSelected = (files: FileUploadResult[]) => {
     setPendingFiles((prev) => [...prev, ...files]);
     setAttachmentMenuOpen(false);
@@ -3840,7 +3800,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               <div className="truncate text-[16px] font-medium leading-tight text-[#111b21] dark:text-content">
                 {displayThreadName}
               </div>
-              {(canJoin || isInCall || threadActiveCall || scheduledCallIsDue) && (
+              {(canJoin || isInCall || threadActiveCall) && (
                 <div className="mt-0.5 flex items-center gap-2">
                   {canJoin && activeSession?.participantProfiles?.length ? (
                     <div className="flex -space-x-1.5">
@@ -3863,9 +3823,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       ? `Group call · ${activeSession?.participants.length ?? threadActiveCall?.participantCount ?? 0} in call`
                       : isInCall
                         ? `In call · ${activeSession?.participants.length ?? threadActiveCall?.participantCount ?? 0} participants`
-                        : scheduledCallIsDue
-                          ? "Scheduled call starting"
-                          : "Call active"}
+                        : "Call active"}
                   </span>
                 </div>
               )}
@@ -3932,18 +3890,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             >
               <Search className="h-5 w-5" />
             </button>
-            {canJoinOrStartScheduled && (
+            {canJoin && (
               <button
                 type="button"
                 onClick={() =>
                   void handleJoinCall(
                     upcomingScheduledCall?.call_type === "video"
                       ? "video"
-                      : "audio",
-                    {
-                      scheduledCallId: upcomingScheduledCall?.id,
-                      fromSchedule: canJoinScheduled && !canJoin,
-                    }
+                      : "audio"
                   )
                 }
                 disabled={messagingBlocked}
@@ -3953,7 +3907,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <span className="truncate">Join</span>
               </button>
             )}
-            {!canJoinOrStartScheduled && !isInCall && (
+            {!canJoin && !isInCall && (
               <>
                 <button
                   type="button"
@@ -4373,7 +4327,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                           ? () => cancelMessageUpload(message.id)
                           : undefined
                       }
-                      canJoinScheduledCall={canJoinOrStartScheduled}
+                      canJoinScheduledCall={canJoinScheduled && !isInCall}
                       onJoinScheduledCall={(opts) =>
                         void handleJoinCall(opts?.callType, {
                           scheduledCallId: opts?.scheduledCallId,
@@ -5525,16 +5479,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         threadId={threadId}
         currentUserId={currentUserId}
         focusScheduledCallId={focusScheduledCallId}
-        canJoinActiveCall={canJoin}
         onClose={() => {
           setShowViewScheduleModal(false);
           setFocusScheduledCallId(null);
-        }}
-        onJoin={async (call) => {
-          await handleJoinCall(
-            call.call_type === "video" ? "video" : "audio",
-            { scheduledCallId: call.id, fromSchedule: true }
-          );
         }}
         onEdit={(call) => {
           setShowViewScheduleModal(false);

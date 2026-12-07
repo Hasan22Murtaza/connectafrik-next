@@ -1905,14 +1905,24 @@ export const supabaseMessagingService = {
     if (!payload?.token) throw new Error('Could not open View Once message')
     return {
       token: payload.token,
-      attachments: (payload.attachments || []).map((att: any) => ({
-        id: att.id,
-        name: att.name,
-        url: '',
-        type: att.type === 'video' ? 'video' : att.type === 'image' ? 'image' : 'file',
-        size: att.size || 0,
-        mimeType: att.mimeType || '',
-      })),
+      attachments: (payload.attachments || []).map((att: any) => {
+        const mime = String(att.mimeType || '').toLowerCase()
+        const name = String(att.name || '').toLowerCase()
+        const type: ChatAttachment['type'] =
+          att.type === 'video' || mime.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)
+            ? 'video'
+            : att.type === 'image' || mime.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(name)
+              ? 'image'
+              : 'file'
+        return {
+          id: att.id,
+          name: att.name,
+          url: '',
+          type,
+          size: att.size || 0,
+          mimeType: att.mimeType || '',
+        }
+      }),
       view_once_opened: Boolean(payload.view_once_opened),
       view_once_opened_at: payload.view_once_opened_at ?? null,
       view_once_opened_by: payload.view_once_opened_by ?? null,
