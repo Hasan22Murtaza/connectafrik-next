@@ -1297,7 +1297,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     if (['ended', 'missed', 'declined', 'failed'].includes(nextStatus)) {
-      void deleteLiveKitRoomIfEmpty(updated)
+      // A hang-up, or a 1:1 decline, closes the room even if a phone is still in it.
+      // A room left open is auto-rejoined by a phone that missed the "ended" signal, which then
+      // sits in a dead call (and LiveKit keeps refreshing its token) — CastLooms hit this and
+      // fixed it the same way. Group calls only reach 'ended' when at most one person remains
+      // or the host ended it for everyone (counted from LiveKit, not the participants array),
+      // so closing is right there too. A 'missed' signal can come from a second device of someone
+      // already on the call, so it only closes an empty room.
+      const roomToClose = typeof updated.room_id === 'string' ? updated.room_id : ''
+      const closeUnconditionally = event === 'end' || (event === 'declined' && !groupCall)
+      if (roomToClose && closeUnconditionally && sessionProvider(updated) === 'livekit') {
+        void deleteLiveKitRoom(roomToClose)
+      } else {
+        void deleteLiveKitRoomIfEmpty(updated)
+      }
     }
 
     if (event === 'accept' && nextStatus === 'active' && device_session_id && !groupCall) {
