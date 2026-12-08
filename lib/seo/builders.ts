@@ -1,4 +1,5 @@
 import { seoPaths } from './canonical'
+import { getSeoSiteUrl } from './config'
 import { getPageMetadata, displayName, truncatePlainText } from './metadata'
 import { pickMediaImage } from './openGraph'
 import {
@@ -26,7 +27,12 @@ export function getPostMetadata(post: PublicPostSeo): Metadata {
   const snippet = truncatePlainText(post.content) || `A post by ${authorName} on CribsTalk`
   const title = snippet.length > 55 ? `${snippet.slice(0, 52).trimEnd()}…` : snippet
   const indexable = isPublicPostVisibility(post.visibility ?? post.author?.post_visibility)
-  const image = pickMediaImage(post.media_urls, post.media_type)
+  const image = {
+    url: `${getSeoSiteUrl()}${seoPaths.post(post.id)}/opengraph-image`,
+    alt: `${title} | ${authorName}`,
+    width: 1200,
+    height: 630,
+  }
   const tags = (post.tags ?? []).filter(Boolean)
   const input: SeoInput = {
     title: `${title} | ${authorName}`,

@@ -21,6 +21,7 @@ export interface ShareModalProps {
   onClose: () => void;
   postUrl: string;
   postId: string;
+  sharePreviewText?: string;
   shareContentType?: "post" | "group_post" | "reel";
   /** Optional callback fired whenever a share action succeeds, with the destination platform. */
   onShared?: (platform: string, context?: { groupId?: string }) => void;
@@ -46,9 +47,56 @@ const buildShareText = (caption: string, url: string) => {
   return trimmed ? `${trimmed}\n${url}` : url;
 };
 
+const buildWhatsAppShareText = (
+  caption: string,
+  previewText: string | undefined,
+  url: string
+) => {
+  const preview = (previewText || "").replace(/\s+/g, " ").trim();
+  const excerpt =
+    preview.length > 240 ? `${preview.slice(0, 237).trimEnd()}…` : preview;
+  return [
+    caption.trim(),
+    excerpt ? `CribsTalk post:\n${excerpt}` : "Check out this post on CribsTalk.",
+    url,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+};
+
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname.endsWith(".localhost")
+  );
+}
+
+function getPublicShareOrigin(): string {
+  const candidates = [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    typeof window !== "undefined" ? window.location.origin : undefined,
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (!isLoopbackHost(url.hostname)) return url.origin;
+    } catch {
+      continue;
+    }
+  }
+
+  return "https://cribstalk.com";
+}
+
 const buildShareToOptions = (
   fullUrl: string,
   caption: string,
+  previewText: string | undefined,
   onCopy: () => void,
   onOpenGroups: () => void,
   onShared?: (platform: string) => void
@@ -72,7 +120,9 @@ const buildShareToOptions = (
     action: () => {
       onShared?.("whatsapp");
       window.open(
-        `https://wa.me/?text=${encodeURIComponent(buildShareText(caption, fullUrl))}`,
+        `https://wa.me/?text=${encodeURIComponent(
+          buildWhatsAppShareText(caption, previewText, fullUrl)
+        )}`,
         "_blank",
         "noopener,noreferrer"
       );
@@ -122,6 +172,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   postUrl,
   postId,
+  sharePreviewText,
   shareContentType = "post",
   onShared,
 }) => {
@@ -160,12 +211,13 @@ const ShareModal: React.FC<ShareModalProps> = ({
 
   const fullUrl = (() => {
     const targetUrl = postUrl || `/post/${postId}`;
-    if (/^https?:\/\//.test(targetUrl)) return targetUrl;
-    const base =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : process.env.NEXT_PUBLIC_APP_URL || "";
-    return `${base}${targetUrl.startsWith("/") ? "" : "/"}${targetUrl}`;
+    const currentOrigin =
+      typeof window !== "undefined" ? window.location.origin : getPublicShareOrigin();
+    const url = new URL(targetUrl, currentOrigin);
+    if (isLoopbackHost(url.hostname)) {
+      return new URL(`${url.pathname}${url.search}${url.hash}`, getPublicShareOrigin()).toString();
+    }
+    return url.toString();
   })();
 
   useEffect(() => {
@@ -406,6 +458,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
   const shareOptions = buildShareToOptions(
     fullUrl,
     message,
+    sharePreviewText,
     handleCopy,
     handleOpenGroups,
     onShared

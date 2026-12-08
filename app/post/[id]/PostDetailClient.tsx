@@ -303,6 +303,7 @@ const PostDetailPage: React.FC = () => {
           onClose={() => setShareOpen(false)}
           postUrl={shareUrl}
           postId={post.id}
+          sharePreviewText={post.content}
           onShared={() => {
             void handleShared()
           }}
