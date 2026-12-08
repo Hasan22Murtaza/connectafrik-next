@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import * as admin from 'firebase-admin'
 import { getFirebaseAdmin } from '../fcm/_utils'
-import { sendVoipApnsPush } from '@/lib/apns-voip'
+import { ApnsVoipTokenRejectedError, sendVoipApnsPush } from '@/lib/apns-voip'
 import type { NotificationType } from '@/shared/types/notifications'
 import { isCanonicalNotificationType } from '@/shared/types/notifications'
 import { parsePushBooleanFlag } from '@/shared/types/callPush'
@@ -180,7 +180,7 @@ async function fetchActiveVoipTokensForUser(userId: string): Promise<VoipPushTar
   }>) {
     const isActive = row.is_active === true || row.is_active === 'true'
     if (!isActive) continue
-    if (row.device_type && row.device_type !== 'ios') continue
+    if (row.device_type && row.device_type.trim().toLowerCase() !== 'ios') continue
     const t = typeof row.voip_token === 'string' ? row.voip_token.trim() : ''
     if (!t) continue
     const key = `${row.device_id || t}`
@@ -785,6 +785,91 @@ export async function POST(request: NextRequest) {
       },
     }
 
+    let voipResults: Array<{
+      success: boolean
+      skipped?: boolean
+      endpoint: string
+      device_type: string
+      messageId?: string
+      error?: string
+    }> = []
+    /** iOS devices (by device_id) that really received the VoIP push; only these may skip the FCM alert. */
+    const voipDeliveredDeviceIds = new Set<string>()
+
+    if (sendIosVoipForCall) {
+      const voipTargets = await fetchActiveVoipTokensForUser(user_id)
+
+      if (voipTargets.length === 0) {
+        console.warn('No active iOS VoIP tokens for call push', {
+          user_id,
+          call_status: callEventStatus,
+        })
+      }
+
+      voipResults = await Promise.all(
+        voipTargets.map(async ({ token: voipToken, device_id: voipDeviceId, auth_session_id: voipAuthSessionId }) => {
+          const endpoint = voipToken.substring(0, 12)
+
+          if (isAcceptingDeviceSession(voipAuthSessionId)) {
+            if (voipDeviceId) voipDeliveredDeviceIds.add(voipDeviceId)
+            return {
+              success: true,
+              skipped: true,
+              endpoint,
+              device_type: 'ios-voip',
+              messageId: 'skipped-accepting-device-session',
+            }
+          }
+
+          const voipData: Record<string, string> = {
+            ...buildPerDeviceFcmData(voipAuthSessionId),
+            title: body.title,
+            body: notificationBody,
+            type: callEventStatus,
+          }
+
+          try {
+            const { gateway } = await sendVoipApnsPush({
+              token: voipToken,
+              title: body.title,
+              body: notificationBody,
+              data: voipData,
+            })
+            if (voipDeviceId) voipDeliveredDeviceIds.add(voipDeviceId)
+            console.log(`✅ APNs VoIP call push sent (${callEventStatus}, ${gateway})`)
+            return {
+              success: true,
+              endpoint,
+              device_type: 'ios-voip',
+              messageId: `voip-${callEventStatus}-${gateway}`,
+            }
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error)
+            console.error('APNs VoIP call push failed', {
+              user_id,
+              call_status: callEventStatus,
+              error: message,
+            })
+            if (error instanceof ApnsVoipTokenRejectedError) {
+              // Dead PushKit token (app deleted / reinstalled / wrong build): stop retrying it on
+              // every call. The FCM token on the same row stays usable.
+              await supabase
+                .from('fcm_tokens')
+                .update({ voip_token: null, updated_at: new Date().toISOString() })
+                .eq('user_id', user_id)
+                .eq('voip_token', voipToken)
+            }
+            return {
+              success: false,
+              endpoint,
+              device_type: 'ios-voip',
+              error: message,
+            }
+          }
+        })
+      )
+    }
+
     const sendPromises =
       firebaseAdmin && subscriptionsToSend.length > 0
         ? subscriptionsToSend.map(async (subscription) => {
@@ -806,7 +891,14 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        if (subscription.device_type === 'ios' && skipIosFcmForVoipCall) {
+        const isIosDevice = (subscription.device_type || '').toLowerCase() === 'ios'
+        // Ring fallback: an iPhone whose VoIP push did NOT go through (APNs not configured, key
+        // rejected, no PushKit token yet) still gets an alert, instead of nothing until "missed".
+        const iosRingNeedsFcmFallback =
+          isIosDevice &&
+          callEventStatus === 'ringing' &&
+          !(subscription.device_id && voipDeliveredDeviceIds.has(subscription.device_id))
+        if (isIosDevice && skipIosFcmForVoipCall && !iosRingNeedsFcmFallback) {
           const skipReason = `skipped-ios-call-${callEventStatus || 'event'}-voip`
           return {
             success: true,
@@ -817,24 +909,27 @@ export async function POST(request: NextRequest) {
           }
         }
 
-        const isIosChatMessage =
-          subscription.device_type === 'ios' && canonicalType === 'chat_message'
+        const isIosChatMessage = isIosDevice && canonicalType === 'chat_message'
 
         // Create complete message with token
         const iosOnlyMessageOverrides: Partial<admin.messaging.Message> =
-          subscription.device_type === 'ios'
+          isIosDevice
             ? {
                 notification: {
                   title: body.title,
                   body: notificationBody,
                 },
                 apns: {
-                  headers: isIosChatMessage
-                    ? {
-                        'apns-push-type': 'alert',
-                        'apns-priority': '10',
-                      }
-                    : undefined,
+                  headers:
+                    isIosChatMessage || iosRingNeedsFcmFallback
+                      ? {
+                          'apns-push-type': 'alert',
+                          'apns-priority': '10',
+                          ...(iosRingNeedsFcmFallback
+                            ? { 'apns-expiration': String(Math.floor(Date.now() / 1000) + 45) }
+                            : {}),
+                        }
+                      : undefined,
                   payload: {
                     aps: {
                       alert: {
@@ -844,6 +939,14 @@ export async function POST(request: NextRequest) {
                       sound: body.silent ? undefined : 'default',
                       badge: 1,
                       contentAvailable: true,
+                      ...(iosRingNeedsFcmFallback
+                        ? {
+                            'interruption-level': 'time-sensitive',
+                            'thread-id': 'incoming-call',
+                            // iOS registers Accept / Decline actions under this category (AppDelegate.registerCallActions).
+                            category: 'CALL_CATEGORY',
+                          }
+                        : {}),
                     },
                   },
                 },
@@ -896,77 +999,6 @@ export async function POST(request: NextRequest) {
         : []
 
     const fcmResults = sendPromises.length > 0 ? await Promise.all(sendPromises) : []
-
-    let voipResults: Array<{
-      success: boolean
-      endpoint: string
-      device_type: string
-      messageId?: string
-      error?: string
-    }> = []
-
-    if (sendIosVoipForCall) {
-      const voipTargets = await fetchActiveVoipTokensForUser(user_id)
-
-      if (voipTargets.length === 0) {
-        console.warn('No active iOS VoIP tokens for call push', {
-          user_id,
-          call_status: callEventStatus,
-        })
-      }
-
-      voipResults = await Promise.all(
-        voipTargets.map(async ({ token: voipToken, auth_session_id: voipAuthSessionId }) => {
-          const endpoint = voipToken.substring(0, 12)
-
-          if (isAcceptingDeviceSession(voipAuthSessionId)) {
-            return {
-              success: true,
-              skipped: true,
-              endpoint,
-              device_type: 'ios-voip',
-              messageId: 'skipped-accepting-device-session',
-            }
-          }
-
-          const voipData: Record<string, string> = {
-            ...buildPerDeviceFcmData(voipAuthSessionId),
-            title: body.title,
-            body: notificationBody,
-            type: callEventStatus,
-          }
-
-          try {
-            await sendVoipApnsPush({
-              token: voipToken,
-              title: body.title,
-              body: notificationBody,
-              data: voipData,
-            })
-            console.log(`✅ APNs VoIP call push sent (${callEventStatus})`)
-            return {
-              success: true,
-              endpoint,
-              device_type: 'ios-voip',
-              messageId: `voip-${callEventStatus}`,
-            }
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error)
-            console.error('APNs VoIP call push failed', {
-              user_id,
-              call_status: callEventStatus,
-              error: message,
-            })
-            return {
-              success: false,
-              endpoint,
-              device_type: 'ios-voip',
-              error: message,
-            }
-          }
-        })
-      )
-    }
 
     const results = [...fcmResults, ...voipResults]
     const successful = results.filter((r) => r.success).length
