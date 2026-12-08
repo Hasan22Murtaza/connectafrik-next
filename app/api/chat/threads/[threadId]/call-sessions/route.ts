@@ -853,6 +853,23 @@ export async function POST(request: NextRequest, context: RouteContext) {
                 body: message,
                 user_id,
               })
+            } else {
+              // A 200 can still mean "nothing rang" (e.g. APNs VoIP rejected). Surface that in the logs.
+              const result = (await response.json().catch(() => null)) as {
+                sent?: number
+                failed?: number
+                results?: Array<{ success?: boolean; device_type?: string; error?: string }>
+              } | null
+              if (result && (result.failed || !result.sent)) {
+                console.warn('Ringing push not fully delivered', {
+                  user_id,
+                  sent: result.sent ?? 0,
+                  failed: result.failed ?? 0,
+                  errors: (result.results ?? [])
+                    .filter((r) => r && r.success === false)
+                    .map((r) => `${r.device_type}: ${r.error}`),
+                })
+              }
             }
           } catch (error) {
             console.error('Failed to call /api/push-notifications for ringing status', {
