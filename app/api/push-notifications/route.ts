@@ -910,6 +910,9 @@ export async function POST(request: NextRequest) {
         }
 
         const isIosChatMessage = isIosDevice && canonicalType === 'chat_message'
+        // Missed call on iPhone: the app registers "Call back" / "Reply" under this category
+        // (AppDelegate.registerCallActions), matching Android's missed-call notification.
+        const iosMissedCall = isIosDevice && canonicalType === 'call' && callEventStatus === 'missed'
 
         // Create complete message with token
         const iosOnlyMessageOverrides: Partial<admin.messaging.Message> =
@@ -946,7 +949,9 @@ export async function POST(request: NextRequest) {
                             // iOS registers Accept / Decline actions under this category (AppDelegate.registerCallActions).
                             category: 'CALL_CATEGORY',
                           }
-                        : {}),
+                        : iosMissedCall
+                          ? { category: 'MISSED_CALL_CATEGORY', 'thread-id': 'missed-call' }
+                          : {}),
                     },
                   },
                 },
