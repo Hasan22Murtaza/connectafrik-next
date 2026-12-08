@@ -375,10 +375,28 @@ export async function POST(request: NextRequest) {
       if (lockedThreadId) {
         const { data: lockRow } = await supabase
           .from('chat_participants')
-          .select('is_locked')
+          .select('is_locked, muted_until')
           .eq('user_id', user_id)
           .eq('thread_id', lockedThreadId)
           .maybeSingle()
+
+        const mutedUntil =
+          typeof lockRow?.muted_until === 'string' ? Date.parse(lockRow.muted_until) : NaN
+        if (Number.isFinite(mutedUntil) && mutedUntil > Date.now()) {
+          return NextResponse.json(
+            {
+              success: true,
+              skipped: true,
+              reason: 'thread_muted',
+              sent: 0,
+              failed: 0,
+              total: 0,
+              results: [],
+            },
+            { headers: corsHeaders },
+          )
+        }
+
         if (lockRow?.is_locked) {
           title = 'CribsTalk'
           notificationBody = 'You have a new message'

@@ -40,17 +40,25 @@ import {
   Share2,
   Smile,
   Square,
+  Star,
   Timer,
   Trash2,
   UserPlus,
   Video,
   MessageSquare,
+  Calendar,
+  Phone,
 } from '@/shared/icons';
 import {
   disappearingSystemContentForViewer,
   normalizeDisappearingDurationSec,
 } from "@/lib/chat/chatDisappearingMessages";
-import React, { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { formatScheduledCallWhen } from "@/lib/chat/scheduledCallMessages";
+import {
+  isScheduledCallEnded,
+  isScheduledCallJoinWindow,
+} from "@/lib/chat/scheduledCallTiming";
+import React, { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import ReactionIcon, {
   KIND_TO_EMOJI,
@@ -100,7 +108,7 @@ export function ChatDateDivider({ dateIso }: { dateIso: string }) {
   const label = formatChatDateDividerLabel(new Date(dateIso));
   return (
     <div className="flex justify-center py-2">
-      <span className="rounded-[7px] border border-[#e9edef] bg-white px-3 py-[5px] text-[12.5px] font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface dark:text-content-secondary">
+      <span className="chat-date-chip rounded-[7px] border border-[#e9edef] bg-white px-3 py-[5px] text-[12.5px] font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface dark:text-content-secondary">
         {label}
       </span>
     </div>
@@ -111,9 +119,110 @@ export function ChatUnreadDivider() {
   return (
     <div className="relative my-2.5 flex items-center justify-center px-2" role="separator" aria-label="Unread messages">
       <div className="absolute inset-x-3 top-1/2 h-px bg-[#e9edef] dark:bg-border sm:inset-x-6" />
-      <span className="relative z-[1] rounded-[7px] border border-[#e9edef] bg-white px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-wide text-[#54656f] dark:border-border dark:bg-surface dark:text-content-secondary">
+      <span className="chat-date-chip relative z-[1] rounded-[7px] border border-[#e9edef] bg-white px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-wide text-[#54656f] dark:border-border dark:bg-surface dark:text-content-secondary">
         Unread messages
       </span>
+    </div>
+  );
+}
+
+function ScheduledCallMessageCard({
+  message,
+  canJoinScheduledCall = false,
+  onJoinScheduledCall,
+  onViewScheduledCall,
+}: {
+  message: ChatMessage;
+  canJoinScheduledCall?: boolean;
+  onJoinScheduledCall?: (opts?: {
+    callType?: "audio" | "video";
+    scheduledCallId?: string | null;
+  }) => void;
+  onViewScheduledCall?: (scheduledCallId: string | null) => void;
+}) {
+  const meta = (message.metadata || {}) as {
+    call_type?: string | null;
+    scheduled_at?: string | null;
+    timezone?: string | null;
+    title?: string | null;
+    scheduled_call_id?: string | null;
+  };
+  const callType = meta.call_type === "video" ? "video" : "audio";
+  const scheduledAt =
+    typeof meta.scheduled_at === "string" && meta.scheduled_at
+      ? meta.scheduled_at
+      : message.created_at;
+  const scheduledCallId =
+    typeof meta.scheduled_call_id === "string" && meta.scheduled_call_id
+      ? meta.scheduled_call_id
+      : null;
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const ended = isScheduledCallEnded(scheduledAt, null, now);
+  const inJoinWindow = isScheduledCallJoinWindow(scheduledAt, null, now);
+  const canJoinNow = !ended && (canJoinScheduledCall || inJoinWindow);
+  const whenLabel = formatScheduledCallWhen(scheduledAt, meta.timezone);
+  const title =
+    typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : null;
+
+  return (
+    <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
+      <div className="w-full max-w-[min(92%,22rem)] overflow-hidden rounded-[8px] border border-[#e9edef] bg-white text-left shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface">
+        <div className="flex items-start gap-2.5 px-3.5 pt-2.5 pb-2">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-content-secondary">
+            <Calendar className="h-4 w-4" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-content">
+              {title ||
+                (callType === "video"
+                  ? "Scheduled video call"
+                  : "Scheduled voice call")}
+            </p>
+            <p className="mt-0.5 text-[12px] leading-snug text-[#54656f] dark:text-content-secondary">
+              {whenLabel}
+            </p>
+            <p className="mt-1 text-[11px] text-content-tertiary">
+              {callType === "video" ? "Video call" : "Voice call"}
+            </p>
+          </div>
+          {canJoinNow ? (
+            <button
+              type="button"
+              onClick={() =>
+                onJoinScheduledCall?.({
+                  callType,
+                  scheduledCallId,
+                })
+              }
+              className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700"
+            >
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Join
+            </button>
+          ) : null}
+        </div>
+        <div className="border-t border-[#e9edef] dark:border-border">
+          {ended ? (
+            <div className="px-3.5 py-2.5 text-center text-[13px] font-medium text-content-tertiary">
+              Event has ended
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onViewScheduledCall?.(scheduledCallId)}
+              className="w-full px-2 py-2.5 text-center text-[13px] font-semibold text-primary-600 transition hover:bg-surface-hover"
+            >
+              View schedule
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -190,16 +299,18 @@ function getCallBubblePresentation(
   }
 
   if (mt === "missed" || contentLower === "missed call") {
+    const isVideo = callType === "video";
     return {
       variant: "missed",
-      title: "Missed voice call",
+      title: isVideo ? "Missed video call" : "Missed voice call",
       subtitle: "Click to call back",
     };
   }
   if (mt === "declined") {
+    const isVideo = callType === "video";
     return {
-      variant: "voice",
-      title: "Voice call",
+      variant: isVideo ? "video" : "voice",
+      title: isVideo ? "Video call" : "Voice call",
       subtitle: content || "No answer",
     };
   }
@@ -228,6 +339,7 @@ interface MessageBubbleProps {
   isMessageSelected?: boolean;
   onEnterSelection?: (message: ChatMessage) => void;
   onToggleSelect?: (message: ChatMessage) => void;
+  onToggleStar?: (message: ChatMessage) => void;
   /** Group chats: start a 1:1 reply quoting this message */
   onReplyPrivately?: (message: ChatMessage) => void;
   /** Group chats: open a 1:1 chat with the sender */
@@ -254,6 +366,12 @@ interface MessageBubbleProps {
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
+  canJoinScheduledCall?: boolean;
+  onJoinScheduledCall?: (opts?: {
+    callType?: "audio" | "video";
+    scheduledCallId?: string | null;
+  }) => void;
+  onViewScheduledCall?: (scheduledCallId: string | null) => void;
 }
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({
@@ -278,6 +396,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   isMessageSelected = false,
   onEnterSelection,
   onToggleSelect,
+  onToggleStar,
   onReplyPrivately,
   onMessageSender,
   showSenderHeader = false,
@@ -294,14 +413,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onCancelUpload,
   // showTail = true,
   isClusterEnd = true,
+  canJoinScheduledCall = false,
+  onJoinScheduledCall,
+  onViewScheduledCall,
 }) => {
+  // Declare early — handlers below must not hit TDZ on `isDeleted`.
+  const isDeleted = Boolean(message.is_deleted);
+  const isDeletedForMe = message.deleted_for?.includes(currentUserId) ?? false;
+
   const [showMenu, setShowMenu] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [showQuickReactions, setShowQuickReactions] = useState(false);
   const [menuPlacement, setMenuPlacement] = useState<"above" | "below" | "side">("below");
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
-  const [isHovered, setIsHovered] = useState(false);
   const reactionPickerCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const quickReactionsRef = useRef<HTMLDivElement | null>(null);
   const bubbleBlockRef = useRef<HTMLDivElement | null>(null);
@@ -350,11 +475,30 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     });
   }, [computeMenuPlacement]);
 
-  // const openMessageMenu = useCallback(() => {
-  //   setShowQuickReactions(false);
-  //   setMenuPlacement(computeMenuPlacement());
-  //   setShowMenu(true);
-  // }, [computeMenuPlacement]);
+  const openMessageMenu = useCallback(() => {
+    setShowQuickReactions(false);
+    setMenuPlacement(computeMenuPlacement());
+    setShowMenu(true);
+  }, [computeMenuPlacement]);
+
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+
+  const clearLongPressTimer = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      if (selectionMode || isDeleted) return;
+      e.preventDefault();
+      openMessageMenu();
+    },
+    [selectionMode, isDeleted, openMessageMenu]
+  );
 
   useLayoutEffect(() => {
     if (!showMenu) return;
@@ -410,13 +554,32 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchEnd(null);
     setTouchStart(e.targetTouches[0].clientX);
+    longPressTriggeredRef.current = false;
+    clearLongPressTimer();
+    if (selectionMode || isDeleted) return;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      openMessageMenu();
+    }, 480);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     setTouchEnd(e.targetTouches[0].clientX);
+    // Cancel long-press if the finger moves (swipe-to-reply path).
+    if (touchStart != null) {
+      const dx = Math.abs(e.targetTouches[0].clientX - touchStart);
+      if (dx > 12) clearLongPressTimer();
+    }
   };
 
   const handleTouchEnd = () => {
+    clearLongPressTimer();
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      setTouchStart(null);
+      setTouchEnd(null);
+      return;
+    }
     if (!touchStart || !touchEnd) return;
     const distance = touchStart - touchEnd;
     const isRightSwipe = distance < -minSwipeDistance;
@@ -453,19 +616,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   React.useEffect(() => {
     if (!showMenu && !showQuickReactions && !showReactionPicker) return;
-    const handlePointerDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: PointerEvent) => {
       const el = bubbleBlockRef.current;
       if (el && e.target instanceof Node && el.contains(e.target)) return;
       setShowMenu(false);
       setShowQuickReactions(false);
       setShowReactionPicker(false);
     };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [showMenu, showQuickReactions, showReactionPicker]);
 
-  const isDeleted = message.is_deleted;
-  const isDeletedForMe = message.deleted_for?.includes(currentUserId) ?? false;
+  React.useEffect(() => {
+    return () => clearLongPressTimer();
+  }, [clearLongPressTimer]);
 
   const canEditMessage = isOwnMessage && Boolean(onBeginEdit) && isEditableTextMessage(message);
   const canDeleteForEveryone = isOwnMessage && Boolean(onDelete);
@@ -475,7 +639,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const canCopy = Boolean((message.content || "").trim());
   const hasAttachments = Boolean(message.attachments && message.attachments.length > 0);
   const isViewOnce = isViewOnceMessage(message);
-  const viewOnceOpened = Boolean(message.view_once_opened) || viewOnceOpenedLocal;
+  // Sender: reflect claim/opened from server. Recipient: only mark opened after a
+  // successful view (close) or a definitive "gone" response — so failed loads stay tappable.
+  const viewOnceOpened = isOwnMessage
+    ? Boolean(message.view_once_opened) || viewOnceOpenedLocal
+    : viewOnceOpenedLocal;
   const viewOnceKind = viewOnceKindFromMessage(message);
   const canSaveOrOpen = hasAttachments && !isDeleted && !isUploading && !isViewOnce;
   const canSelect = Boolean(onEnterSelection) && !isDeleted;
@@ -576,37 +744,52 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     revokeViewOnceBlobs();
     setMediaViewer(null);
     if (wasViewOnce && viewOnceMessageId) {
+      setViewOnceOpenedLocal(true);
       void supabaseMessagingService.completeViewOnce(threadId, viewOnceMessageId);
     }
   }, [mediaViewer, revokeViewOnceBlobs, threadId]);
 
   const handleOpenViewOnce = useCallback(async () => {
     if (!isViewOnceMessage(message) || isOwnMessage || viewOnceOpening) return;
-    if (message.view_once_opened || viewOnceOpenedLocal) {
+    if (viewOnceOpenedLocal) {
       toast.error("This message is no longer available");
       return;
     }
     setViewOnceOpening(true);
+    revokeViewOnceBlobs();
     try {
       const claimed = await supabaseMessagingService.claimViewOnce(threadId, message.id);
-      setViewOnceOpenedLocal(true);
+      const sealedByOrder = (message.attachments || []).filter((a) => a.sealed);
       const items: ChatMediaViewerItem[] = [];
       for (const att of claimed.attachments) {
-        if (att.type !== "image" && att.type !== "video") continue;
+        const mime = (att.mimeType || "").toLowerCase();
+        const name = (att.name || "").toLowerCase();
+        const mediaType: "image" | "video" | null =
+          att.type === "image" || mime.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(name)
+            ? "image"
+            : att.type === "video" || mime.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)
+              ? "video"
+              : null;
+        if (!mediaType) continue;
+
         let blob = await supabaseMessagingService.fetchViewOnceMedia(
           threadId,
           message.id,
           att.id,
           claimed.token
         );
-        const sealed = message.attachments?.[items.length]?.sealed;
+        const sealed =
+          message.attachments?.find((a) => a.id === att.id)?.sealed ||
+          sealedByOrder[items.length]?.sealed;
         if (message.e2ee_version === 2 || message.e2ee_version === 3) {
           if (!sealed?.key || !sealed.sha256) {
             throw new Error("This message can't be read on this device");
           }
           const { openAttachment } = await import("@/lib/message-e2ee/attachment-seal");
           const opened = await openAttachment(new Uint8Array(await blob.arrayBuffer()), sealed.key, sealed.sha256);
-          blob = opened.type ? opened : new Blob([await opened.arrayBuffer()], { type: sealed.plainMime || att.mimeType });
+          blob = opened.type
+            ? opened
+            : new Blob([await opened.arrayBuffer()], { type: sealed.plainMime || att.mimeType });
         }
         const objectUrl = URL.createObjectURL(blob);
         viewOnceBlobUrlsRef.current.push(objectUrl);
@@ -614,17 +797,18 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           id: att.id,
           url: objectUrl,
           name: att.name,
-          type: att.type,
-          mimeType: att.mimeType,
+          type: mediaType,
+          mimeType: att.mimeType || (mediaType === "video" ? "video/mp4" : "image/jpeg"),
         });
       }
       if (!items.length) {
-        toast.error("This message is no longer available");
-        void supabaseMessagingService.completeViewOnce(threadId, message.id);
+        // Do not call completeViewOnce here — that would delete storage after a type/fetch glitch.
+        toast.error("Could not load View Once media. Tap to try again.");
         return;
       }
       setMediaViewer({ items, index: 0, viewOnce: true, messageId: message.id });
     } catch (error) {
+      revokeViewOnceBlobs();
       const status = error instanceof ApiError ? error.status : 0;
       if (status === 409 || status === 410) {
         setViewOnceOpenedLocal(true);
@@ -632,12 +816,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       } else if (status === 403) {
         toast.error("You cannot open this View Once message");
       } else {
+        // Keep placeholder tappable so reclaim can retry while storage exists.
         toast.error(error instanceof Error ? error.message : "Could not open View Once message");
       }
     } finally {
       setViewOnceOpening(false);
     }
-  }, [isOwnMessage, message, threadId, viewOnceOpenedLocal, viewOnceOpening]);
+  }, [isOwnMessage, message, revokeViewOnceBlobs, threadId, viewOnceOpenedLocal, viewOnceOpening]);
 
   React.useEffect(() => {
     setViewOnceOpenedLocal(false);
@@ -737,6 +922,19 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           },
         ]
         : []),
+      ...(onToggleStar && !isDeleted
+        ? [
+          {
+            id: "star",
+            label: message.is_starred ? "Unstar" : "Star",
+            Icon: Star,
+            onClick: () => {
+              onToggleStar(message);
+              setShowMenu(false);
+            },
+          },
+        ]
+        : []),
       ...(canEditMessage
         ? [
           {
@@ -824,6 +1022,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     onBeginEdit,
     onDelete,
     onShowInfo,
+    onToggleStar,
     onReplyPrivately,
     onMessageSender,
     canReplyPrivately,
@@ -896,6 +1095,17 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     );
   }
 
+  if (message.message_type === "scheduled_call") {
+    return (
+      <ScheduledCallMessageCard
+        message={message}
+        canJoinScheduledCall={canJoinScheduledCall}
+        onJoinScheduledCall={onJoinScheduledCall}
+        onViewScheduledCall={onViewScheduledCall}
+      />
+    );
+  }
+
   if (message.message_type === "marketplace_system") {
     return (
       <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
@@ -932,7 +1142,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       if (otherParticipantsWhoRead.length > 0) return "read";
     }
 
-    const hasOnlineRecipient = otherParticipants.some((id) => participantPresence[id] === "online");
+    // Match Message Info semantics: once persisted, treat as delivered to other
+    // participants who have not read yet. Fall back to presence only when the
+    // participant list is empty/unknown on the client.
+    if (otherParticipants.length > 0) return "delivered";
+    const presenceIds = Object.keys(participantPresence || {});
+    const hasOnlineRecipient = presenceIds.some(
+      (id) => id !== currentUserId && participantPresence[id] === "online"
+    );
     return hasOnlineRecipient ? "delivered" : "sent";
   };
 
@@ -963,8 +1180,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   /** Outgoing / incoming bubble fill — WhatsApp-inspired, tokenized for themes */
   const bubbleBg = isOwnMessage ? "chat-bubble-own" : "chat-bubble-in";
   const bubbleShape = isOwnMessage
-    ? "rounded-[18px] rounded-tr-none border border-[#f1dfcf] dark:border-[#5a4237]"
-    : "rounded-[18px] rounded-tl-none border-gray-200 border";
+    ? "rounded-[18px] rounded-tr-none border"
+    : "rounded-[18px] rounded-tl-none border";
   const forwardAccent =
     showForwardBadge && isOwnMessage ? "border-l-[3px] border-gray-100 pl-[9px]" : "";
   const emojiOnly =
@@ -1133,7 +1350,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      // onContextMenu={handleContextMenu}
+      onContextMenu={handleContextMenu}
     >
       {selectionMode ? (
         <span
@@ -1147,7 +1364,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         </span>
       ) : null}
       <div
-        className={`relative min-w-0 max-w-[82%] flex-1 sm:max-w-[min(82%,400px)] ${isOwnMessage ? "ml-auto flex flex-col items-end" : "mr-auto flex flex-col items-start"}`}
+        className={`relative w-fit min-w-0 max-w-[82%] sm:max-w-[min(82%,400px)] ${isOwnMessage ? "ml-auto flex flex-col items-end" : "mr-auto flex flex-col items-start"}`}
       >
         {showSenderHeader && !isOwnMessage && message.sender ? (
           <div className="mb-0.5 flex max-w-full items-center gap-1.5 px-1">
@@ -1189,16 +1406,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         <div
           className="group/bubble relative"
           ref={bubbleBlockRef}
-          onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => {
-            setIsHovered(false);
             setShowReactionPicker(false);
           }}
         >
           <div
             className={`relative group inline-block max-w-full overflow-visible transition-shadow ${emojiOnly
                 ? "bg-transparent shadow-none px-1"
-                : `shadow-[0 12px 32px rgba(0, 0, 0, 0.35)]  ${bubbleBg} ${bubbleShape} ${visualMediaOnly
+                : `shadow-sm  ${bubbleBg} ${bubbleShape} ${visualMediaOnly
                   ? "w-fit p-[3px] pb-1"
                   : mediaOnly
                     ? "w-fit p-1 pb-0.5"
@@ -1212,7 +1427,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               }`}
           >
             {!isDeleted && !isComposerEditingThis ? (
-              <div className="absolute right-0 top-0 z-25 opacity-0 invisible group-hover:opacity-100 group-hover:visible">
+              <div className="absolute right-0 top-0 z-25 opacity-100 visible sm:opacity-0 sm:invisible sm:group-hover:opacity-100 sm:group-hover:visible [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:visible">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1463,50 +1678,47 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   e.stopPropagation();
                   onScrollToMessage?.(message.reply_to_id!);
                 }}
-                className={`mb-1.5 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${isOwnMessage
-                    ? "border-[#d9b8a0] bg-black/[0.04] dark:border-gray-100 dark:bg-white/10"
-                    : "border-orange-500 bg-surface-secondary/70"
-                  }`}
+                className={`mb-1.5 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${
+                  isOwnMessage ? "chat-reply-own" : "chat-reply-in"
+                }`}
                 aria-label={`Jump to message from ${replyQuote.senderName}`}
               >
-                <div className={`truncate text-[13px] font-semibold ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-tertiary"}`}>
+                <div className="chat-reply-title truncate text-[13px] font-semibold">
                   {replyQuote.senderName}
                 </div>
-                <div className={`truncate text-[12px] italic ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>
+                <div className="chat-reply-body truncate text-[12px] italic">
                   {replyQuote.preview}
                 </div>
               </button>
             ) : null}
 
             {isDeleted ? (
-              <p className={`pr-1 text-sm italic ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-secondary"}`}>This message was deleted</p>
+              <p className={`chat-msg-text pr-1 text-sm italic ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-secondary"}`}>This message was deleted</p>
             ) : callPresentation ? (
-              <div className="flex min-w-0 items-start gap-2.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-[0_0.5px_1.5px_rgba(11,20,26,0.12)]">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface shadow-[0_0.5px_1.5px_rgba(11,20,26,0.12)]">
                   {callPresentation.variant === "missed" ? (
-                    <PhoneMissed className="h-[22px] w-[22px] text-[#ea0038]" strokeWidth={2} aria-hidden />
+                    <PhoneMissed className="h-4 w-4 text-[#ea0038]" strokeWidth={2} aria-hidden />
                   ) : callPresentation.variant === "video" ? (
-                    <Video className="h-[21px] w-[21px] text-primary-600" strokeWidth={2} aria-hidden />
+                    <Video className="h-4 w-4 text-primary-600" strokeWidth={2} aria-hidden />
                   ) : isOwnMessage ? (
-                    <PhoneOutgoing className="h-[21px] w-[21px] text-primary-600" strokeWidth={2} aria-hidden />
+                    <PhoneOutgoing className="h-4 w-4 text-primary-600" strokeWidth={2} aria-hidden />
                   ) : (
-                    <PhoneIncoming className="h-[21px] w-[21px] text-content" strokeWidth={2} aria-hidden />
+                    <PhoneIncoming className="h-4 w-4 text-content" strokeWidth={2} aria-hidden />
                   )}
                 </div>
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <p className={`text-[15px] font-medium leading-snug ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"}`}>{callPresentation.title}</p>
-                  <p className={`mt-0.5 text-[13px] leading-snug ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>{callPresentation.subtitle}</p>
+                <div className="min-w-0 flex-1">
+                  <p className={`chat-msg-text text-[14px] font-medium leading-snug ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content"}`}>{callPresentation.title}</p>
+                  <p className={`chat-msg-meta text-[12px] leading-snug ${isOwnMessage ? "text-[#667781] dark:text-white/80" : "text-content-tertiary"}`}>{callPresentation.subtitle}</p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end justify-end self-stretch">
-                  <div className="flex items-end justify-end gap-1">
-                    {showEditedBadge ? (
-                      <span className="text-[11px] lowercase leading-none text-content-tertiary">edited</span>
-                    ) : null}
-                    <span className={`shrink-0 text-[11px] tabular-nums ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>
-                      {format(new Date(message.created_at), "HH:mm")}
-                    </span>
-                    <MessageStatusIndicator status={messageStatus} isOwnMessage={isOwnMessage} />
-                  </div>
+                <div className="flex shrink-0 items-end gap-1 self-end pb-0.5">
+                  {showEditedBadge ? (
+                    <span className="text-[11px] lowercase leading-none text-content-tertiary">edited</span>
+                  ) : null}
+                  <span className={`chat-msg-meta shrink-0 text-[11px] tabular-nums ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>
+                    {format(new Date(message.created_at), "h:mm a")}
+                  </span>
+                  <MessageStatusIndicator status={messageStatus} isOwnMessage={isOwnMessage} />
                 </div>
               </div>
             ) : locationPayload ? (
@@ -1557,15 +1769,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className={`mb-1.5 flex max-w-full items-start gap-2 overflow-hidden rounded-lg border-l-[3px] p-2 transition hover:opacity-95 ${isOwnMessage
-                        ? "border-[#d9b8a0] bg-black/[0.04] dark:border-white dark:bg-white/5"
-                        : "border-orange-500 bg-surface-secondary/60"
-                      }`}
+                    className={`mb-1.5 flex max-w-full items-start gap-2 overflow-hidden rounded-lg border-l-[3px] p-2 transition hover:opacity-95 ${
+                      isOwnMessage ? "chat-reply-own" : "chat-reply-in"
+                    }`}
                   >
-                    <ExternalLink className={`mt-0.5 h-4 w-4 shrink-0 ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`} />
+                    <ExternalLink className="chat-reply-body mt-0.5 h-4 w-4 shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-[12px] font-semibold ${isOwnMessage ? "text-[#292524] dark:text-white" : "text-content-tertiary"}`}>Link</p>
-                      <p className={`break-all text-[11px] ${isOwnMessage ? "text-[#667781] dark:text-white" : "text-content-tertiary"}`}>{linkPreviewUrl}</p>
+                      <p className="chat-reply-title truncate text-[12px] font-semibold">Link</p>
+                      <p className="chat-reply-body break-all text-[11px]">{linkPreviewUrl}</p>
                     </div>
                   </a>
                 ) : null}
@@ -1652,6 +1863,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 }
               >
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0">
+                  {message.is_starred ? (
+                    <Star
+                      className={`h-3 w-3 shrink-0 ${
+                        visualMediaOnly ? "text-amber-300" : "text-amber-500"
+                      }`}
+                      aria-label="Starred"
+                    />
+                  ) : null}
                   {showEditedBadge ? (
                     <span
                       className={`text-[11px] lowercase leading-none ${visualMediaOnly ? "text-white/90" : "text-content-secondary"
@@ -1662,10 +1881,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   ) : null}
                   <span
                     className={`shrink-0 text-[11px] tabular-nums ${
-                      visualMediaOnly ? "text-white" : "text-content-tertiary"
+                      visualMediaOnly
+                        ? "text-white"
+                        : "chat-msg-meta text-content-tertiary"
                     }`}
                   >
-                    {format(new Date(message.created_at), "HH:mm")}
+                    {format(new Date(message.created_at), "h:mm a")}
                   </span>
                 </div>
                 <MessageStatusIndicator

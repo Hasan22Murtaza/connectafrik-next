@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Search } from '@/shared/icons'
+import { Loader2, Search } from '@/shared/icons'
 import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import StatusBadge from '@/features/youth-leadership/components/StatusBadge'
@@ -41,6 +41,7 @@ export default function MentorsPanel() {
   const [myMentor, setMyMentor] = useState<YouthMentor | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [requestingMentorId, setRequestingMentorId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [showMentorForm, setShowMentorForm] = useState(false)
@@ -91,6 +92,7 @@ export default function MentorsPanel() {
 
   async function requestMentorship(mentorId: string) {
     setBusy(true)
+    setRequestingMentorId(mentorId)
     try {
       await apiClient.post('/api/youth-leadership/mentorship', { mentor_id: mentorId })
       toast.success('Mentorship requested')
@@ -98,6 +100,7 @@ export default function MentorsPanel() {
       toast.error(err instanceof ApiError ? err.message : 'Request failed')
     } finally {
       setBusy(false)
+      setRequestingMentorId(null)
     }
   }
 
@@ -113,9 +116,7 @@ export default function MentorsPanel() {
         mentorship_interests: splitCsv(mentorForm.mentorship_interests),
         accepts_minors: mentorForm.accepts_minors,
       })
-      toast.success(
-        myMentor ? 'Mentor profile updated' : 'Mentor profile submitted for verification'
-      )
+      toast.success(myMentor ? 'Mentor profile updated' : 'Mentor profile created')
       setShowMentorForm(false)
       if (saved) {
         setMyMentor(saved)
@@ -141,13 +142,13 @@ export default function MentorsPanel() {
     setShowMentorForm(false)
   }
 
-  if (authLoading) return <YouthSkeleton count={4} />
+  if (authLoading) return <YouthSkeleton count={4} variant="mentor" />
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
     <>
       <YouthSectionHeader
-        title="Verified mentors"
+        title="Mentors"
         badge={
           !loading ? (
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
@@ -179,7 +180,7 @@ export default function MentorsPanel() {
             aria-hidden
           />
           <input
-            className={`${YOUTH_FIELD} h-11 rounded-xl border-border/80 bg-surface pl-10 shadow-[0_1px_2px_rgba(15,23,42,0.04)]`}
+            className="h-11 w-full rounded-xl border border-border/80 bg-surface pl-10 pr-3 text-sm text-content outline-none transition placeholder:text-content-tertiary shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:border-border focus:ring-0"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search mentors by name, skill, or expertise…"
@@ -191,11 +192,11 @@ export default function MentorsPanel() {
       </form>
 
       {loading ? (
-        <YouthSkeleton count={4} />
+        <YouthSkeleton count={4} variant="mentor" />
       ) : mentors.length === 0 ? (
         <EmptyState
-          title="No verified mentors yet"
-          description="Check back after mentors are verified by platform admins."
+          title="No mentors yet"
+          description="Be the first to create a mentor profile, or check back soon."
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -213,7 +214,9 @@ export default function MentorsPanel() {
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="font-semibold text-content">{mentorName}</h3>
+                        <h3 className="text-[0.98rem] font-semibold leading-snug tracking-tight text-content">
+                          {mentorName}
+                        </h3>
                         {mentor.verification_status === 'verified' ? (
                           <VerifiedBadge compact label="Verified mentor" />
                         ) : null}
@@ -242,11 +245,18 @@ export default function MentorsPanel() {
                 {mentor.user_id !== user.id ? (
                   <button
                     type="button"
-                    className="btn-primary mt-4 w-full"
+                    className="btn-primary mt-4 flex w-full items-center justify-center gap-2"
                     disabled={busy}
                     onClick={() => requestMentorship(mentor.id)}
                   >
-                    Request mentorship
+                    {requestingMentorId === mentor.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                        Requesting mentorship…
+                      </>
+                    ) : (
+                      'Request mentorship'
+                    )}
                   </button>
                 ) : (
                   <p className="mt-4 text-xs text-content-tertiary">This is your profile.</p>

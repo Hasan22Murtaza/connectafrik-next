@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, isThisYear, isToday, isYesterday } from "date-fns";
-import { Archive, ArrowLeft, Ban, Loader2, Lock, MoreVertical, Pin, PinOff, Search, SquarePen, Store, Trash2, Unlock, UserPlus, Users, X } from '@/shared/icons';
+import { Archive, ArrowLeft, Ban, ChevronDown, Loader2, Lock, MoreVertical, Pin, PinOff, Plus, Search, SquarePen, Store, Trash2, Unlock, UserPlus, Users, X } from '@/shared/icons';
 import { isDirectBlockableThread } from "@/features/chat/utils/threadHelpers";
 import { useProductionChat } from "@/contexts/ProductionChatContext";
 import { useChatLock } from "@/contexts/ChatLockContext";
@@ -15,8 +15,12 @@ import { toast } from "react-hot-toast";
 import { ChatRichTextPreview } from "@/features/chat/richtext";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
+import { apiClient } from "@/lib/api-client";
+import type { ChatListRow } from "@/lib/chat/chatLists";
 
 const PAGE_SIZE = 20;
+
+type SidebarFilter = "all" | "unread" | "favourites" | "groups" | "list";
 
 function formatThreadListTime(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -100,7 +104,14 @@ export default function ChatSidebar({
   const [searchLoading, setSearchLoading] = useState(false);
   const [menuThreadId, setMenuThreadId] = useState<string | null>(null);
   const [view, setView] = useState<"chats" | "marketplace" | "locked" | "archived" | "blocked">("chats");
-  const [filter, setFilter] = useState<"all" | "unread" | "groups">("all");
+  const [filter, setFilter] = useState<SidebarFilter>("all");
+  const [activeListId, setActiveListId] = useState<string | null>(null);
+  const [activeListName, setActiveListName] = useState<string>("");
+  const [chatLists, setChatLists] = useState<ChatListRow[]>([]);
+  const [listsMenuOpen, setListsMenuOpen] = useState(false);
+  const [creatingList, setCreatingList] = useState(false);
+  const [newListName, setNewListName] = useState("");
+  const [listBusy, setListBusy] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [mpThreads, setMpThreads] = useState<ChatThread[]>([]);
   const [mpLoading, setMpLoading] = useState(false);
@@ -110,6 +121,37 @@ export default function ChatSidebar({
   const [filterThreads, setFilterThreads] = useState<ChatThread[]>([]);
   const [filterLoading, setFilterLoading] = useState(false);
   const { confirm, dialog } = useConfirmDialog();
+
+  const loadChatLists = useCallback(async () => {
+    if (!currentUser?.id) {
+      setChatLists([]);
+      return;
+    }
+    try {
+      const res = await apiClient.get<{ data: ChatListRow[] }>("/api/chat/lists");
+      setChatLists(res.data || []);
+    } catch {
+      // Lists are optional UI; keep silent and retry on next open.
+    }
+  }, [currentUser?.id]);
+
+  useEffect(() => {
+    if (view !== "chats" || !currentUser?.id) return;
+    void loadChatLists();
+  }, [view, currentUser?.id, loadChatLists]);
+
+  useEffect(() => {
+    if (!listsMenuOpen) return;
+    const close = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-chat-lists-menu]")) return;
+      setListsMenuOpen(false);
+      setCreatingList(false);
+      setNewListName("");
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [listsMenuOpen]);
 
   const loadGeneral = useCallback(async () => {
     if (!currentUser?.id) {
@@ -281,8 +323,9 @@ export default function ChatSidebar({
   }, []);
 
   useEffect(() => {
-    if (filter === "all") {
+    if (filter === "all" || filter === "favourites") {
       setFilterThreads([]);
+      setFilterLoading(false);
       return;
     }
     if (!currentUser?.id) {
@@ -292,28 +335,49 @@ export default function ChatSidebar({
     let cancelled = false;
     setFilterLoading(true);
     const participant = { id: currentUser.id, name: currentUser.name || "" };
-    const request =
-      filter === "groups"
-        ? supabaseMessagingService.getGroupThreads(participant, { limit: PAGE_SIZE, page: 0 })
-        : supabaseMessagingService.getUnreadThreads(participant, {
-          limit: PAGE_SIZE,
-          page: 0,
-          category: "general",
-        });
-    request
-      .then(({ threads: rows }) => {
+
+    const run = async () => {
+      try {
+        if (filter === "list") {
+          if (!activeListId) {
+            if (!cancelled) setFilterThreads([]);
+            return;
+          }
+          const res = await apiClient.get<{ data: { thread_ids: string[] } }>(
+            `/api/chat/lists/${activeListId}/members`
+          );
+          const ids = res.data?.thread_ids || [];
+          if (cancelled) return;
+          setFilterThreads(
+            ids.map((id) => ({ id }) as ChatThread)
+          );
+          return;
+        }
+
+        const { threads: rows } =
+          filter === "groups"
+            ? await supabaseMessagingService.getGroupThreads(participant, {
+                limit: PAGE_SIZE,
+                page: 0,
+              })
+            : await supabaseMessagingService.getUnreadThreads(participant, {
+                limit: PAGE_SIZE,
+                page: 0,
+                category: "general",
+              });
         if (!cancelled) setFilterThreads(rows);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setFilterThreads([]);
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setFilterLoading(false);
-      });
+      }
+    };
+
+    void run();
     return () => {
       cancelled = true;
     };
-  }, [filter, currentUser?.id, currentUser?.name]);
+  }, [filter, activeListId, currentUser?.id, currentUser?.name]);
 
   useEffect(() => {
     if (!currentUser?.id) return;
@@ -368,10 +432,43 @@ export default function ChatSidebar({
       setThreads((prev) =>
         prev.map((t) => (t.id === tid ? { ...t, unread_count: 0 } : t))
       );
+      setMpThreads((prev) =>
+        prev.map((t) => (t.id === tid ? { ...t, unread_count: 0 } : t))
+      );
+    };
+    const onPreviewUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        threadId?: string;
+        last_message_preview?: string | null;
+        last_message_at?: string;
+        unreadDelta?: number;
+        name?: string;
+      }>).detail;
+      const tid = detail?.threadId;
+      if (!tid) return;
+      const patch = (t: ChatThread): ChatThread => {
+        if (t.id !== tid) return t;
+        const unreadDelta = typeof detail.unreadDelta === "number" ? detail.unreadDelta : 0;
+        return {
+          ...t,
+          name: detail.name || t.name,
+          last_message_preview:
+            detail.last_message_preview !== undefined
+              ? detail.last_message_preview
+              : t.last_message_preview,
+          last_message_at: detail.last_message_at || t.last_message_at,
+          unread_count: Math.max(0, (t.unread_count ?? 0) + unreadDelta),
+        };
+      };
+      setThreads((prev) => prev.map(patch));
+      setMpThreads((prev) => prev.map(patch));
     };
     window.addEventListener(CHAT_THREAD_MARKED_READ_EVENT, onMarkedRead as EventListener);
-    return () =>
+    window.addEventListener("chatThreadPreviewUpdated", onPreviewUpdated as EventListener);
+    return () => {
       window.removeEventListener(CHAT_THREAD_MARKED_READ_EVENT, onMarkedRead as EventListener);
+      window.removeEventListener("chatThreadPreviewUpdated", onPreviewUpdated as EventListener);
+    };
   }, []);
 
   useEffect(() => {
@@ -387,6 +484,26 @@ export default function ChatSidebar({
     return () => document.removeEventListener("mousedown", closeMenu);
   }, [menuThreadId]);
 
+  const overlayLiveThreadFields = useCallback((local: ChatThread, ctx?: ChatThread): ChatThread => {
+    if (!ctx) return local;
+    return {
+      ...local,
+      // Only overlay live preview/unread/title fields — never replace participants from stubs.
+      name: ctx.name || local.name,
+      last_message_preview:
+        ctx.last_message_preview !== undefined ? ctx.last_message_preview : local.last_message_preview,
+      last_message_at: ctx.last_message_at || local.last_message_at,
+      unread_count:
+        typeof ctx.unread_count === "number" ? ctx.unread_count : local.unread_count,
+      disappearing_duration_sec:
+        ctx.disappearing_duration_sec !== undefined
+          ? ctx.disappearing_duration_sec
+          : local.disappearing_duration_sec,
+      banner_url: ctx.banner_url !== undefined ? ctx.banner_url : local.banner_url,
+      updated_at: ctx.updated_at || local.updated_at,
+    };
+  }, []);
+
   const mergedThreads = useMemo(() => {
     // Membership comes from the API (general category). The realtime context
     // pool overlays live fields (unread, last message); keep local prefs.
@@ -397,19 +514,7 @@ export default function ChatSidebar({
         ? [...threads, ...searchThreads.filter((thread) => !loadedThreadIds.has(thread.id))]
         : threads;
     return rows
-      .map((t) => {
-        const ctx = ctxById.get(t.id);
-        if (!ctx) return t;
-        return {
-          ...ctx,
-          archived: t.archived,
-          pinned: t.pinned,
-          pinned_at: t.pinned_at,
-          is_block: t.is_block,
-          is_locked: t.is_locked,
-          locked_at: t.locked_at,
-        };
-      })
+      .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
       .sort((a, b) => {
         const pinA = a.pinned ? 1 : 0;
         const pinB = b.pinned ? 1 : 0;
@@ -423,20 +528,20 @@ export default function ChatSidebar({
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [threads, searchThreads, searchResultQuery, query, contextThreads]);
+  }, [threads, searchThreads, searchResultQuery, query, contextThreads, overlayLiveThreadFields]);
 
   const marketplaceThreads = useMemo(() => {
     // Membership from the API (marketplace category); overlay live fields by id.
     const ctxById = new Map(contextThreads.map((t) => [t.id, t]));
     return mpThreads
-      .map((t) => ctxById.get(t.id) ?? t)
+      .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
       .filter((t) => !t.archived && !t.is_block && !t.is_locked)
       .sort((a, b) => {
         const aTime = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [mpThreads, contextThreads]);
+  }, [mpThreads, contextThreads, overlayLiveThreadFields]);
 
   const matchesSearch = useCallback(
     (t: ChatThread) => {
@@ -489,6 +594,18 @@ export default function ChatSidebar({
     [activeThreads, matchesSearch]
   );
 
+  const favouriteThreads = useMemo(
+    () =>
+      filteredActive
+        .filter((t) => t.is_favourite)
+        .sort((a, b) => {
+          const aTime = a.favourited_at ? new Date(a.favourited_at).getTime() : 0;
+          const bTime = b.favourited_at ? new Date(b.favourited_at).getTime() : 0;
+          return bTime - aTime;
+        }),
+    [filteredActive]
+  );
+
   const filteredBlocked = useMemo(
     () => blockedThreads.filter(matchesSearch),
     [blockedThreads, matchesSearch]
@@ -499,26 +616,64 @@ export default function ChatSidebar({
     [archivedThreads, matchesSearch]
   );
 
-  // Server-fetched filter list (groups/unread), overlaid with realtime context
+  // Server-fetched filter list (groups/unread/list), overlaid with realtime context
   // fields, kept to active conversations and matched against the search query.
   const filteredFilterThreads = useMemo(() => {
-    if (filter === "all") return [];
-    const ctxById = new Map(contextThreads.map((t) => [t.id, t]));
+    if (filter === "all" || filter === "favourites") return [];
+    const pool = new Map<string, ChatThread>();
+    for (const t of contextThreads) pool.set(t.id, t);
+    for (const t of threads) pool.set(t.id, t);
     return filterThreads
-      .map((t) => ctxById.get(t.id) ?? t)
+      .map((t) => {
+        const full = pool.get(t.id) ?? (t.participants ? t : null);
+        if (!full) return null;
+        return overlayLiveThreadFields(full, pool.get(t.id));
+      })
+      .filter((t): t is ChatThread => Boolean(t))
       .filter((t) => !t.archived && !t.is_block && !t.is_locked)
       .filter((t) => (filter === "unread" ? (t.unread_count ?? 0) > 0 : true))
       .filter(matchesSearch)
       .sort(sortThreadsByPinnedRecency);
-  }, [filter, filterThreads, contextThreads, matchesSearch]);
+  }, [filter, filterThreads, contextThreads, threads, matchesSearch, overlayLiveThreadFields]);
 
-  const visibleActive = query
-    ? activeThreads
-      .filter((thread) => filter === "all" || (filter === "groups" ? isGroupThread(thread, currentUser?.id) : (thread.unread_count ?? 0) > 0))
-      .filter(matchesSearch)
-    : filter === "all"
-      ? filteredActive
-      : filteredFilterThreads;
+  const unreadChatCount = useMemo(
+    () => activeThreads.filter((t) => (t.unread_count ?? 0) > 0).length,
+    [activeThreads]
+  );
+
+  const dropdownLists = useMemo(
+    () => chatLists.filter((list) => list.slug !== "unread"),
+    [chatLists]
+  );
+
+  const visibleActive = useMemo(() => {
+    if (query) {
+      return activeThreads
+        .filter((thread) => {
+          if (filter === "all") return true;
+          if (filter === "favourites") return Boolean(thread.is_favourite);
+          if (filter === "groups") return isGroupThread(thread, currentUser?.id);
+          if (filter === "unread") return (thread.unread_count ?? 0) > 0;
+          if (filter === "list") {
+            return filteredFilterThreads.some((t) => t.id === thread.id);
+          }
+          return true;
+        })
+        .filter(matchesSearch);
+    }
+    if (filter === "all") return filteredActive;
+    if (filter === "favourites") return favouriteThreads;
+    return filteredFilterThreads;
+  }, [
+    query,
+    activeThreads,
+    filter,
+    currentUser?.id,
+    filteredFilterThreads,
+    matchesSearch,
+    filteredActive,
+    favouriteThreads,
+  ]);
 
   const filteredMarketplace = useMemo(
     () => marketplaceThreads.filter(matchesSearch),
@@ -633,18 +788,18 @@ export default function ChatSidebar({
     async (thread: ChatThread) => {
       setMenuThreadId(null);
       const confirmed = await confirm({
-        title: "Lock chat",
+        title: "Secure with PIN",
         message:
           "This conversation will move to Locked Chats. All locked chats use the same PIN.",
-        confirmLabel: "Lock",
+        confirmLabel: "Secure",
         variant: "primary",
       });
       if (!confirmed) return;
       try {
         const updated = await lockThread(thread.id, thread.name || undefined);
-        if (updated) toast.success("Chat locked");
+        if (updated) toast.success("Conversation secured");
       } catch {
-        toast.error("Could not lock chat");
+        toast.error("Could not secure conversation");
       }
     },
     [confirm, lockThread]
@@ -654,17 +809,17 @@ export default function ChatSidebar({
     async (thread: ChatThread) => {
       setMenuThreadId(null);
       const confirmed = await confirm({
-        title: "Unlock chat",
+        title: "Remove PIN lock",
         message: "This conversation will return to your regular chat list. You will need your chat lock PIN to open locked chats.",
-        confirmLabel: "Unlock",
+        confirmLabel: "Remove lock",
         variant: "primary",
       });
       if (!confirmed) return;
       try {
         await unlockThread(thread.id, thread.name || undefined);
-        toast.success("Chat unlocked");
+        toast.success("PIN lock removed");
       } catch {
-        toast.error("Could not unlock chat");
+        toast.error("Could not remove PIN lock");
       }
     },
     [confirm, unlockThread]
@@ -731,18 +886,54 @@ export default function ChatSidebar({
     [handleClear, handleLockChat, handleToggleArchive, handleToggleBlock, handleTogglePin, handleUnlockChat, changePin]
   );
 
-  const filterChips: { key: "all" | "unread" | "groups"; label: string }[] = [
-    { key: "all", label: "All" },
-    { key: "unread", label: "Unread" },
-    { key: "groups", label: "Groups" },
-  ];
+  const setSidebarFilter = useCallback((next: SidebarFilter, list?: ChatListRow | null) => {
+    setFilter(next);
+    if (next === "list" && list) {
+      setActiveListId(list.id);
+      setActiveListName(list.name);
+    } else {
+      setActiveListId(null);
+      setActiveListName("");
+    }
+    setListsMenuOpen(false);
+    setCreatingList(false);
+    setNewListName("");
+  }, []);
+
+  const createSidebarList = useCallback(async () => {
+    const name = newListName.trim();
+    if (!name || listBusy) return;
+    setListBusy(true);
+    try {
+      const res = await apiClient.post<{ data: ChatListRow }>("/api/chat/lists", { name });
+      const created = res.data;
+      setChatLists((prev) => [...prev, { ...created, member_count: 0 }]);
+      setSidebarFilter("list", created);
+      toast.success(`Created ${created.name}`);
+    } catch (e: unknown) {
+      const msg =
+        e && typeof e === "object" && "message" in e
+          ? String((e as { message: string }).message)
+          : "Could not create list";
+      toast.error(msg);
+    } finally {
+      setListBusy(false);
+    }
+  }, [newListName, listBusy, setSidebarFilter]);
+
+  const chipClass = (active: boolean) =>
+    `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition ${
+      active
+        ? "bg-surface-tertiary font-semibold text-content"
+        : "font-medium text-content-secondary hover:bg-surface-secondary/80 hover:text-content"
+    }`;
 
   return (
     <aside
       className={`flex h-full w-full border-r border-gray-200 flex-col sm:w-[340px] sm:shrink-0 ${selectedThreadId ? "hidden sm:flex" : "flex"
         }`}
     >
-      <header className="shrink-0 border-b border-border bg-surface">
+      <header className="relative z-20 shrink-0 border-b border-border bg-surface">
         <div className="flex items-center justify-between gap-2 px-4 pt-1 sm:pt-1">
           {view === "marketplace" ? (
             <button
@@ -809,10 +1000,18 @@ export default function ChatSidebar({
               >
                 <MoreVertical className="h-5 w-5" aria-hidden />
               </button>
+              <button
+                type="button"
+                onClick={() => router.push("/friends")}
+                aria-label="New chat"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600"
+              >
+                <SquarePen className="h-4 w-4" aria-hidden />
+              </button>
               <div
                 id="chat-sidebar-header-menu"
                 popover="auto"
-                className="fixed inset-auto m-0 mt-2 w-56 rounded-xl border border-border bg-surface p-1 text-content shadow-xl [position-anchor:--chat-sidebar-header-menu] [top:anchor(bottom)] [right:anchor(right)]"
+                className="fixed inset-auto m-0 mt-2 w-56 overflow-hidden rounded-2xl border border-border/70 bg-surface-elevated p-1.5 text-content shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out] [position-anchor:--chat-sidebar-header-menu] [top:anchor(bottom)] [right:anchor(right)]"
               >
                 <button
                   type="button"
@@ -923,9 +1122,9 @@ export default function ChatSidebar({
                       ? "Search blocked chats"
                     : view === "locked"
                       ? "Search locked chats"
-                      : "Search or start a conversation..."
+                      : "Search or start a new chat"
               }
-              className="w-full rounded-full border border-gray-300 py-2.5 pl-10 pr-9 text-sm text-content placeholder:text-content-secondary outline-none transition focus-visible:border-orange-300 focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-orange-100 dark:focus-visible:ring-orange-900/40"
+              className="w-full rounded-full border border-gray-300 py-2.5 pl-10 pr-9 text-sm text-content placeholder:text-content-secondary outline-none transition focus-visible:border-border focus-visible:bg-surface focus-visible:ring-0"
             />
             {search ? (
               <button
@@ -941,23 +1140,132 @@ export default function ChatSidebar({
         </div>
 
         {view === "chats" ? (
-          <div className="flex items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {filterChips.map((chip) => {
-              const active = filter === chip.key;
-              return (
+          <div className="relative flex items-center gap-2 px-4 py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => setSidebarFilter("all")}
+                className={chipClass(filter === "all")}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarFilter("unread")}
+                className={chipClass(filter === "unread")}
+              >
+                Unread{unreadChatCount > 0 ? ` ${unreadChatCount}` : ""}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarFilter("favourites")}
+                className={chipClass(filter === "favourites")}
+              >
+                Favourites
+              </button>
+              {filter === "groups" ? (
                 <button
-                  key={chip.key}
                   type="button"
-                  onClick={() => setFilter(chip.key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${active
-                    ? "bg-surface-tertiary text-content border border-border"
-                    : "border border-border text-content-secondary hover:bg-surface-hover hover:border-border-strong hover:text-content"
-                    }`}
+                  onClick={() => setSidebarFilter("groups")}
+                  className={chipClass(true)}
                 >
-                  <span>{chip.label}</span>
+                  Groups
                 </button>
-              );
-            })}
+              ) : null}
+              {filter === "list" && activeListName ? (
+                <button
+                  type="button"
+                  onClick={() => setSidebarFilter("list", { id: activeListId!, name: activeListName } as ChatListRow)}
+                  className={chipClass(true)}
+                >
+                  {activeListName}
+                </button>
+              ) : null}
+            </div>
+            <div className="relative shrink-0" data-chat-lists-menu>
+              <button
+                type="button"
+                aria-label="More filters"
+                aria-expanded={listsMenuOpen}
+                onClick={() => {
+                  setListsMenuOpen((open) => !open);
+                  if (!listsMenuOpen) void loadChatLists();
+                }}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
+                  listsMenuOpen || filter === "groups" || filter === "list"
+                    ? "bg-surface-tertiary text-content"
+                    : "text-content-secondary hover:bg-surface-secondary/80 hover:text-content"
+                }`}
+              >
+                <ChevronDown className="h-4 w-4" aria-hidden />
+              </button>
+              {listsMenuOpen ? (
+                <div className="absolute right-0 top-[calc(100%+0.35rem)] z-40 w-52 overflow-hidden rounded-2xl border border-border/70 bg-surface-elevated py-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarFilter("groups")}
+                    className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm text-content hover:bg-surface-hover"
+                  >
+                    <span>Groups</span>
+                  </button>
+                  {dropdownLists.map((list) => (
+                    <button
+                      key={list.id}
+                      type="button"
+                      onClick={() => setSidebarFilter("list", list)}
+                      className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm text-content hover:bg-surface-hover"
+                    >
+                      <span className="min-w-0 truncate">{list.name}</span>
+                      {(list.member_count ?? 0) > 0 ? (
+                        <span className="shrink-0 text-xs text-content-tertiary">
+                          {list.member_count}
+                        </span>
+                      ) : null}
+                    </button>
+                  ))}
+                  <div className="my-1 border-t border-border" />
+                  {creatingList ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-2">
+                      <input
+                        value={newListName}
+                        onChange={(e) => setNewListName(e.target.value)}
+                        placeholder="List name"
+                        maxLength={64}
+                        autoFocus
+                        className="min-w-0 flex-1 rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-sm text-content outline-none focus:border-emerald-500"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void createSidebarList();
+                          }
+                          if (e.key === "Escape") {
+                            setCreatingList(false);
+                            setNewListName("");
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={!newListName.trim() || listBusy}
+                        onClick={() => void createSidebarList()}
+                        className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setCreatingList(true)}
+                      className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-content hover:bg-surface-hover"
+                    >
+                      <Plus className="h-4 w-4 text-content-secondary" aria-hidden />
+                      <span>New list</span>
+                    </button>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </header>
@@ -1025,7 +1333,7 @@ export default function ChatSidebar({
                     <div
                       data-chat-menu
                       onClick={(event) => event.stopPropagation()}
-                      className="absolute right-4 top-10 z-20 w-44 rounded-xl border border-border bg-surface p-1 shadow-xl"
+                      className="absolute right-4 top-10 z-20 w-44 overflow-hidden rounded-2xl border border-border/70 bg-surface-elevated p-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
                     >
                       <button
                         type="button"
@@ -1116,7 +1424,7 @@ export default function ChatSidebar({
                             <div
                               data-chat-menu
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 top-8 z-20 w-40 rounded-xl border border-border bg-surface p-1 shadow-xl"
+                              className="absolute right-0 top-8 z-20 w-40 overflow-hidden rounded-2xl border border-border/70 bg-surface-elevated p-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
                             >
                               <button
                                 type="button"
@@ -1132,7 +1440,7 @@ export default function ChatSidebar({
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-content hover:bg-surface-hover"
                               >
                                 <Unlock className="h-4 w-4" />
-                                <span>Unlock chat</span>
+                                                                <span>Remove PIN lock</span>
                               </button>
                             </div>
                           ) : null}
@@ -1243,7 +1551,7 @@ export default function ChatSidebar({
                             <div
                               data-chat-menu
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 top-8 z-20 w-44 rounded-xl border border-border bg-surface p-1 shadow-xl"
+                              className="absolute right-0 top-8 z-20 w-44 overflow-hidden rounded-2xl border border-border/70 bg-surface-elevated p-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
                             >
                               <button
                                 type="button"
@@ -1277,7 +1585,7 @@ export default function ChatSidebar({
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-content hover:bg-surface-hover"
                               >
                                 <Lock className="h-4 w-4" />
-                                <span>Lock chat</span>
+                                <span>Secure with PIN</span>
                               </button>
                               <button
                                 type="button"
@@ -1421,23 +1729,100 @@ export default function ChatSidebar({
         </div>
       ) : (
         <div
-          className="flex-1 overflow-y-auto"
+          className="flex-1 overflow-y-auto [scrollbar-gutter:stable]"
           onScroll={filter === "all" && !query ? handleThreadsScroll : undefined}
         >
           {query && (searchLoading || searchResultQuery !== query) ? (
             <div className="p-4 text-sm text-content-secondary">Searching chats...</div>
-          ) : (filter === "all" ? isLoading : filterLoading && visibleActive.length === 0) ? (
+          ) : (filter === "all" || filter === "favourites"
+            ? isLoading
+            : filterLoading && visibleActive.length === 0) ? (
             <div className="p-4 text-sm text-content-secondary">Loading chats...</div>
           ) : visibleActive.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-content-secondary">
               {filter === "unread"
                 ? "No unread chats."
-                : filter === "groups"
-                  ? "No group chats."
-                  : "No conversations found."}
+                : filter === "favourites"
+                  ? "No favourite chats."
+                  : filter === "groups"
+                    ? "No group chats."
+                    : filter === "list"
+                      ? `No chats in ${activeListName || "this list"}.`
+                      : "No conversations found."}
             </div>
           ) : (
             <>
+              {filter === "all" && !query && favouriteThreads.length > 0 ? (
+                <div className="px-4 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-wide text-content-tertiary">
+                  Favourites
+                </div>
+              ) : null}
+              {filter === "all" && !query
+                ? favouriteThreads.map((thread) => {
+                    const others = thread.participants.filter(
+                      (participant: ChatParticipant) => participant.id !== currentUser?.id
+                    );
+                    const primary = others[0] ?? thread.participants[0];
+                    const isGroup = isGroupThread(thread, currentUser?.id);
+                    const displayName =
+                      isGroup && thread.name ? thread.name : primary?.name || thread.name || "Chat";
+                    const avatarUrl =
+                      isGroup && thread.banner_url ? thread.banner_url : primary?.avatarUrl;
+                    const selected = selectedThreadId === thread.id;
+                    return (
+                      <div
+                        key={`fav-${thread.id}`}
+                        onClick={() => onOpenThread(thread.id, thread)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onOpenThread(thread.id, thread);
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${
+                          selected
+                            ? "bg-surface-secondary text-content hover:bg-surface-hover"
+                            : "bg-transparent hover:bg-surface-hover"
+                        }`}
+                      >
+                        <div className="relative h-12 w-12 shrink-0">
+                          <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
+                            {getAvatarInitials(displayName)}
+                            {avatarUrl ? (
+                              <img
+                                src={avatarUrl}
+                                alt=""
+                                onError={(e) => e.currentTarget.remove()}
+                                className="absolute inset-0 h-12 w-12 rounded-full object-cover"
+                              />
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-[15px] font-medium text-content">
+                              {displayName}
+                            </span>
+                          </div>
+                          <p className="truncate text-sm text-content-secondary">
+                            {thread.last_message_preview ? (
+                              <ChatRichTextPreview content={thread.last_message_preview} />
+                            ) : (
+                              "Favourite chat"
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                : null}
+              {filter === "all" && !query && favouriteThreads.length > 0 ? (
+                <div className="px-4 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-wide text-content-tertiary">
+                  Chats
+                </div>
+              ) : null}
               {visibleActive.map((thread) => {
                 const others = thread.participants.filter(
                   (participant: ChatParticipant) => participant.id !== currentUser?.id
@@ -1500,7 +1885,7 @@ export default function ChatSidebar({
                               <div
                                 data-chat-menu
                                 onClick={(e) => e.stopPropagation()}
-                                className="absolute right-0 top-8 z-20 w-40 rounded-xl border border-border bg-surface p-1 shadow-xl"
+                                className="absolute right-0 top-8 z-20 w-40 overflow-hidden rounded-2xl border border-border/70 bg-surface-elevated p-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
                               >
                                 <button
                                   type="button"
@@ -1534,7 +1919,7 @@ export default function ChatSidebar({
                                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-content hover:bg-surface-hover"
                                 >
                                   <Lock className="h-4 w-4" />
-                                  <span>Lock chat</span>
+                                  <span>Secure with PIN</span>
                                 </button>
                                 <button
                                   type="button"

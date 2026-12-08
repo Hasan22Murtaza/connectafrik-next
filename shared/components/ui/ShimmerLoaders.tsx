@@ -961,31 +961,80 @@ export function ReelsVerticalFeedShimmer({
   const dark = variant === "dark"
   return (
     <div
-      className={`flex min-h-[calc(100dvh-3.5rem)] flex-col items-center justify-center px-4 lg:min-h-[calc(100dvh-4.5rem)] ${
-        dark ? "bg-black" : "bg-surface"
-      }`}
+      className={`${
+        dark
+          ? "flex min-h-[calc(100dvh-3.5rem)] flex-col items-center justify-center lg:min-h-[calc(100dvh-4.5rem)]"
+          : "fixed inset-0 z-40 flex items-center justify-center overflow-hidden lg:static lg:z-auto lg:min-h-[calc(100dvh-4.5rem)]"
+      } ${dark ? "bg-black" : "bg-surface"}`}
       aria-hidden
     >
       <div
-        className={`relative w-full max-w-[420px] overflow-hidden rounded-2xl aspect-[9/16] max-h-[min(78dvh,720px)] ${
-          dark ? "bg-white/10 ring-1 ring-white/10" : "bg-surface-secondary ring-1 ring-border"
+        className={`flex min-h-[100dvh] w-full items-center justify-center lg:min-h-[calc(100dvh-4.5rem)] ${
+          dark ? "px-4" : "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-x-5 lg:px-8 lg:pb-8 lg:pt-6"
         }`}
       >
-        <div className={`absolute inset-0 ${dark ? "bg-white/10 animate-pulse" : "animate-shimmer"}`} />
-        <div className="absolute bottom-0 inset-x-0 space-y-3 p-4">
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-9 animate-shimmer rounded-full bg-white/20" />
-            <div className="h-3.5 w-28 animate-shimmer rounded bg-white/20" />
+        {!dark && (
+          <div className="hidden min-w-0 justify-self-end self-end pb-1 lg:flex lg:w-full lg:max-w-[260px] lg:flex-col">
+            <div className="flex items-center gap-2">
+              <div className="h-10 w-10 animate-shimmer rounded-full" />
+              <div className="space-y-2">
+                <div className="h-3.5 w-28 animate-shimmer rounded" />
+                <div className="h-3 w-20 animate-shimmer rounded" />
+              </div>
+            </div>
+            <div className="mt-4 h-3 w-full animate-shimmer rounded" />
+            <div className="mt-2 h-3 w-4/5 animate-shimmer rounded" />
           </div>
-          <div className="h-3 w-3/4 max-w-xs animate-shimmer rounded bg-white/20" />
-          <div className="h-3 w-1/2 max-w-[12rem] animate-shimmer rounded bg-white/20" />
+        )}
+
+        <div
+          className={`relative overflow-hidden bg-black ${
+            dark
+              ? "aspect-[9/16] max-h-[min(78dvh,720px)] w-full max-w-[420px] rounded-2xl ring-1 ring-white/10"
+              : "h-[100dvh] w-full lg:aspect-[9/16] lg:h-[min(82dvh,720px)] lg:w-auto lg:rounded-2xl lg:shadow-xl lg:ring-1 lg:ring-black/10"
+          }`}
+        >
+          <div className="absolute inset-0 animate-pulse bg-white/[0.04]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/70" />
+          <div className={`absolute bottom-0 inset-x-0 space-y-3 p-4 ${dark ? "" : "lg:hidden"}`}>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 animate-shimmer rounded-full bg-white/20" />
+              <div className="h-3.5 w-28 animate-shimmer rounded bg-white/20" />
+            </div>
+            <div className="h-3 w-3/4 max-w-xs animate-shimmer rounded bg-white/20" />
+            <div className="h-3 w-1/2 max-w-[12rem] animate-shimmer rounded bg-white/20" />
+          </div>
+          <div className={`absolute right-3 bottom-24 flex flex-col gap-4 ${dark ? "" : "lg:hidden"}`}>
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-10 w-10 animate-shimmer rounded-full bg-white/20" />
+            ))}
+          </div>
         </div>
-        <div className="absolute right-3 bottom-24 flex flex-col gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-10 w-10 animate-shimmer rounded-full bg-white/20" />
-          ))}
-        </div>
+        {!dark && (
+          <div className="hidden min-w-0 justify-self-start self-end pb-1 lg:flex lg:flex-col lg:items-center lg:gap-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-10 w-10 animate-shimmer rounded-full" />
+            ))}
+          </div>
+        )}
       </div>
+      {!dark && (
+        <div className="fixed bottom-0 left-0 right-0 z-[46] border-t border-border bg-surface/95 px-2 pb-[calc(0.4rem+env(safe-area-inset-bottom))] pt-1 lg:hidden">
+          <div className="mx-auto grid max-w-lg grid-cols-5 items-end gap-0.5">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex h-10 items-center justify-center">
+                <div
+                  className={`animate-pulse ${
+                    i === 3
+                      ? "h-10 w-10 rounded-full bg-[var(--african-orange)]/40"
+                      : "h-4 w-12 rounded bg-surface-tertiary"
+                  }`}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

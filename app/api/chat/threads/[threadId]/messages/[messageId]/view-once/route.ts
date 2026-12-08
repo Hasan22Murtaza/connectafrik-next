@@ -6,7 +6,6 @@ import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import {
   VIEW_ONCE_ALREADY_OPENED,
   VIEW_ONCE_FORBIDDEN,
-  VIEW_ONCE_RECLAIM_MS,
   createViewOnceToken,
   detectViewOnceKind,
   publicViewOnceAttachments,
@@ -67,14 +66,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     if (message.view_once_opened) {
-      const openedAt = message.view_once_opened_at
-        ? new Date(message.view_once_opened_at).getTime()
-        : 0
       const sameViewer = message.view_once_opened_by === user.id
-      const withinReclaim =
-        Number.isFinite(openedAt) && Date.now() - openedAt <= VIEW_ONCE_RECLAIM_MS
-
-      if (!sameViewer || !withinReclaim || !hasStoredMedia) {
+      // Reclaim while Bunny storage still exists — a failed media load must not
+      // permanently burn the one view. Once complete() clears file_url, this fails.
+      if (!sameViewer || !hasStoredMedia) {
         return errorResponse('This View Once message is no longer available', 409, {
           code: VIEW_ONCE_ALREADY_OPENED,
         })

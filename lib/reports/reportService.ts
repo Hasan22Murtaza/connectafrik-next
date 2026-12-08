@@ -336,10 +336,6 @@ export async function createChatUserReport(
     Boolean(thread.group_id) ||
     participantIds.filter((id) => id !== input.reported_by).length > 1
 
-  if (isGroup) {
-    throw new Error('Reporting is only available in direct chats')
-  }
-
   let messageSnapshot = sanitizeMessageSnapshot(input.message_snapshot)
   if (messageSnapshot.length === 0) {
     const { data: recentMessages, error: messagesError } = await client
@@ -363,7 +359,10 @@ export async function createChatUserReport(
     }))
   }
 
-  const notes = sanitizeReportNotes(input.notes)
+  const baseNotes = sanitizeReportNotes(input.notes)
+  const notes = isGroup
+    ? [baseNotes, '[group_report]'].filter(Boolean).join('\n').slice(0, 2000)
+    : baseNotes
 
   const { data, error } = await client
     .from('chat_user_reports')
@@ -375,6 +374,7 @@ export async function createChatUserReport(
       notes,
       message_snapshot: messageSnapshot,
       status: 'pending',
+      is_group_report: isGroup,
     })
     .select('*')
     .single()

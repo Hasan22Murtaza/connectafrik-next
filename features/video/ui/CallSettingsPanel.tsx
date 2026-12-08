@@ -9,6 +9,20 @@ export interface CallDeviceOption {
   label: string;
 }
 
+export interface CallNoiseCancellationControls {
+  /** User preference toggle (default ON when supported). */
+  enabled: boolean;
+  /** Whether a filter enable/disable is in flight. */
+  pending?: boolean;
+  /** Short status shown next to the toggle (On / Off / Unavailable). */
+  statusLabel: string;
+  /** Shown when Krisp cannot run on this browser/device. */
+  unsupportedMessage?: string | null;
+  /** When false, the toggle is disabled (unsupported browser). */
+  supported?: boolean;
+  onEnabledChange: (enabled: boolean) => void;
+}
+
 export interface CallSettingsPanelProps {
   open: boolean;
   onClose: () => void;
@@ -23,6 +37,8 @@ export interface CallSettingsPanelProps {
   onSelectAudioInput?: (deviceId: string) => void;
   onSelectAudioOutput?: (deviceId: string) => void;
   onSelectVideoInput?: (deviceId: string) => void;
+  /** LiveKit Krisp AI noise cancellation (omit on providers without Krisp). */
+  noiseCancellation?: CallNoiseCancellationControls;
 }
 
 const SPEAKER_OPTIONS: { value: SpeakerLevel; label: string }[] = [
@@ -85,6 +101,7 @@ const CallSettingsPanel: React.FC<CallSettingsPanelProps> = ({
   onSelectAudioInput,
   onSelectAudioOutput,
   onSelectVideoInput,
+  noiseCancellation,
 }) => {
   const [mounted, setMounted] = useState(open);
 
@@ -139,6 +156,58 @@ const CallSettingsPanel: React.FC<CallSettingsPanelProps> = ({
               ))}
             </div>
           </div>
+
+          {noiseCancellation ? (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-3">
+                <label
+                  htmlFor="cribstalk-noise-cancellation"
+                  className="text-xs font-medium text-white/50"
+                >
+                  Noise cancellation
+                </label>
+                <span className="text-[11px] text-white/45">{noiseCancellation.statusLabel}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="mt-0.5 text-[11px] leading-snug text-white/45">
+                    Reduces keyboard, fan, traffic, and other background noise
+                  </p>
+                </div>
+                <button
+                  id="cribstalk-noise-cancellation"
+                  type="button"
+                  role="switch"
+                  aria-checked={noiseCancellation.enabled}
+                  aria-label="Toggle noise cancellation"
+                  disabled={
+                    noiseCancellation.supported === false || Boolean(noiseCancellation.pending)
+                  }
+                  onClick={() =>
+                    noiseCancellation.onEnabledChange(!noiseCancellation.enabled)
+                  }
+                  className={`relative h-7 w-12 shrink-0 rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40 ${
+                    noiseCancellation.enabled && noiseCancellation.supported !== false
+                      ? 'bg-white'
+                      : 'bg-white/20'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full transition ${
+                      noiseCancellation.enabled && noiseCancellation.supported !== false
+                        ? 'translate-x-5 bg-black'
+                        : 'translate-x-0 bg-white/80'
+                    }`}
+                  />
+                </button>
+              </div>
+              {noiseCancellation.unsupportedMessage ? (
+                <p className="mt-2 text-[11px] leading-snug text-white/40">
+                  {noiseCancellation.unsupportedMessage}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <DeviceSelect
             label="Microphone"

@@ -10,8 +10,6 @@ import { PostCard } from '@/features/social/components/PostCard'
 import { PostTheaterMedia } from '@/features/social/components/PostTheaterMedia'
 import ShareModal from '@/features/social/components/ShareModal'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
-import { useMembers } from '@/shared/hooks/useMembers'
-import { sendNotification } from '@/shared/services/notificationService'
 import { sharePost } from '@/features/social/services/sharesService'
 
 type PostDetail = Parameters<typeof PostCard>[0]['post']
@@ -65,7 +63,6 @@ const PostDetailPage: React.FC = () => {
   const postId = params?.id as string
   const highlightCommentId = searchParams.get('comment')
   const { user } = useAuth()
-  const { members } = useMembers()
   const [post, setPost] = useState<PostDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<'not_found' | 'failed' | null>(null)
@@ -171,39 +168,6 @@ const PostDetailPage: React.FC = () => {
     }
   }
 
-  const handleSendToMembers = async (memberIds: string[], message: string) => {
-    if (!memberIds.length || !post) return
-
-    const senderName = user?.user_metadata?.full_name || user?.email || 'Someone'
-    const results = await Promise.allSettled(
-      memberIds.map((memberId) =>
-        sendNotification({
-          user_id: memberId,
-          title: 'Post Shared With You',
-          body: message
-            ? `${senderName} shared a post with you: "${message}"`
-            : `${senderName} shared a post with you`,
-          notification_type: 'post_share',
-          data: {
-            type: 'post_share',
-            post_id: post.id,
-            sender_id: user?.id || '',
-            sender_name: senderName,
-            message,
-            url: `/post/${post.id}`,
-          },
-        })
-      )
-    )
-
-    const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
-    if (succeeded > 0) {
-      toast.success(`Shared with ${succeeded} member${succeeded === 1 ? '' : 's'}`)
-    } else {
-      toast.error('Failed to send notifications')
-    }
-  }
-
   const handleDelete = async (id: string) => {
     if (!user || !post || post.author_id !== user.id) return
 
@@ -238,11 +202,6 @@ const PostDetailPage: React.FC = () => {
     if (typeof window === 'undefined') return `/post/${post.id}`
     return `${window.location.origin}/post/${post.id}`
   }, [post])
-
-  const shareMembers = useMemo(
-    () => members.map((member) => ({ id: member.id, name: member.name, avatar_url: member.avatar_url })),
-    [members]
-  )
 
   const isAuthor = Boolean(user && post && post.author_id === user.id)
   const theater = hasPostMedia(post)
@@ -344,8 +303,6 @@ const PostDetailPage: React.FC = () => {
           onClose={() => setShareOpen(false)}
           postUrl={shareUrl}
           postId={post.id}
-          members={shareMembers}
-          onSendToMembers={handleSendToMembers}
           onShared={() => {
             void handleShared()
           }}

@@ -91,6 +91,7 @@ export async function GET(request: NextRequest) {
         state: parsed.state,
         zipcode: parsed.zipcode,
         country: parsed.country,
+        countryCode: parsed.countryCode || null,
         latitude: geo?.lat ?? lat,
         longitude: geo?.lng ?? lng,
       }
@@ -125,6 +126,7 @@ export async function GET(request: NextRequest) {
         state: parsed.state,
         zipcode: parsed.zipcode,
         country: parsed.country,
+        countryCode: parsed.countryCode || null,
         latitude: geo?.lat ?? null,
         longitude: geo?.lng ?? null,
       }
@@ -137,10 +139,13 @@ export async function GET(request: NextRequest) {
       return jsonResponse({ results: [] as { label: string; placeId: string }[] })
     }
 
+    const types = request.nextUrl.searchParams.get('types')?.trim() || ''
+
     const url = new URL('https://maps.googleapis.com/maps/api/place/autocomplete/json')
     url.searchParams.set('input', q)
     url.searchParams.set('key', key)
     if (sessionToken) url.searchParams.set('sessiontoken', sessionToken)
+    if (types) url.searchParams.set('types', types)
 
     const res = await fetch(url.toString(), { cache: 'no-store' })
     const data = (await res.json()) as AutocompleteResponse

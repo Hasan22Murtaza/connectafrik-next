@@ -15,8 +15,16 @@ interface ChatPageViewProps {
 
 export default function ChatPageView({ selectedThreadId }: ChatPageViewProps) {
   const router = useRouter();
-  const { openThread } = useProductionChat();
+  const { openThread, closeThread } = useProductionChat();
   const sidebarSearchRef = useRef<HTMLInputElement>(null);
+  const previousThreadIdRef = useRef<string | undefined>(undefined);
+  const openThreadRef = useRef(openThread);
+  const closeThreadRef = useRef(closeThread);
+
+  useEffect(() => {
+    openThreadRef.current = openThread;
+    closeThreadRef.current = closeThread;
+  }, [openThread, closeThread]);
 
   const focusSidebarSearch = useCallback(() => {
     sidebarSearchRef.current?.focus();
@@ -24,9 +32,14 @@ export default function ChatPageView({ selectedThreadId }: ChatPageViewProps) {
   }, []);
 
   useEffect(() => {
+    const previous = previousThreadIdRef.current;
+    if (previous && previous !== selectedThreadId) {
+      closeThreadRef.current(previous);
+    }
+    previousThreadIdRef.current = selectedThreadId;
     if (!selectedThreadId) return;
-    openThread(selectedThreadId);
-  }, [selectedThreadId, openThread]);
+    openThreadRef.current(selectedThreadId);
+  }, [selectedThreadId]);
 
   const openOnPage = useCallback(
     (threadId: string, seedThread?: ChatThread) => {

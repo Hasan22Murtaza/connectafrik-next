@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
+import { markMessagesDeletedForUser } from '@/lib/chat/chatDeletedFor'
 
 type RouteContext = { params: Promise<{ threadId: string; messageId: string }> }
 
@@ -26,12 +27,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (msgError) return errorResponse(msgError.message, 400)
     if (!message) return errorResponse('Message not found', 404)
 
-    const { error } = await serviceClient.rpc('delete_message_for_user', {
-      p_message_id: messageId,
-      p_user_id: user.id,
-      p_thread_id: threadId,
+    const { error } = await markMessagesDeletedForUser(serviceClient, {
+      threadId,
+      userId: user.id,
+      messageIds: [messageId],
+      skipGloballyDeleted: false,
     })
-    if (error) return errorResponse(error.message, 400)
+    if (error) return errorResponse(error, 400)
 
     return jsonResponse({ success: true })
   } catch (error: any) {

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
+import { markMessagesDeletedForUser } from '@/lib/chat/chatDeletedFor'
 
 type RouteContext = { params: Promise<{ threadId: string }> }
 
@@ -16,16 +17,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return errorResponse('Thread not found or access denied', 404)
     }
 
-    const { data: clearedCount, error } = await serviceClient.rpc(
-      'clear_thread_messages_for_user',
-      {
-        p_thread_id: threadId,
-        p_user_id: user.id,
-      }
-    )
-    if (error) return errorResponse(error.message, 400)
+    const { clearedCount, error } = await markMessagesDeletedForUser(serviceClient, {
+      threadId,
+      userId: user.id,
+    })
+    if (error) return errorResponse(error, 400)
 
-    return jsonResponse({ cleared_count: Number(clearedCount ?? 0) })
+    return jsonResponse({ cleared_count: clearedCount })
   } catch (error: any) {
     if (error?.message === 'Unauthorized' || error?.message === 'Missing Authorization header') {
       return unauthorizedResponse()

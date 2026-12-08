@@ -1,21 +1,33 @@
 export const POST_REPORT_REASONS = [
+  'spam_or_misleading',
+  'harassment',
+  'bullying',
+  'inappropriate_content',
+  'fake_account',
+  'fraud_or_scam',
+  'child_abuse',
+  'other',
   'sexual_content',
   'violent_or_repulsive',
   'hateful_or_abusive',
   'harmful_or_dangerous',
-  'spam_or_misleading',
-  'child_abuse',
 ] as const
 
 export type PostReportReason = (typeof POST_REPORT_REASONS)[number]
 
 export const POST_REPORT_REASON_LABELS: Record<PostReportReason, string> = {
+  spam_or_misleading: 'Spam',
+  harassment: 'Harassment',
+  bullying: 'Bullying',
+  inappropriate_content: 'Inappropriate content',
+  fake_account: 'Fake account',
+  fraud_or_scam: 'Fraud or scam',
+  child_abuse: 'Child safety concern',
+  other: 'Other',
   sexual_content: 'Sexual content',
   violent_or_repulsive: 'Violent or repulsive content',
   hateful_or_abusive: 'Hateful or abusive content',
   harmful_or_dangerous: 'Harmful or dangerous acts',
-  spam_or_misleading: 'Spam or misleading',
-  child_abuse: 'Child abuse',
 }
 
 export const POST_REPORT_REASON_OPTIONS: { value: PostReportReason; label: string }[] =

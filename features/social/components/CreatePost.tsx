@@ -300,9 +300,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     setVisibility(option.value)
                     setShowVisibilityMenu(false)
                   }}
-                  className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover ${
-                    active ? 'bg-surface-secondary/80' : ''
-                  }`}
+                  className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover ${active ? 'bg-surface-secondary/80' : ''
+                    }`}
                 >
                   <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-orange-600' : 'text-content-tertiary'}`} />
                   <span className={`text-sm font-medium ${active ? 'text-orange-700' : 'text-content'}`}>
@@ -427,7 +426,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
     if (!navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(
       (pos) => setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {},
+      () => { },
       { enableHighAccuracy: false, timeout: 8000 }
     )
   }, [showLocationModal, userCoords])
@@ -626,17 +625,17 @@ const CreatePost: React.FC<CreatePostProps> = ({
         tags,
         location: selectedLocation
           ? serializePostLocation({
-              name: selectedLocation.name,
-              address: selectedLocation.address,
-              lat: selectedLocation.lat,
-              lng: selectedLocation.lng,
-            })
+            name: selectedLocation.name,
+            address: selectedLocation.address,
+            lat: selectedLocation.lat,
+            lng: selectedLocation.lng,
+          })
           : undefined,
         ...(groupPostEdit
           ? (() => {
-              const split = splitGroupPostBody(text)
-              return { title: split.title, content: split.content }
-            })()
+            const split = splitGroupPostBody(text)
+            return { title: split.title, content: split.content }
+          })()
           : { content: text, visibility }),
         background_id: media_type === 'none' ? selectedBackgroundId : null,
         feeling: selectedFeeling,
@@ -721,8 +720,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
       >
         {useModalShell ? (
           <>
-            <div className="relative flex shrink-0  border-b border-border px-4 py-3 bg-primary-600">
-              <h2 id="create-post-dialog-title" className=" text-lg font-semibold text-white">
+            <div className="relative flex shrink-0 px-4 py-3 border-b border-gray-200 ">
+              <h2 id="create-post-dialog-title" className=" text-lg font-semibold text-content">
                 {isEditMode ? 'Edit post' : 'Create post'}
               </h2>
               <button
@@ -731,7 +730,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   if (!isSubmitting && !uploading) onCancel?.()
                 }}
                 disabled={isSubmitting || uploading}
-                className="absolute right-2 top-1/2 -translate-y-1/2  p-2 text-gray-100 transition-colors  hover:text-gray-200 disabled:opacity-50"
+                className="absolute right-2 top-1/2 -translate-y-1/2  p-2 text-content transition-colors  hover:text-gray-500 disabled:opacity-50"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
@@ -746,23 +745,23 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 </div>
               )}
               <div className="flex flex-1 items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="flex min-w-0 items-baseline text-[15px] font-semibold leading-tight text-content">
-                  <span className="shrink-0">{profile?.full_name || 'User'}</span>
-                  {selectedLocation && (
-                    <>
-                      <span className="shrink-0 font-normal text-content-secondary">&nbsp;·&nbsp;</span>
-                      <span
-                        className="min-w-0 truncate font-medium text-[var(--african-orange)]"
-                        title={selectedLocation.name}
-                      >
-                        {selectedLocation.name}
-                      </span>
-                    </>
-                  )}
-                </p>
-                <p className="shrink-0 text-xs text-secondary">{profile?.username}</p>
-              </div>
+                <div className="min-w-0 flex-1">
+                  <p className="flex min-w-0 items-baseline text-[15px] font-semibold leading-tight text-content">
+                    <span className="shrink-0">{profile?.full_name || 'User'}</span>
+                    {selectedLocation && (
+                      <>
+                        <span className="shrink-0 font-normal text-content-secondary">&nbsp;·&nbsp;</span>
+                        <span
+                          className="min-w-0 truncate font-medium text-[var(--african-orange)]"
+                          title={selectedLocation.name}
+                        >
+                          {selectedLocation.name}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <p className="shrink-0 text-xs text-secondary">{profile?.username}</p>
+                </div>
                 {visibilityPicker}
 
               </div>
@@ -794,112 +793,109 @@ const CreatePost: React.FC<CreatePostProps> = ({
           </div>
         )}
 
-      <form noValidate onSubmit={handleSubmit} className={useModalShell ? 'flex min-h-0 flex-1 flex-col' : undefined}>
-        <div className={useModalShell ? 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain' : undefined}>
-        {!culturePageMode && !politicsPageMode && (
-          <div className="px-3 sm:px-4 py-2">
-            <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.map(({ value, label, icon, active }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    setCategory(value)
-                    if (value !== 'culture') setCultureSubcategory('')
-                    if (value !== 'politics') setPoliticsSubcategory('')
-                    setShowSubcategories(value === 'culture' || value === 'politics')
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all duration-200 ${
-                    category === value ? active : 'border-border text-content-secondary hover:bg-surface-hover hover:border-gray-300'
-                  }`}
+        <form noValidate onSubmit={handleSubmit} className={useModalShell ? 'flex min-h-0 flex-1 flex-col' : undefined}>
+          <div className={useModalShell ? 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain' : undefined}>
+            {!culturePageMode && !politicsPageMode && (
+              <div className="px-3 sm:px-4 py-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map(({ value, label, icon, active }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => {
+                        setCategory(value)
+                        if (value !== 'culture') setCultureSubcategory('')
+                        if (value !== 'politics') setPoliticsSubcategory('')
+                        setShowSubcategories(value === 'culture' || value === 'politics')
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all duration-200 ${category === value ? active : 'border-border text-content-secondary hover:bg-surface-hover hover:border-gray-300'
+                        }`}
+                    >
+                      <span className="text-sm">{icon}</span>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(culturePageMode || category === 'culture') && (
+              <SubcategoryPicker
+                label="Cultural category"
+                items={CULTURE_SUBCATEGORIES}
+                selected={cultureSubcategory}
+                onSelect={(slug) => { setCultureSubcategory(slug as CultureSubcategorySlug); setShowSubcategories(false) }}
+                show={showSubcategories}
+                onToggle={() => setShowSubcategories(!showSubcategories)}
+                activeStyle="border-emerald-400 bg-emerald-50 text-emerald-700"
+                badgeStyle="bg-emerald-100 text-emerald-700"
+              />
+            )}
+
+            {(politicsPageMode || category === 'politics') && (
+              <SubcategoryPicker
+                label="Political topic"
+                items={POLITICS_SUBCATEGORIES}
+                selected={politicsSubcategory}
+                onSelect={(slug) => { setPoliticsSubcategory(slug as PoliticsSubcategorySlug); setShowSubcategories(false) }}
+                show={showSubcategories}
+                onToggle={() => setShowSubcategories(!showSubcategories)}
+                activeStyle="border-red-400 bg-red-50 text-red-700"
+                badgeStyle="bg-red-100 text-red-700"
+              />
+            )}
+
+            <div className="px-3 sm:px-4">
+              <div
+                className={`rounded-xl transition-all ${selectedBgPreset ? 'px-3 py-3 sm:px-4 sm:py-4 ring-1 ring-black/10' : ''}`}
+                style={selectedBgPreset ? { background: selectedBgPreset.css } : undefined}
+              >
+                <ChatRichTextEditor
+                  ref={contentRef}
+                  value={content}
+                  onChange={handleContentChange}
+                  placeholder={`What's on your mind, ${firstName}?`}
+                  className="w-full"
+                  containerClassName="relative min-w-0 flex-1"
+                  editorClassName={`!max-h-none w-full text-sm sm:text-base leading-relaxed ${selectedBgPreset
+                      ? selectedBgPreset.textClass
+                      : 'text-content'
+                    }`}
+                  placeholderClassName={selectedBgPreset?.placeholderClass ?? ''}
+                  maxLength={2000}
+                  minRows={hasMedia ? 1 : 3}
+                  showToolbar
+                />
+              </div>
+
+              <div className="mt-2 flex min-h-[2.25rem] items-end justify-between gap-2">
+                <div className="flex shrink-0 items-center gap-2">
+                  {!hasMedia && (
+                    <button
+                      type="button"
+                      title="Text backgrounds"
+                      onClick={() => setShowBackgroundModal(true)}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-gradient-to-br from-pink-500 via-amber-300 to-cyan-400 shadow-sm transition-transform active:scale-95"
+                    >
+                      <span className="font-serif text-sm font-bold leading-none text-white drop-shadow-sm">Aa</span>
+                    </button>
+                  )}
+                </div>
+                <div
+                  className={`mb-0.5 flex-1 text-right text-[10px] tabular-nums ${content.length > 1900
+                      ? 'text-red-400'
+                      : !selectedBgPreset
+                        ? 'text-content-tertiary'
+                        : selectedBgPreset.textClass.includes('text-content')
+                          ? 'text-content-secondary'
+                          : 'text-white/70'
+                    }`}
                 >
-                  <span className="text-sm">{icon}</span>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+                  {content.length}/2000
+                </div>
+              </div>
 
-        {(culturePageMode || category === 'culture') && (
-          <SubcategoryPicker
-            label="Cultural category"
-            items={CULTURE_SUBCATEGORIES}
-            selected={cultureSubcategory}
-            onSelect={(slug) => { setCultureSubcategory(slug as CultureSubcategorySlug); setShowSubcategories(false) }}
-            show={showSubcategories}
-            onToggle={() => setShowSubcategories(!showSubcategories)}
-            activeStyle="border-emerald-400 bg-emerald-50 text-emerald-700"
-            badgeStyle="bg-emerald-100 text-emerald-700"
-          />
-        )}
-
-        {(politicsPageMode || category === 'politics') && (
-          <SubcategoryPicker
-            label="Political topic"
-            items={POLITICS_SUBCATEGORIES}
-            selected={politicsSubcategory}
-            onSelect={(slug) => { setPoliticsSubcategory(slug as PoliticsSubcategorySlug); setShowSubcategories(false) }}
-            show={showSubcategories}
-            onToggle={() => setShowSubcategories(!showSubcategories)}
-            activeStyle="border-red-400 bg-red-50 text-red-700"
-            badgeStyle="bg-red-100 text-red-700"
-          />
-        )}
-
-        <div className="px-3 sm:px-4">
-          <div
-            className={`rounded-xl transition-all ${selectedBgPreset ? 'px-3 py-3 sm:px-4 sm:py-4 ring-1 ring-black/10' : ''}`}
-            style={selectedBgPreset ? { background: selectedBgPreset.css } : undefined}
-          >
-            <ChatRichTextEditor
-              ref={contentRef}
-              value={content}
-              onChange={handleContentChange}
-              placeholder={`What's on your mind, ${firstName}?`}
-              className="w-full"
-              containerClassName="relative min-w-0 flex-1"
-              editorClassName={`!max-h-none w-full text-sm sm:text-base leading-relaxed ${
-                selectedBgPreset
-                  ? selectedBgPreset.textClass
-                  : 'text-content'
-              }`}
-              placeholderClassName={selectedBgPreset?.placeholderClass ?? ''}
-              maxLength={2000}
-              minRows={hasMedia ? 1 : 3}
-              showToolbar
-            />
-          </div>
-
-          <div className="mt-2 flex min-h-[2.25rem] items-end justify-between gap-2">
-            <div className="flex shrink-0 items-center gap-2">
-              {!hasMedia && (
-                <button
-                  type="button"
-                  title="Text backgrounds"
-                  onClick={() => setShowBackgroundModal(true)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-gradient-to-br from-pink-500 via-amber-300 to-cyan-400 shadow-sm transition-transform active:scale-95"
-                >
-                  <span className="font-serif text-sm font-bold leading-none text-white drop-shadow-sm">Aa</span>
-                </button>
-              )}
-            </div>
-            <div
-              className={`mb-0.5 flex-1 text-right text-[10px] tabular-nums ${
-                content.length > 1900
-                  ? 'text-red-400'
-                  : !selectedBgPreset
-                    ? 'text-content-tertiary'
-                    : selectedBgPreset.textClass.includes('text-content')
-                      ? 'text-content-secondary'
-                      : 'text-white/70'
-              }`}
-            >
-              {content.length}/2000
-            </div>
-          </div>
-
-          {showBackgroundModal && (
+              {showBackgroundModal && (
                 <div
                   className="fixed inset-0 z-[10200] flex flex-col bg-surface"
                   role="dialog"
@@ -927,9 +923,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
                         type="button"
                         title="No background"
                         onClick={() => handleBackgroundSelection(null)}
-                        className={`flex aspect-square items-center justify-center rounded-xl border-2 bg-surface transition-transform active:scale-95 ${
-                          selectedBackgroundId === null ? 'border-[var(--african-orange)] ring-2 ring-orange-200' : 'border-border'
-                        }`}
+                        className={`flex aspect-square items-center justify-center rounded-xl border-2 bg-surface transition-transform active:scale-95 ${selectedBackgroundId === null ? 'border-[var(--african-orange)] ring-2 ring-orange-200' : 'border-border'
+                          }`}
                       >
                         <Ban className="h-6 w-6 text-content-tertiary" />
                       </button>
@@ -939,9 +934,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
                           type="button"
                           title={p.label}
                           onClick={() => handleBackgroundSelection(p.id)}
-                          className={`aspect-square rounded-xl border-2 transition-transform active:scale-95 ${
-                            selectedBackgroundId === p.id ? 'border-[var(--african-orange)] ring-2 ring-orange-200' : 'border-border-subtle'
-                          }`}
+                          className={`aspect-square rounded-xl border-2 transition-transform active:scale-95 ${selectedBackgroundId === p.id ? 'border-[var(--african-orange)] ring-2 ring-orange-200' : 'border-border-subtle'
+                            }`}
                           style={{ background: p.css }}
                         />
                       ))}
@@ -949,171 +943,168 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   </div>
                 </div>
               )}
-        </div>
-
-        {existingImageUrls.length > 0 && (
-          <MediaGrid>
-            {existingImageUrls.map((url) => (
-              <MediaTile key={url} aspect={existingImageUrls.length === 1 ? 'video' : 'square'}>
-                <img src={url} alt="" className="w-full h-full object-cover" />
-                <RemoveButton onClick={() => removeExistingMedia(url)} />
-              </MediaTile>
-            ))}
-          </MediaGrid>
-        )}
-
-        {existingVideoUrls.map((url) => (
-          <div key={url} className="px-3 sm:px-4 mt-1">
-            <div className="relative rounded-lg overflow-hidden bg-black">
-              <video src={url} controls className="w-full max-h-56 object-contain" />
-              <RemovePill onClick={() => removeExistingMedia(url)} />
             </div>
-          </div>
-        ))}
 
-        {mediaFiles.length > 0 && (
-          <MediaGrid>
-            {mediaFiles.map((file, i) => (
-              <MediaTile
-                key={i}
-                aspect={mediaFiles.length === 1 ? 'video' : mediaFiles.length === 3 && i === 0 ? 'row-span' : 'square'}
-              >
-                {file.type.startsWith('image/') ? (
-                  <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900/80">
-                    <Film className="w-8 h-8 text-white/70" />
-                    <span className="text-[10px] text-white/60 mt-1">{formatFileSize(file.size)}</span>
-                  </div>
-                )}
-                <RemoveButton onClick={() => removeMedia(i)} />
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 to-transparent px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <p className="text-[10px] text-white truncate">{file.name}</p>
+            {existingImageUrls.length > 0 && (
+              <MediaGrid>
+                {existingImageUrls.map((url) => (
+                  <MediaTile key={url} aspect={existingImageUrls.length === 1 ? 'video' : 'square'}>
+                    <img src={url} alt="" className="w-full h-full object-cover" />
+                    <RemoveButton onClick={() => removeExistingMedia(url)} />
+                  </MediaTile>
+                ))}
+              </MediaGrid>
+            )}
+
+            {existingVideoUrls.map((url) => (
+              <div key={url} className="px-3 sm:px-4 mt-1">
+                <div className="relative rounded-lg overflow-hidden bg-black">
+                  <video src={url} controls className="w-full max-h-56 object-contain" />
+                  <RemovePill onClick={() => removeExistingMedia(url)} />
                 </div>
-              </MediaTile>
-            ))}
-          </MediaGrid>
-        )}
-
-        {totalMediaCount >= MAX_FILES && (
-          <p className="text-[10px] text-content-tertiary text-center mt-1">Maximum {MAX_FILES} files</p>
-        )}
-
-        {showVideoUploader && (
-          <div className="px-3 sm:px-4 mt-2">
-            <div className="rounded-lg border border-border  p-2.5">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-semibold text-content uppercase tracking-wide">Upload Video</h4>
-                <button type="button" onClick={() => setShowVideoUploader(false)} className="p-1 rounded-full hover:bg-surface-hover text-content-tertiary hover:text-content-secondary transition-colors">
-                  <X className="w-4 h-4" />
-                </button>
               </div>
-              <VideoUploader
-                onUploadComplete={(url, key) => { setVideoUrl(url); setVideoKey(key); setShowVideoUploader(false); toast.success('Video uploaded!') }}
-                onUploadError={(err) => toast.error(err)}
-              />
-            </div>
-          </div>
-        )}
+            ))}
 
-        {videoUrl && !showVideoUploader && (
-          <div className="px-3 sm:px-4 mt-2">
-            <div className="relative rounded-lg overflow-hidden bg-black">
-              <video src={videoUrl} controls className="w-full max-h-56 object-contain" />
-              <RemovePill onClick={clearVideo} />
-            </div>
-          </div>
-        )}
+            {mediaFiles.length > 0 && (
+              <MediaGrid>
+                {mediaFiles.map((file, i) => (
+                  <MediaTile
+                    key={i}
+                    aspect={mediaFiles.length === 1 ? 'video' : mediaFiles.length === 3 && i === 0 ? 'row-span' : 'square'}
+                  >
+                    {file.type.startsWith('image/') ? (
+                      <img src={URL.createObjectURL(file)} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900/80">
+                        <Film className="w-8 h-8 text-white/70" />
+                        <span className="text-[10px] text-white/60 mt-1">{formatFileSize(file.size)}</span>
+                      </div>
+                    )}
+                    <RemoveButton onClick={() => removeMedia(i)} />
+                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 to-transparent px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <p className="text-[10px] text-white truncate">{file.name}</p>
+                    </div>
+                  </MediaTile>
+                ))}
+              </MediaGrid>
+            )}
 
-        {/* Location Map Preview (Facebook-style) */}
-        {selectedLocation && (
-          <div className="px-3 sm:px-4 mt-2">
-            {/* Map Image */}
-            {selectedLocation.lat !== 0 && selectedLocation.lng !== 0 && GOOGLE_MAPS_API_KEY && (
-              <div className="relative rounded-lg overflow-hidden border border-border">
-                <img
-                  src={`https://maps.googleapis.com/maps/api/staticmap?center=${selectedLocation.lat},${selectedLocation.lng}&zoom=15&size=600x200&scale=2&markers=color:red%7C${selectedLocation.lat},${selectedLocation.lng}&key=${GOOGLE_MAPS_API_KEY}`}
-                  alt="Location map"
-                  className="w-full h-[140px] sm:h-[180px] object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={clearLocation}
-                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/90 shadow-sm flex items-center justify-center text-content-secondary hover:bg-surface hover:text-red-500 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+            {totalMediaCount >= MAX_FILES && (
+              <p className="text-[10px] text-content-tertiary text-center mt-1">Maximum {MAX_FILES} files</p>
+            )}
+
+            {showVideoUploader && (
+              <div className="px-3 sm:px-4 mt-2">
+                <div className="rounded-lg border border-border  p-2.5">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-xs font-semibold text-content uppercase tracking-wide">Upload Video</h4>
+                    <button type="button" onClick={() => setShowVideoUploader(false)} className="p-1 rounded-full hover:bg-surface-hover text-content-tertiary hover:text-content-secondary transition-colors">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <VideoUploader
+                    onUploadComplete={(url, key) => { setVideoUrl(url); setVideoKey(key); setShowVideoUploader(false); toast.success('Video uploaded!') }}
+                    onUploadError={(err) => toast.error(err)}
+                  />
+                </div>
               </div>
             )}
-            {/* Place Info Card */}
-            <div className="flex items-center gap-3 mt-2 mb-1">
-              <div className="w-10 h-10 rounded-lg bg-surface-secondary flex items-center justify-center shrink-0 text-lg">
-                {getPlaceTypeIcon(selectedLocation.types)}
+
+            {videoUrl && !showVideoUploader && (
+              <div className="px-3 sm:px-4 mt-2">
+                <div className="relative rounded-lg overflow-hidden bg-black">
+                  <video src={videoUrl} controls className="w-full max-h-56 object-contain" />
+                  <RemovePill onClick={clearVideo} />
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                {selectedLocation.address && (
-                  <p className="text-[10px] text-content-tertiary uppercase font-semibold tracking-wider leading-tight truncate">
-                    {selectedLocation.types.find(t => ['restaurant', 'cafe', 'store', 'shopping_mall', 'lodging', 'hospital', 'school', 'park', 'gym'].includes(t))?.replace(/_/g, ' ') || 'Location'}
-                  </p>
+            )}
+
+            {/* Location Map Preview (Facebook-style) */}
+            {selectedLocation && (
+              <div className="px-3 sm:px-4 mt-2">
+                {/* Map Image */}
+                {selectedLocation.lat !== 0 && selectedLocation.lng !== 0 && GOOGLE_MAPS_API_KEY && (
+                  <div className="relative rounded-lg overflow-hidden border border-border">
+                    <img
+                      src={`https://maps.googleapis.com/maps/api/staticmap?center=${selectedLocation.lat},${selectedLocation.lng}&zoom=15&size=600x200&scale=2&markers=color:red%7C${selectedLocation.lat},${selectedLocation.lng}&key=${GOOGLE_MAPS_API_KEY}`}
+                      alt="Location map"
+                      className="w-full h-[140px] sm:h-[180px] object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={clearLocation}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/90 shadow-sm flex items-center justify-center text-content-secondary hover:bg-surface hover:text-red-500 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
-                <p className="text-sm font-semibold text-content truncate">{selectedLocation.name}</p>
+                {/* Place Info Card */}
+                <div className="flex items-center gap-3 mt-2 mb-1">
+                  <div className="w-10 h-10 rounded-lg bg-surface-secondary flex items-center justify-center shrink-0 text-lg">
+                    {getPlaceTypeIcon(selectedLocation.types)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    {selectedLocation.address && (
+                      <p className="text-[10px] text-content-tertiary uppercase font-semibold tracking-wider leading-tight truncate">
+                        {selectedLocation.types.find(t => ['restaurant', 'cafe', 'store', 'shopping_mall', 'lodging', 'hospital', 'school', 'park', 'gym'].includes(t))?.replace(/_/g, ' ') || 'Location'}
+                      </p>
+                    )}
+                    <p className="text-sm font-semibold text-content truncate">{selectedLocation.name}</p>
+                  </div>
+                  {/* Remove if no map shown */}
+                  {(selectedLocation.lat === 0 || !GOOGLE_MAPS_API_KEY) && (
+                    <button type="button" onClick={clearLocation} className="p-1.5 rounded-full text-content-tertiary hover:text-red-500 hover:bg-surface-hover transition-colors shrink-0">
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
-              {/* Remove if no map shown */}
-              {(selectedLocation.lat === 0 || !GOOGLE_MAPS_API_KEY) && (
-                <button type="button" onClick={clearLocation} className="p-1.5 rounded-full text-content-tertiary hover:text-red-500 hover:bg-surface-hover transition-colors shrink-0">
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+            )}
+
+            {(selectedFeeling || taggedPeople.length > 0) && (
+              <div className="px-3 sm:px-4 mt-2 flex flex-wrap gap-2">
+                {selectedFeeling ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
+                    <span aria-hidden>{selectedFeeling.emoji}</span>
+                    {feelingSubtitle(selectedFeeling.label, selectedFeeling.emoji)}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFeeling(null)}
+                      className="ml-0.5 rounded-full p-0.5 text-amber-700/70 hover:bg-amber-100 hover:text-amber-900"
+                      aria-label="Remove feeling"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ) : null}
+                {taggedPeople.map((person) => (
+                  <span
+                    key={person.id}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                    {person.full_name || person.username}
+                    <button
+                      type="button"
+                      onClick={() => setTaggedPeople((prev) => prev.filter((p) => p.id !== person.id))}
+                      className="ml-0.5 rounded-full p-0.5 text-blue-700/70 hover:bg-blue-100 hover:text-blue-900"
+                      aria-label={`Remove ${person.full_name || person.username}`}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
           </div>
-        )}
 
-        {(selectedFeeling || taggedPeople.length > 0) && (
-          <div className="px-3 sm:px-4 mt-2 flex flex-wrap gap-2">
-            {selectedFeeling ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
-                <span aria-hidden>{selectedFeeling.emoji}</span>
-                {feelingSubtitle(selectedFeeling.label, selectedFeeling.emoji)}
-                <button
-                  type="button"
-                  onClick={() => setSelectedFeeling(null)}
-                  className="ml-0.5 rounded-full p-0.5 text-amber-700/70 hover:bg-amber-100 hover:text-amber-900"
-                  aria-label="Remove feeling"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </span>
-            ) : null}
-            {taggedPeople.map((person) => (
-              <span
-                key={person.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800"
-              >
-                <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                {person.full_name || person.username}
-                <button
-                  type="button"
-                  onClick={() => setTaggedPeople((prev) => prev.filter((p) => p.id !== person.id))}
-                  className="ml-0.5 rounded-full p-0.5 text-blue-700/70 hover:bg-blue-100 hover:text-blue-900"
-                  aria-label={`Remove ${person.full_name || person.username}`}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
-        </div>
-
-        <div className="mx-3 my-3 shrink-0 sm:mx-4">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 shadow-sm sm:px-3.5">
-            <span className="text-[15px] font-semibold text-content">Add to your post</span>
-            <div className="flex flex-1 items-center justify-end gap-1.5 sm:gap-2">
+          <div className='flex items-baseline gap-2 justify-between w-full border-t border-border-subtle my-2 px-2.5  pt-1'>
+            <div className="flex  items-center justify-end gap-1.5 sm:gap-2">
               <label
-                className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-hover ${
-                  totalMediaCount >= MAX_FILES ? 'cursor-not-allowed opacity-40' : ''
-                }`}
+                className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-hover ${totalMediaCount >= MAX_FILES ? 'cursor-not-allowed opacity-40' : ''
+                  }`}
                 title="Photo"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100">
@@ -1126,9 +1117,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 title="Video"
                 disabled={hasActiveVideo || uploading || isSubmitting}
                 onClick={() => setShowVideoUploader((v) => !v)}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${
-                  hasActiveVideo ? 'ring-2 ring-red-200' : ''
-                }`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${hasActiveVideo ? 'ring-2 ring-red-200' : ''
+                  }`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100">
                   <Film className="h-[18px] w-[18px] text-violet-600" strokeWidth={2} />
@@ -1139,9 +1129,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 title="Tag people"
                 disabled={uploading || isSubmitting || !!groupPostEdit}
                 onClick={() => setShowPeopleTagModal(true)}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${
-                  taggedPeople.length > 0 ? 'ring-2 ring-blue-200' : ''
-                }`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${taggedPeople.length > 0 ? 'ring-2 ring-blue-200' : ''
+                  }`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100">
                   <UserPlus className="h-[18px] w-[18px] text-blue-600" strokeWidth={2} />
@@ -1152,9 +1141,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 title="Feeling"
                 disabled={uploading || isSubmitting || !!groupPostEdit}
                 onClick={() => setShowFeelingModal(true)}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${
-                  selectedFeeling ? 'ring-2 ring-amber-200' : ''
-                }`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${selectedFeeling ? 'ring-2 ring-amber-200' : ''
+                  }`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100">
                   <Smile className="h-[18px] w-[18px] text-amber-600" strokeWidth={2} />
@@ -1165,244 +1153,241 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 title="Check in"
                 disabled={uploading || isSubmitting}
                 onClick={() => setShowLocationModal(true)}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${
-                  selectedLocation ? 'ring-2 ring-orange-200' : ''
-                }`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover disabled:opacity-40 ${selectedLocation ? 'ring-2 ring-orange-200' : ''
+                  }`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-100">
                   <MapPin className="h-[18px] w-[18px] text-red-500" strokeWidth={2} />
                 </span>
               </button>
             </div>
-          </div>
-        </div>
+            {useModalShell ? (
+              <div className="shrink-0">
+                <button
+                  type="submit"
+                  disabled={!isFormValid}
+                  className={`w-full rounded-lg py-2.5 px-4 text-sm font-semibold transition-all duration-200 ${isFormValid
+                      ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)] shadow-sm'
+                      : 'cursor-not-allowed bg-surface-secondary text-content-tertiary'
+                    }`}
+                >
+                  {uploading || isSubmitting ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                      {uploading ? 'Uploading…' : isEditMode ? 'Saving…' : 'Posting…'}
+                    </span>
+                  ) : (
+                    isEditMode ? 'Save' : 'Post'
+                  )}
+                </button>
+              </div>
+            ) : (
 
-        {useModalShell ? (
-          <div className="shrink-0 border-t border-border-subtle bg-surface px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
-            <button
-              type="submit"
-              disabled={!isFormValid}
-              className={`w-full rounded-lg py-2.5 text-sm font-semibold transition-all duration-200 ${
-                isFormValid
-                  ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)] shadow-sm'
-                  : 'cursor-not-allowed bg-surface-secondary text-content-tertiary'
-              }`}
-            >
-              {uploading || isSubmitting ? (
-                <span className="inline-flex items-center justify-center gap-2">
-                  <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                  {uploading ? 'Uploading…' : isEditMode ? 'Saving…' : 'Posting…'}
-                </span>
-              ) : (
-                isEditMode ? 'Save' : 'Post'
-              )}
-            </button>
+              <div className="flex justify-end px-3 pb-3 pt-2 sm:px-4">
+                <button
+                  type="submit"
+                  disabled={!isFormValid}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-5 py-2 text-sm font-semibold transition-all duration-200 ${isFormValid
+                      ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)] shadow-sm hover:shadow'
+                      : 'cursor-not-allowed bg-surface-secondary text-content-tertiary'
+                    }`}
+                >
+                  {uploading || isSubmitting ? (
+                    <>
+                      <div className="h-3.5 w-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                      <span>{uploading ? 'Uploading' : isEditMode ? 'Saving' : 'Posting'}</span>
+                    </>
+                  ) : (
+                    <>
+                      {isEditMode ? <Save className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                      <span>{isEditMode ? 'Save' : 'Post'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="flex justify-end px-3 pb-3 pt-2 sm:px-4">
-            <button
-              type="submit"
-              disabled={!isFormValid}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-5 py-2 text-sm font-semibold transition-all duration-200 ${
-                isFormValid
-                  ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)] shadow-sm hover:shadow'
-                  : 'cursor-not-allowed bg-surface-secondary text-content-tertiary'
-              }`}
-            >
-              {uploading || isSubmitting ? (
-                <>
-                  <div className="h-3.5 w-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                  <span>{uploading ? 'Uploading' : isEditMode ? 'Saving' : 'Posting'}</span>
-                </>
-              ) : (
-                <>
-                  {isEditMode ? <Save className="w-4 h-4" /> : <Send className="w-4 h-4" />}
-                  <span>{isEditMode ? 'Save' : 'Post'}</span>
-                </>
-              )}
-            </button>
+
+        </form>
+
+        {(uploadProgress || isSubmitting) && (
+          <div className={`absolute inset-0 z-20 flex flex-col items-center justify-center bg-surface/75 backdrop-blur-sm ${useModalShell ? 'rounded-t-[20px] sm:rounded-xl' : 'rounded-xl'}`}>
+            <div className="h-10 w-10 rounded-full border-[3px] border-border border-t-[var(--african-orange)] animate-spin" />
+            <span className="text-sm font-medium text-content mt-3">{uploadProgress || (isEditMode ? 'Saving...' : 'Creating post...')}</span>
           </div>
         )}
-      </form>
 
-      {(uploadProgress || isSubmitting) && (
-        <div className={`absolute inset-0 z-20 flex flex-col items-center justify-center bg-surface/75 backdrop-blur-sm ${useModalShell ? 'rounded-t-[20px] sm:rounded-xl' : 'rounded-xl'}`}>
-          <div className="h-10 w-10 rounded-full border-[3px] border-border border-t-[var(--african-orange)] animate-spin" />
-          <span className="text-sm font-medium text-content mt-3">{uploadProgress || (isEditMode ? 'Saving...' : 'Creating post...')}</span>
-        </div>
-      )}
+        {/* Hidden attribution div for PlacesService */}
+        <div ref={placesAttrRef} className="hidden" />
 
-      {/* Hidden attribution div for PlacesService */}
-      <div ref={placesAttrRef} className="hidden" />
+        {/* Full-Screen Location Search Modal (Facebook-style) */}
+        {showLocationModal && (
+          <div className="fixed inset-0 z-[10200] flex flex-col bg-surface" onClick={(e) => e.stopPropagation()}>
+            {/* Modal Header */}
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0">
+              <button
+                type="button"
+                onClick={() => { setShowLocationModal(false); setLocationQuery(''); setSearchResults([]) }}
+                className="p-1 -ml-1 rounded-full text-content-secondary hover:bg-surface-hover transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h2 className="font-bold text-base sm:text-lg text-content">Search for location</h2>
+            </div>
 
-      {/* Full-Screen Location Search Modal (Facebook-style) */}
-      {showLocationModal && (
-        <div className="fixed inset-0 z-[10200] flex flex-col bg-surface" onClick={(e) => e.stopPropagation()}>
-          {/* Modal Header */}
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0">
-            <button
-              type="button"
-              onClick={() => { setShowLocationModal(false); setLocationQuery(''); setSearchResults([]) }}
-              className="p-1 -ml-1 rounded-full text-content-secondary hover:bg-surface-hover transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h2 className="font-bold text-base sm:text-lg text-content">Search for location</h2>
-          </div>
+            {/* Search Bar */}
+            <div className="px-4 py-3 border-b border-border-subtle shrink-0">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-content-tertiary" />
+                <input
+                  ref={locationInputRef}
+                  type="text"
+                  placeholder="Where are you?"
+                  value={locationQuery}
+                  onChange={(e) => setLocationQuery(e.target.value)}
+                  className="w-full pl-9 pr-10 py-2.5 text-sm rounded-full border border-border  focus:outline-none focus:ring-2 focus:ring-orange-200 focus:border-orange-300 focus:bg-surface placeholder-gray-400 transition-all"
+                />
+                {loadingPlaces && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-content-tertiary animate-spin" />}
+                {locationQuery && !loadingPlaces && (
+                  <button
+                    type="button"
+                    onClick={() => { setLocationQuery(''); setSearchResults([]) }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-content-tertiary hover:text-content-secondary"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
 
-          {/* Search Bar */}
-          <div className="px-4 py-3 border-b border-border-subtle shrink-0">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-content-tertiary" />
-              <input
-                ref={locationInputRef}
-                type="text"
-                placeholder="Where are you?"
-                value={locationQuery}
-                onChange={(e) => setLocationQuery(e.target.value)}
-                className="w-full pl-9 pr-10 py-2.5 text-sm rounded-full border border-border  focus:outline-none focus:ring-2 focus:ring-orange-200 focus:border-orange-300 focus:bg-surface placeholder-gray-400 transition-all"
-              />
-              {loadingPlaces && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-content-tertiary animate-spin" />}
-              {locationQuery && !loadingPlaces && (
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto">
+              {/* Use Current Location */}
+              {mapsLoaded && (
                 <button
                   type="button"
-                  onClick={() => { setLocationQuery(''); setSearchResults([]) }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-content-tertiary hover:text-content-secondary"
+                  onClick={useCurrentLocation}
+                  disabled={loadingPlaces}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover transition-colors border-b border-border-subtle"
                 >
-                  <X className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                    <Navigation className="w-5 h-5 text-blue-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-content">Use current location</p>
+                    <p className="text-xs text-content-tertiary">Detect your location automatically</p>
+                  </div>
                 </button>
+              )}
+
+              {/* Search Results */}
+              {locationQuery.trim() && searchResults.length > 0 && (
+                <div>
+                  <div className="px-4 pt-3 pb-1">
+                    <h3 className="text-xs font-semibold text-content-secondary uppercase tracking-wider">Results</h3>
+                  </div>
+                  {searchResults.map((place) => (
+                    <button
+                      key={place.placeId}
+                      type="button"
+                      onClick={() => handleSelectPlace(place)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-surface-secondary flex items-center justify-center shrink-0 text-lg">
+                        {getPlaceTypeIcon(place.types)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-content truncate">{place.name}</p>
+                        {place.address && <p className="text-xs text-content-tertiary truncate">{place.address}</p>}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* No results */}
+              {locationQuery.trim() && !loadingPlaces && searchResults.length === 0 && mapsLoaded && (
+                <div className="flex flex-col items-center justify-center py-12 text-content-tertiary">
+                  <MapPin className="w-8 h-8 mb-2 opacity-40" />
+                  <p className="text-sm">No places found</p>
+                </div>
+              )}
+
+              {/* Suggested Nearby Places */}
+              {!locationQuery.trim() && (
+                <div>
+                  <div className="px-4 pt-3 pb-1">
+                    <h3 className="text-xs font-semibold text-content-secondary uppercase tracking-wider">Suggested</h3>
+                  </div>
+                  {loadingNearby && (
+                    <div className="flex items-center gap-3 px-4 py-6">
+                      <Loader2 className="w-5 h-5 text-content-tertiary animate-spin" />
+                      <p className="text-sm text-content-tertiary">Finding nearby places...</p>
+                    </div>
+                  )}
+                  {!loadingNearby && suggestedPlaces.length === 0 && !mapsLoaded && (
+                    <div className="flex items-center gap-3 px-4 py-6">
+                      <Loader2 className="w-5 h-5 text-content-tertiary animate-spin" />
+                      <p className="text-sm text-content-tertiary">Loading maps...</p>
+                    </div>
+                  )}
+                  {!loadingNearby && suggestedPlaces.length === 0 && mapsLoaded && (
+                    <div className="px-4 py-6 text-center">
+                      <p className="text-sm text-content-tertiary">Search for a location above</p>
+                      <p className="text-xs text-content-tertiary mt-1">Allow location access for nearby suggestions</p>
+                    </div>
+                  )}
+                  {suggestedPlaces.map((place) => (
+                    <button
+                      key={place.placeId}
+                      type="button"
+                      onClick={() => handleSelectPlace(place)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-surface-secondary flex items-center justify-center shrink-0 text-lg">
+                        {getPlaceTypeIcon(place.types)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-content truncate">{place.name}</p>
+                        {place.address && <p className="text-xs text-content-tertiary truncate">{place.address}</p>}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Loading Maps */}
+              {!mapsLoaded && locationQuery.trim() && (
+                <div className="flex items-center justify-center gap-2 py-8">
+                  <Loader2 className="w-5 h-5 text-content-tertiary animate-spin" />
+                  <span className="text-sm text-content-tertiary">Loading maps...</span>
+                </div>
               )}
             </div>
           </div>
+        )}
 
-          {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto">
-            {/* Use Current Location */}
-            {mapsLoaded && (
-              <button
-                type="button"
-                onClick={useCurrentLocation}
-                disabled={loadingPlaces}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover transition-colors border-b border-border-subtle"
-              >
-                <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                  <Navigation className="w-5 h-5 text-blue-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-content">Use current location</p>
-                  <p className="text-xs text-content-tertiary">Detect your location automatically</p>
-                </div>
-              </button>
-            )}
+        {showFeelingModal && (
+          <PostFeelingPicker
+            initial={selectedFeeling}
+            onClose={() => setShowFeelingModal(false)}
+            onDone={(feeling) => {
+              setSelectedFeeling(feeling)
+              setShowFeelingModal(false)
+            }}
+          />
+        )}
 
-            {/* Search Results */}
-            {locationQuery.trim() && searchResults.length > 0 && (
-              <div>
-                <div className="px-4 pt-3 pb-1">
-                  <h3 className="text-xs font-semibold text-content-secondary uppercase tracking-wider">Results</h3>
-                </div>
-                {searchResults.map((place) => (
-                  <button
-                    key={place.placeId}
-                    type="button"
-                    onClick={() => handleSelectPlace(place)}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-surface-secondary flex items-center justify-center shrink-0 text-lg">
-                      {getPlaceTypeIcon(place.types)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-content truncate">{place.name}</p>
-                      {place.address && <p className="text-xs text-content-tertiary truncate">{place.address}</p>}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* No results */}
-            {locationQuery.trim() && !loadingPlaces && searchResults.length === 0 && mapsLoaded && (
-              <div className="flex flex-col items-center justify-center py-12 text-content-tertiary">
-                <MapPin className="w-8 h-8 mb-2 opacity-40" />
-                <p className="text-sm">No places found</p>
-              </div>
-            )}
-
-            {/* Suggested Nearby Places */}
-            {!locationQuery.trim() && (
-              <div>
-                <div className="px-4 pt-3 pb-1">
-                  <h3 className="text-xs font-semibold text-content-secondary uppercase tracking-wider">Suggested</h3>
-                </div>
-                {loadingNearby && (
-                  <div className="flex items-center gap-3 px-4 py-6">
-                    <Loader2 className="w-5 h-5 text-content-tertiary animate-spin" />
-                    <p className="text-sm text-content-tertiary">Finding nearby places...</p>
-                  </div>
-                )}
-                {!loadingNearby && suggestedPlaces.length === 0 && !mapsLoaded && (
-                  <div className="flex items-center gap-3 px-4 py-6">
-                    <Loader2 className="w-5 h-5 text-content-tertiary animate-spin" />
-                    <p className="text-sm text-content-tertiary">Loading maps...</p>
-                  </div>
-                )}
-                {!loadingNearby && suggestedPlaces.length === 0 && mapsLoaded && (
-                  <div className="px-4 py-6 text-center">
-                    <p className="text-sm text-content-tertiary">Search for a location above</p>
-                    <p className="text-xs text-content-tertiary mt-1">Allow location access for nearby suggestions</p>
-                  </div>
-                )}
-                {suggestedPlaces.map((place) => (
-                  <button
-                    key={place.placeId}
-                    type="button"
-                    onClick={() => handleSelectPlace(place)}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-hover transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-surface-secondary flex items-center justify-center shrink-0 text-lg">
-                      {getPlaceTypeIcon(place.types)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-content truncate">{place.name}</p>
-                      {place.address && <p className="text-xs text-content-tertiary truncate">{place.address}</p>}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Loading Maps */}
-            {!mapsLoaded && locationQuery.trim() && (
-              <div className="flex items-center justify-center gap-2 py-8">
-                <Loader2 className="w-5 h-5 text-content-tertiary animate-spin" />
-                <span className="text-sm text-content-tertiary">Loading maps...</span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {showFeelingModal && (
-        <PostFeelingPicker
-          initial={selectedFeeling}
-          onClose={() => setShowFeelingModal(false)}
-          onDone={(feeling) => {
-            setSelectedFeeling(feeling)
-            setShowFeelingModal(false)
-          }}
-        />
-      )}
-
-      {showPeopleTagModal && (
-        <PostPeopleTagPicker
-          initial={taggedPeople}
-          onClose={() => setShowPeopleTagModal(false)}
-          onDone={(people) => {
-            setTaggedPeople(people)
-            setShowPeopleTagModal(false)
-          }}
-        />
-      )}
+        {showPeopleTagModal && (
+          <PostPeopleTagPicker
+            initial={taggedPeople}
+            onClose={() => setShowPeopleTagModal(false)}
+            onDone={(people) => {
+              setTaggedPeople(people)
+              setShowPeopleTagModal(false)
+            }}
+          />
+        )}
       </div>
     </>
   )
@@ -1438,9 +1423,8 @@ function SubcategoryPicker({
               key={cat.slug}
               type="button"
               onClick={() => onSelect(cat.slug)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all duration-150 ${
-                selected === cat.slug ? activeStyle : 'border-border text-content-secondary hover:bg-surface-hover'
-              }`}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all duration-150 ${selected === cat.slug ? activeStyle : 'border-border text-content-secondary hover:bg-surface-hover'
+                }`}
             >
               <span>{cat.icon}</span>
               {cat.name}

@@ -15,6 +15,11 @@ import {
   isYouthNavActive,
 } from '@/features/youth-leadership/constants/nav'
 
+function youthNavTourKey(href: string) {
+  if (href === '/youth-leadership') return 'programs'
+  return href.replace('/youth-leadership/', '').split('/')[0] || 'programs'
+}
+
 const ICONS: Record<string, typeof Award> = {
   '/youth-leadership': Award,
   '/youth-leadership/community': Users,
@@ -29,16 +34,20 @@ export function YouthLeadershipSidebar() {
 
   return (
     <aside className="h-full w-full shrink-0 border-r border-border px-2 py-4 md:w-48">
-      <h2 className="mb-4 px-1 text-lg font-semibold text-content">Youth Leadership</h2>
+      <h2 className="mb-4 px-1 font-semibold leading-tight text-content">
+        Youth Leadership
+      </h2>
 
       <nav className="space-y-0.5" aria-label="Youth Leadership sections">
         {YOUTH_NAV_ITEMS.map((item) => {
           const active = isYouthNavActive(pathname, item)
           const Icon = ICONS[item.href] ?? Award
+
           return (
             <Link
               key={item.href}
               href={item.href}
+              data-tour={`youth-nav-${youthNavTourKey(item.href)}`}
               aria-current={active ? 'page' : undefined}
               className={`group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-200 ${
                 active

@@ -18,14 +18,13 @@ import {
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useReels, useUpdateReel, useDeleteReel } from '@/shared/hooks/useReels'
-import { useMembers } from '@/shared/hooks/useMembers'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 import ReelShortsSlide from '@/features/social/components/ReelShortsSlide'
 import ShareModal from '@/features/social/components/ShareModal'
 import ReelComments from '@/features/social/components/ReelComments'
 import { ReportReelModal } from '@/features/social/components/ReportReelModal'
 import { ReelsNav } from '@/features/social/components/ReelsNav'
 import { trackEvent } from '@/features/social/services/engagementTracking'
-import { sendNotification } from '@/shared/services/notificationService'
 import {
   REEL_CATEGORIES,
   MAX_REEL_TITLE_LENGTH,
@@ -63,7 +62,6 @@ export function ReelsVerticalFeed({
   })
 
   const scrollRef = useRef<HTMLDivElement>(null)
-  const sentinelRef = useRef<HTMLDivElement>(null)
   const [commentsPanelEl, setCommentsPanelEl] = useState<HTMLDivElement | null>(null)
   const intersectionRatiosRef = useRef<Map<string, number>>(new Map())
   const [activeReelId, setActiveReelId] = useState<string | null>(null)
@@ -102,7 +100,7 @@ export function ReelsVerticalFeed({
     return true
   }, [enabled, feed, user?.id])
 
-  const { reels, loading, error, hasMore, loadMore, refresh, removeReel, patchReel } = useReels(
+  const { reels, loading, loadingMore, error, hasMore, loadMore, refresh, removeReel, patchReel } = useReels(
     reelFilters,
     sortOptions,
     {
@@ -111,8 +109,6 @@ export function ReelsVerticalFeed({
   )
   const { updateReel, loading: updating } = useUpdateReel()
   const { deleteReel, loading: deleting } = useDeleteReel()
-  const { members } = useMembers()
-  const memoizedMembers = useMemo(() => members, [members])
   const { confirm, dialog } = useConfirmDialog()
   const [reportReelId, setReportReelId] = useState<string | null>(null)
 
@@ -195,22 +191,6 @@ export function ReelsVerticalFeed({
     return () => observer.disconnect()
   }, [reels])
 
-  useEffect(() => {
-    const root = scrollRef.current
-    const sentinel = sentinelRef.current
-    if (!root || !sentinel || !hasMore) return
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const [e] = entries
-        if (e?.isIntersecting && !loading) loadMore()
-      },
-      { root, rootMargin: '400px 0px' }
-    )
-    io.observe(sentinel)
-    return () => io.disconnect()
-  }, [hasMore, loading, loadMore, reels.length])
-
   const handleLikeTracked = useCallback(
     (reelId: string) => {
       if (user?.id) trackEvent.like(user.id, reelId, 'reel')
@@ -261,7 +241,11 @@ export function ReelsVerticalFeed({
     setEditTitle(reel.title)
     setEditDescription(reel.description || '')
     setEditCategory(reel.category)
-    setEditTags(reel.tags || [])
+    setEditTags(
+      Array.from(
+        new Set((reel.tags || []).map((tag) => tag.trim().toLowerCase()).filter(Boolean))
+      )
+    )
     setEditIsPublic(reel.is_public)
     setEditNewTag('')
   }, [])
@@ -313,13 +297,25 @@ export function ReelsVerticalFeed({
   )
 
   const addEditTag = useCallback(() => {
-    if (editNewTag.trim() && editTags.length < MAX_REEL_TAGS) {
-      const tag = editNewTag.trim().toLowerCase()
-      if (!editTags.includes(tag)) {
-        setEditTags([...editTags, tag])
-        setEditNewTag('')
-      }
+    const tag = editNewTag.trim().toLowerCase()
+    if (!tag) return
+
+    if (editTags.some((existingTag) => existingTag.trim().toLowerCase() === tag)) {
+      toast.error('This tag has already been added')
+      setEditNewTag('')
+      return
     }
+
+    setEditTags((currentTags) => {
+      if (
+        currentTags.length >= MAX_REEL_TAGS ||
+        currentTags.some((existingTag) => existingTag.trim().toLowerCase() === tag)
+      ) {
+        return currentTags
+      }
+      return [...currentTags, tag]
+    })
+    setEditNewTag('')
   }, [editNewTag, editTags])
 
   const removeEditTag = useCallback(
@@ -327,44 +323,6 @@ export function ReelsVerticalFeed({
       setEditTags(editTags.filter((tag) => tag !== tagToRemove))
     },
     [editTags]
-  )
-
-  const handleSendToMembers = useCallback(
-    async (memberIds: string[], message: string) => {
-      if (!memberIds.length) {
-        toast.success('No members selected')
-        return
-      }
-      const senderName = user?.user_metadata?.full_name || user?.email || 'Someone'
-      const reelId = shareModalState.reelId
-      const results = await Promise.allSettled(
-        memberIds.map((memberId) =>
-          sendNotification({
-            user_id: memberId,
-            title: 'Reel Shared With You',
-            body: message
-              ? `${senderName} shared a reel with you: "${message}"`
-              : `${senderName} shared a reel with you`,
-            notification_type: 'post_share',
-            data: {
-              type: 'reel_share',
-              reel_id: reelId || '',
-              sender_id: user?.id || '',
-              sender_name: senderName,
-              message,
-              url: `/reels/${reelId}`,
-            },
-          })
-        )
-      )
-      const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
-      if (succeeded > 0) {
-        toast.success(`Shared with ${succeeded} member${succeeded === 1 ? '' : 's'}`)
-      } else {
-        toast.error('Failed to send notifications')
-      }
-    },
-    [user, shareModalState.reelId]
   )
 
   const shouldLoadMedia = useCallback(
@@ -471,9 +429,8 @@ export function ReelsVerticalFeed({
             )}
 
             <div
-              className={`absolute top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-3 lg:flex ${
-                showCommentsFor ? 'right-6' : 'right-4'
-              }`}
+              className={`absolute top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-3 lg:flex ${showCommentsFor ? 'right-6' : 'right-4'
+                }`}
             >
               <button
                 type="button"
@@ -502,39 +459,56 @@ export function ReelsVerticalFeed({
             </div>
 
             <div
+              id="reels-vertical-scroll"
               ref={scrollRef}
               className="h-[100dvh] w-full overflow-y-auto overflow-x-hidden overscroll-y-contain scroll-smooth bg-surface [-webkit-overflow-scrolling:touch] snap-y snap-mandatory pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-14 sm:pt-16 lg:h-[calc(100dvh-4.5rem)] lg:pb-0 lg:pt-0"
               style={{ scrollSnapStop: 'always' } as React.CSSProperties}
             >
-              {reels.map((reel, index) => (
-                <ReelShortsSlide
-                  key={reel.id}
-                  reel={reel}
-                  isActive={activeReelId === reel.id}
-                  loadMedia={shouldLoadMedia(index)}
-                  onLikeTracked={handleLikeTracked}
-                  onComment={() => handleCommentOpen(reel.id)}
-                  onShare={() => handleShare(reel.id)}
-                  isOwner={!!user?.id && user.id === reel.author_id}
-                  onEdit={() => openEditModal(reel)}
-                  onDelete={() => handleDelete(reel.id)}
-                  onReport={() => setReportReelId(reel.id)}
-                  onNotInterested={() => handleNotInterested(reel.id)}
-                />
-              ))}
-
-              {hasMore && (
-                <div
-                  ref={sentinelRef}
-                  className="flex h-24 w-full shrink-0 snap-start items-center justify-center bg-surface"
-                  aria-hidden
-                >
-                  {loading && (
-                    <div className="h-16 w-10 animate-shimmer rounded-lg" aria-hidden />
-                  )}
-                </div>
-              )}
+              <SmartInfiniteScroll
+                dataLength={reels.length}
+                next={loadMore}
+                hasMore={hasMore}
+                loadingMore={loadingMore}
+                // ~3 full-viewport slides ahead; index prefetch also covers snap feeds
+                scrollThreshold="2400px"
+                scrollableTarget="reels-vertical-scroll"
+                enabled={reelsEnabled && reels.length > 0}
+                activeIndex={activeIndex}
+                prefetchRemaining={3}
+                className="!overflow-visible !h-auto"
+                style={{ overflow: 'visible', height: 'auto' }}
+                // Keep package loader empty — snap feeds use a non-snapping overlay below
+                loader={null}
+              >
+                {reels.map((reel, index) => (
+                  <ReelShortsSlide
+                    key={reel.id}
+                    reel={reel}
+                    isActive={activeReelId === reel.id}
+                    loadMedia={shouldLoadMedia(index)}
+                    onLikeTracked={handleLikeTracked}
+                    onComment={() => handleCommentOpen(reel.id)}
+                    onShare={() => handleShare(reel.id)}
+                    isOwner={!!user?.id && user.id === reel.author_id}
+                    onEdit={() => openEditModal(reel)}
+                    onDelete={() => handleDelete(reel.id)}
+                    onReport={() => setReportReelId(reel.id)}
+                    onNotInterested={() => handleNotInterested(reel.id)}
+                  />
+                ))}
+              </SmartInfiniteScroll>
             </div>
+
+            {/* Catch-up indicator — never a snap target; only when user is on last loaded reel */}
+            {loadingMore && hasMore && activeIndex >= Math.max(0, reels.length - 1) && (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center lg:bottom-8"
+                aria-busy="true"
+                aria-live="polite"
+              >
+                <div className="h-1.5 w-28 animate-shimmer rounded-full bg-surface-tertiary/90" />
+              </div>
+            )}
           </div>
 
           {showCommentsFor && (
@@ -564,8 +538,7 @@ export function ReelsVerticalFeed({
           onClose={() => setShareModalState({ open: false, reelId: null })}
           postUrl={shareUrl}
           postId={activeShareReel.id}
-          members={memoizedMembers}
-          onSendToMembers={handleSendToMembers}
+          shareContentType="reel"
         />
       )}
 
@@ -582,138 +555,171 @@ export function ReelsVerticalFeed({
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="max-h-[calc(90vh-4rem)] space-y-5 overflow-y-auto p-5">
-              {editingReel.thumbnail_url && (
-                <div className="flex justify-center">
-                  <img
-                    src={editingReel.thumbnail_url}
-                    alt={editingReel.title}
-                    className="h-44 w-32 rounded-lg border border-border object-cover"
+            <form onSubmit={handleEditSubmit} className="p-5">
+              <div className="max-h-[calc(90vh-10rem)] space-y-5 overflow-y-auto py-4">
+                {editingReel.thumbnail_url && (
+                  <div className="flex justify-center">
+                    <img
+                      src={editingReel.thumbnail_url}
+                      alt={editingReel.title}
+                      className="h-44 w-32 rounded-lg border border-border object-cover"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-content">Title *</label>
+                  <input
+                    type="text"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    placeholder="Give your reel a title..."
+                    className="input-field"
+                    maxLength={MAX_REEL_TITLE_LENGTH}
+                    required
                   />
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-content">Title *</label>
-                <input
-                  type="text"
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  placeholder="Give your reel a title..."
-                  className="input-field"
-                  maxLength={MAX_REEL_TITLE_LENGTH}
-                  required
-                />
-                <div className="mt-1 text-right text-xs text-content-tertiary">
-                  {editTitle.length}/{MAX_REEL_TITLE_LENGTH}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-content">Description</label>
-                <textarea
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                  placeholder="Tell people what this reel is about..."
-                  rows={3}
-                  className="w-full resize-none rounded-lg border border-border px-3 py-2 text-sm text-content placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  maxLength={MAX_REEL_DESCRIPTION_LENGTH}
-                ></textarea>
-                <div className="mt-1 text-right text-xs text-content-tertiary">
-                  {editDescription.length}/{MAX_REEL_DESCRIPTION_LENGTH}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-content">Category</label>
-                <select
-                  value={editCategory}
-                  onChange={(e) => setEditCategory(e.target.value as ReelCategory)}
-                  className="input-field"
-                >
-                  {REEL_CATEGORIES.map((cat) => (
-                    <option key={cat.value} value={cat.value}>
-                      {cat.icon} {cat.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-content">Tags</label>
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={editNewTag}
-                      onChange={(e) => setEditNewTag(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          addEditTag()
-                        }
-                      }}
-                      placeholder="Add a tag..."
-                      className="input-field flex-1"
-                      maxLength={20}
-                    />
-                    <button
-                      type="button"
-                      onClick={addEditTag}
-                      disabled={!editNewTag.trim() || editTags.length >= MAX_REEL_TAGS}
-                      className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      Add
-                    </button>
+                  <div className="mt-1 text-right text-xs text-content-tertiary">
+                    {editTitle.length}/{MAX_REEL_TITLE_LENGTH}
                   </div>
-                  {editTags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {editTags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs text-content"
-                        >
-                          <Tag className="h-3 w-3" />
-                          <span>{tag}</span>
-                          <button type="button" onClick={() => removeEditTag(tag)} className="text-content-tertiary hover:text-gray-600">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-content">Description</label>
+                  <textarea
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    placeholder="Tell people what this reel is about..."
+                    rows={3}
+                    className="input-field resize-none"
+                    maxLength={MAX_REEL_DESCRIPTION_LENGTH}
+                  ></textarea>
+                  <div className="mt-1 text-right text-xs text-content-tertiary">
+                    {editDescription.length}/{MAX_REEL_DESCRIPTION_LENGTH}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-content">Category</label>
+                  <select
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value as ReelCategory)}
+                    className="input-field"
+                  >
+                    {REEL_CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-content">Tags</label>
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={editNewTag}
+                        onChange={(e) => setEditNewTag(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            addEditTag()
+                          }
+                        }}
+                        placeholder="Add a tag..."
+                        className="input-field flex-1"
+                        maxLength={20}
+                      />
+                      <button
+                        type="button"
+                        onClick={addEditTag}
+                        disabled={!editNewTag.trim() || editTags.length >= MAX_REEL_TAGS}
+                        className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Add
+                      </button>
                     </div>
-                  )}
-                  <div className="text-xs text-content-tertiary">
-                    {editTags.length}/{MAX_REEL_TAGS} tags
+                    {editTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {editTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs text-content"
+                          >
+                            <Tag className="h-3 w-3" />
+                            <span>{tag}</span>
+                            <button type="button" onClick={() => removeEditTag(tag)} className="text-content-tertiary hover:text-gray-600">
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="text-xs text-content-tertiary">
+                      {editTags.length}/{MAX_REEL_TAGS} tags
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-content">
+                    Privacy
+                  </label>
+
+                  <div className="flex items-center gap-6">
+                    {/* Public */}
+                    <label className="flex cursor-pointer items-center gap-2.5">
+                      <input
+                        type="radio"
+                        name="privacy"
+                        checked={editIsPublic}
+                        onChange={() => setEditIsPublic(true)}
+                        className="peer sr-only"
+                      />
+
+                      <span
+                        className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition-all ${editIsPublic
+                            ? "border-[#F97316]"
+                            : "border-gray-400 dark:border-gray-500"
+                          }`}
+                      >
+                        {editIsPublic && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
+                        )}
+                      </span>
+
+                      <Globe className="h-4 w-4 text-[#F97316]" />
+                      <span className="text-sm font-medium text-content">Public</span>
+                    </label>
+
+                    {/* Private */}
+                    <label className="flex cursor-pointer items-center gap-2.5">
+                      <input
+                        type="radio"
+                        name="privacy"
+                        checked={!editIsPublic}
+                        onChange={() => setEditIsPublic(false)}
+                        className="peer sr-only"
+                      />
+
+                      <span
+                        className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 transition-all ${!editIsPublic
+                            ? "border-[#F97316]"
+                            : "border-gray-400 dark:border-gray-500"
+                          }`}
+                      >
+                        {!editIsPublic && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
+                        )}
+                      </span>
+
+                      <Lock className="h-4 w-4 text-[#F97316]" />
+                      <span className="text-sm font-medium text-content">Private</span>
+                    </label>
                   </div>
                 </div>
               </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-content">Privacy</label>
-                <div className="flex gap-4">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      checked={editIsPublic}
-                      onChange={() => setEditIsPublic(true)}
-                      className="text-primary-600 focus:ring-primary-500"
-                    />
-                    <Globe className="h-4 w-4 text-gray-500" />
-                    <span className="text-sm text-content">Public</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      checked={!editIsPublic}
-                      onChange={() => setEditIsPublic(false)}
-                      className="text-primary-600 focus:ring-primary-500"
-                    />
-                    <Lock className="h-4 w-4 text-gray-500" />
-                    <span className="text-sm text-content">Private</span>
-                  </label>
-                </div>
-              </div>
-
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <button
                   type="button"
@@ -762,6 +768,7 @@ export function ReelsVerticalFeed({
           </div>
         </div>
       )}
+
       {reportReelId && (
         <ReportReelModal
           reelId={reportReelId}

@@ -4,6 +4,8 @@ import React from 'react'
 import { MessageSquare } from '@/shared/icons'
 import { PostCard } from '@/features/social/components/PostCard'
 import CommentsSection from '@/features/social/components/CommentsSection'
+import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 
 interface PostWithAuthor {
   id: string; content: string
@@ -42,6 +44,10 @@ interface PostsTabProps {
   onEdit?: (postId: string, updates: { content: string; category: 'politics' | 'culture' | 'general'; media_urls?: string[]; media_type?: string; tags?: string[]; background_id?: string | null }) => void
   onEmojiReaction: (postId: string, emoji: string) => void
   onCloseComments: () => void
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
+  scrollEnabled?: boolean
 }
 
 const PostsTab: React.FC<PostsTabProps> = ({
@@ -59,6 +65,10 @@ const PostsTab: React.FC<PostsTabProps> = ({
   onEdit,
   onEmojiReaction,
   onCloseComments,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
+  scrollEnabled = true,
 }) => {
   if (posts.length === 0) {
     return (
@@ -72,7 +82,7 @@ const PostsTab: React.FC<PostsTabProps> = ({
     )
   }
 
-  return (
+  const list = (
     <div className="space-y-2 sm:space-y-4">
       {posts.map((post) => (
         <React.Fragment key={post.id}>
@@ -101,6 +111,36 @@ const PostsTab: React.FC<PostsTabProps> = ({
         </React.Fragment>
       ))}
     </div>
+  )
+
+  if (!onLoadMore) {
+    return list
+  }
+
+  return (
+    <SmartInfiniteScroll
+      dataLength={posts.length}
+      next={onLoadMore}
+      hasMore={hasMore}
+      loadingMore={loadingMore}
+      scrollThreshold="1100px"
+      enabled={scrollEnabled && posts.length > 0}
+      loader={
+        <div className="space-y-3" aria-busy="true" aria-live="polite">
+          <PostCardShimmer />
+          <PostCardShimmer />
+        </div>
+      }
+      endMessage={
+        !hasMore && posts.length >= 20 ? (
+          <div className="py-6 text-center text-sm text-content-tertiary">
+            You&apos;ve reached the end of posts
+          </div>
+        ) : null
+      }
+    >
+      {list}
+    </SmartInfiniteScroll>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { apiClient } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import {
@@ -16,6 +16,13 @@ export type UseReelsOptions = {
   enabled?: boolean
 }
 
+const appendUniqueById = <T extends { id: string }>(prev: T[], next: T[]): T[] => {
+  if (!next.length) return prev
+  const seen = new Set(prev.map((p) => p.id))
+  const unique = next.filter((p) => !seen.has(p.id))
+  return unique.length ? [...prev, ...unique] : prev
+}
+
 export const useReels = (
   filters: ReelFilters = {},
   sortOptions: ReelSortOptions = { field: 'created_at', order: 'desc' },
@@ -24,15 +31,52 @@ export const useReels = (
   const enabled = options?.enabled !== false
   const [reels, setReels] = useState<Reel[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(true)
   const [page, setPage] = useState(0)
   const pageSize = 10
 
-  const fetchReels = useCallback(async (pageNum: number = 0, append: boolean = false, currentFilters = filters, currentSortOptions = sortOptions) => {
+  const pageRef = useRef(0)
+  const inFlightRef = useRef(false)
+  const requestIdRef = useRef(0)
+  const hasMoreRef = useRef(true)
+  const loadingRef = useRef(true)
+  const loadingMoreRef = useRef(false)
+  const filtersRef = useRef(filters)
+  const sortOptionsRef = useRef(sortOptions)
+
+  filtersRef.current = filters
+  sortOptionsRef.current = sortOptions
+  hasMoreRef.current = hasMore
+  loadingRef.current = loading
+  loadingMoreRef.current = loadingMore
+  pageRef.current = page
+
+  const fetchReels = useCallback(async (
+    pageNum: number = 0,
+    append: boolean = false,
+    currentFilters = filtersRef.current,
+    currentSortOptions = sortOptionsRef.current
+  ) => {
+    if (append) {
+      if (inFlightRef.current || loadingRef.current || loadingMoreRef.current) return
+      if (!hasMoreRef.current) return
+      if (pageNum !== pageRef.current + 1) return
+    }
+
+    const requestId = ++requestIdRef.current
+    inFlightRef.current = true
+
     try {
-      setLoading(true)
-      setError(null)
+      if (append) {
+        setLoadingMore(true)
+        loadingMoreRef.current = true
+      } else {
+        setLoading(true)
+        loadingRef.current = true
+        setError(null)
+      }
 
       const sortField = currentSortOptions?.field || 'created_at'
       const sortOrder = currentSortOptions?.order || 'desc'
@@ -80,46 +124,69 @@ export const useReels = (
         }
       }
 
-      const res = await apiClient.get<{ data: Reel[] }>(endpoint, params)
+      const res = await apiClient.get<{ data: Reel[]; hasMore?: boolean }>(endpoint, params)
+      if (requestId !== requestIdRef.current) return
+
       const newReels = res?.data ?? []
 
       if (append) {
-        setReels(prev => [...prev, ...newReels])
+        setReels((prev) => appendUniqueById(prev, newReels))
       } else {
         setReels(newReels)
       }
 
-      setHasMore(newReels.length === pageSize)
+      const nextHasMore =
+        typeof res?.hasMore === 'boolean' ? res.hasMore : newReels.length === pageSize
+      setHasMore(nextHasMore)
+      hasMoreRef.current = nextHasMore
       setPage(pageNum)
+      pageRef.current = pageNum
     } catch (err) {
+      if (requestId !== requestIdRef.current) return
       console.error('Error fetching reels:', err)
-      setError(err instanceof Error ? err.message : 'Failed to fetch reels')
+      if (!append) {
+        setError(err instanceof Error ? err.message : 'Failed to fetch reels')
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) {
+        setLoading(false)
+        setLoadingMore(false)
+        loadingRef.current = false
+        loadingMoreRef.current = false
+        inFlightRef.current = false
+      }
     }
   }, [])
 
   const loadMore = useCallback(() => {
     if (!enabled) return
-    if (!loading && hasMore) {
-      fetchReels(page + 1, true, filters, sortOptions)
-    }
-  }, [enabled, loading, hasMore, page, fetchReels, filters, sortOptions])
+    if (loadingRef.current || loadingMoreRef.current || inFlightRef.current) return
+    if (!hasMoreRef.current) return
+    fetchReels(pageRef.current + 1, true, filtersRef.current, sortOptionsRef.current)
+  }, [enabled, fetchReels])
 
   const refresh = useCallback(() => {
     if (!enabled) return
-    fetchReels(0, false, filters, sortOptions)
-  }, [enabled, fetchReels, filters, sortOptions])
+    inFlightRef.current = false
+    fetchReels(0, false, filtersRef.current, sortOptionsRef.current)
+  }, [enabled, fetchReels])
 
   useEffect(() => {
     if (!enabled) {
       setReels([])
       setLoading(false)
+      setLoadingMore(false)
       setError(null)
       setHasMore(false)
       setPage(0)
+      pageRef.current = 0
+      hasMoreRef.current = false
+      loadingRef.current = false
+      loadingMoreRef.current = false
+      inFlightRef.current = false
       return
     }
+    inFlightRef.current = false
     fetchReels(0, false, filters, sortOptions)
   }, [enabled, fetchReels, JSON.stringify(filters), JSON.stringify(sortOptions)])
 
@@ -134,6 +201,7 @@ export const useReels = (
   return {
     reels,
     loading,
+    loadingMore,
     error,
     hasMore,
     loadMore,

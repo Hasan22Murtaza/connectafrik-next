@@ -82,7 +82,12 @@ export const formatWhatsAppLastSeen = (
     (startOfToday.getTime() - startOfThatDay.getTime()) / (24 * 60 * 60 * 1000)
   )
 
-  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+  // Match chat bubble timestamps (HH:mm) and WhatsApp-style last seen lines.
+  const timeFmt = new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
   const timeStr = timeFmt.format(d)
   const ms = now.getTime() - d.getTime()
 

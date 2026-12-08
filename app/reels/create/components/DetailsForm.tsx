@@ -322,7 +322,7 @@ export function DetailsForm({
               >
                 {REEL_CATEGORIES.map((cat) => (
                   <option key={cat.value} value={cat.value}>
-                    {cat.icon} {cat.label}
+                    {cat.label}
                   </option>
                 ))}
               </select>

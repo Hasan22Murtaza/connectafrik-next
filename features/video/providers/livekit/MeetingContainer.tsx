@@ -45,6 +45,7 @@ import CallSettingsPanel from '@/features/video/ui/CallSettingsPanel';
 import { CALL_SHELL_BG, callTitleFromNames } from '@/features/video/ui/callTheme';
 import { useLiveKitCallEngagement } from '@/features/video/hooks/useCallEngagement';
 import { useCallMediaDevices } from '@/features/video/hooks/useCallMediaDevices';
+import { useKrispNoiseCancellation } from '@/features/video/hooks/useKrispNoiseCancellation';
 import {
   LiveKitParticipantTileBridge,
   LiveKitConnectedCallHeader,
@@ -135,6 +136,11 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
   const [invitingUserId, setInvitingUserId] = useState<string | null>(null);
   const [groupPage, setGroupPage] = useState(0);
   const mediaDevices = useCallMediaDevices(isOpen);
+  const noiseCancellation = useKrispNoiseCancellation({
+    active: isOpen,
+    microphoneEnabled: isMicrophoneEnabled,
+    defaultEnabled: true,
+  });
   const [pipTranslate, setPipTranslate] = useState({ tx: 0, ty: 0 });
   const [pipDragging, setPipDragging] = useState(false);
   const pipTranslateRef = useRef(pipTranslate);
@@ -1620,6 +1626,16 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
           onSelectAudioInput={(id) => void handleSelectAudioInput(id)}
           onSelectAudioOutput={(id) => void handleSelectAudioOutput(id)}
           onSelectVideoInput={(id) => void handleSelectVideoInput(id)}
+          noiseCancellation={{
+            enabled: noiseCancellation.preferredEnabled,
+            pending: noiseCancellation.isPending,
+            statusLabel: noiseCancellation.statusLabel,
+            unsupportedMessage: noiseCancellation.fallbackMessage,
+            supported: noiseCancellation.supportStatus !== 'unsupported',
+            onEnabledChange: (enabled) => {
+              void noiseCancellation.setNoiseCancellationEnabled(enabled);
+            },
+          }}
         />
       </div>
       </div>

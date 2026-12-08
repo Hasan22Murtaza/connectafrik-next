@@ -1,4 +1,4 @@
-const RINGTONE_URL = '/assets/sounds/ringtone.mp3';
+import { getCallRingtoneUrl } from '@/features/settings/sounds/soundPreferences';
 
 let ringtoneAudio: HTMLAudioElement | null = null;
 let isRingtonePlaying = false;
@@ -9,7 +9,7 @@ let ringtoneInteractionCleanup: (() => void) | null = null;
 let ringbackInteractionCleanup: (() => void) | null = null;
 
 function createAudio(volume: number): HTMLAudioElement {
-  const audio = new Audio(RINGTONE_URL);
+  const audio = new Audio(getCallRingtoneUrl());
   audio.loop = true;
   audio.volume = volume;
   audio.preload = 'auto';

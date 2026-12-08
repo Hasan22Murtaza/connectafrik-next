@@ -13,6 +13,14 @@ import {
   SettingsSectionHeader,
   SettingsToggleRow,
 } from './SettingsPrimitives'
+import { TonePicker } from './TonePicker'
+import {
+  DEFAULT_SOUND_PREFERENCES,
+  loadSoundPreferences,
+  saveSoundPreferences,
+  type SoundPreferences,
+} from '../sounds/soundPreferences'
+import type { SoundToneId } from '../sounds/soundCatalog'
 
 type NotificationState = {
   email_notifications: boolean
@@ -40,8 +48,13 @@ export function NotificationSettingsPanel() {
   const { profile, loading, updateProfile } = useProfile()
   const [settings, setSettings] = useState<NotificationState>(defaultNotifications)
   const [saved, setSaved] = useState<NotificationState>(defaultNotifications)
+  const [soundPrefs, setSoundPrefs] = useState<SoundPreferences>(DEFAULT_SOUND_PREFERENCES)
   const [isSaving, setIsSaving] = useState(false)
   const [showNotificationManager, setShowNotificationManager] = useState(false)
+
+  useEffect(() => {
+    setSoundPrefs(loadSoundPreferences())
+  }, [])
 
   useEffect(() => {
     if (!profile) return
@@ -60,6 +73,18 @@ export function NotificationSettingsPanel() {
   }, [profile])
 
   const dirty = useMemo(() => JSON.stringify(settings) !== JSON.stringify(saved), [settings, saved])
+
+  const updateCallRingtone = (callRingtoneId: SoundToneId) => {
+    const next = { ...soundPrefs, callRingtoneId }
+    setSoundPrefs(next)
+    saveSoundPreferences(next)
+  }
+
+  const updateMessageTone = (messageToneId: SoundToneId) => {
+    const next = { ...soundPrefs, messageToneId }
+    setSoundPrefs(next)
+    saveSoundPreferences(next)
+  }
 
   const handleSave = async () => {
     setIsSaving(true)
@@ -82,6 +107,26 @@ export function NotificationSettingsPanel() {
 
   return (
     <div className="space-y-4">
+      <SettingsCard>
+        <TonePicker
+          label="Ringtone"
+          description="What incoming calls sound like on this device. Your phone has its own setting."
+          value={soundPrefs.callRingtoneId}
+          onChange={updateCallRingtone}
+          previewMode="call"
+        />
+      </SettingsCard>
+
+      <SettingsCard>
+        <TonePicker
+          label="Message tone"
+          description="Played when you get a new message while CribsTalk is open on this device."
+          value={soundPrefs.messageToneId}
+          onChange={updateMessageTone}
+          previewMode="message"
+        />
+      </SettingsCard>
+
       <SettingsCard>
         <SettingsSectionHeader
           title="Push Notifications"

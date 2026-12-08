@@ -5,12 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Pencil, X, Tag, Globe, Lock, Trash2 } from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useReel, useUpdateReel, useDeleteReel } from '@/shared/hooks/useReels'
-import { useMembers } from '@/shared/hooks/useMembers'
 import ReelShortsSlide from '@/features/social/components/ReelShortsSlide'
 import ShareModal from '@/features/social/components/ShareModal'
 import ReelComments from '@/features/social/components/ReelComments'
 import { ReportReelModal } from '@/features/social/components/ReportReelModal'
-import { sendNotification } from '@/shared/services/notificationService'
 import {
   REEL_CATEGORIES,
   MAX_REEL_TITLE_LENGTH,
@@ -39,7 +37,6 @@ export default function ReelDetailClient({ reelId }: { reelId: string }) {
   const [editTags, setEditTags] = useState<string[]>([])
   const [editNewTag, setEditNewTag] = useState('')
   const [editIsPublic, setEditIsPublic] = useState(true)
-  const { members } = useMembers(shareOpen)
 
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') return `/reels/${reelId}`
@@ -100,37 +97,6 @@ export default function ReelDetailClient({ reelId }: { reelId: string }) {
     [reel, editTitle, editDescription, editCategory, editTags, editIsPublic, updateReel, refresh]
   )
 
-  const handleSendToMembers = async (memberIds: string[], message: string) => {
-    if (!memberIds.length || !reel) return
-    const senderName = user?.user_metadata?.full_name || user?.email || 'Someone'
-    const results = await Promise.allSettled(
-      memberIds.map((memberId) =>
-        sendNotification({
-          user_id: memberId,
-          title: 'Reel Shared With You',
-          body: message
-            ? `${senderName} shared a reel with you: "${message}"`
-            : `${senderName} shared a reel with you`,
-          notification_type: 'post_share',
-          data: {
-            type: 'reel_share',
-            reel_id: reel.id,
-            sender_id: user?.id || '',
-            sender_name: senderName,
-            message,
-            url: `/reels/${reel.id}`,
-          },
-        })
-      )
-    )
-    const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.success).length
-    if (succeeded > 0) {
-      toast.success(`Shared with ${succeeded} member${succeeded === 1 ? '' : 's'}`)
-    } else {
-      toast.error('Failed to send notifications')
-    }
-  }
-
   if (loading) {
     return <ReelsVerticalFeedShimmer variant="dark" />
   }
@@ -187,8 +153,7 @@ export default function ReelDetailClient({ reelId }: { reelId: string }) {
         onClose={() => setShareOpen(false)}
         postUrl={shareUrl}
         postId={reel.id}
-        members={members}
-        onSendToMembers={handleSendToMembers}
+        shareContentType="reel"
       />
       {reportOpen && (
         <ReportReelModal
@@ -248,7 +213,7 @@ export default function ReelDetailClient({ reelId }: { reelId: string }) {
                 >
                   {REEL_CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
-                      {cat.icon} {cat.label}
+                      {cat.label}
                     </option>
                   ))}
                 </select>

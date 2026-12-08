@@ -1,9 +1,33 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { apiClient } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
 import { GroupReactionGroup } from '@/shared/hooks/useGroupPostReactions'
 import type { GroupPostModerationAction } from '@/lib/groups/roles'
+
+const PAGE_SIZE = 10
+
+const normalizeGroupPost = (p: GroupPost, fallbackAuthorId?: string): GroupPost => ({
+  ...p,
+  author: p.author ?? {
+    id: p.author_id || fallbackAuthorId || 'unknown',
+    username: 'Unknown',
+    full_name: 'Unknown User',
+    avatar_url: null,
+    country: null,
+  },
+  isLiked: p.isLiked ?? false,
+  shares_count: p.shares_count ?? 0,
+  reactions: p.reactions ?? [],
+  reactions_total_count: p.reactions_total_count ?? 0,
+})
+
+const appendUniqueById = <T extends { id: string }>(prev: T[], next: T[]): T[] => {
+  if (!next.length) return prev
+  const seen = new Set(prev.map((p) => p.id))
+  const unique = next.filter((p) => !seen.has(p.id))
+  return unique.length ? [...prev, ...unique] : prev
+}
 
 export interface GroupPost {
   id: string
@@ -13,6 +37,10 @@ export interface GroupPost {
   content: string
   post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
   media_urls: string[] | null
+  shared_post_id?: string | null
+  shared_group_post_id?: string | null
+  shared_post?: SharedPost | null
+  shared_group_post?: SharedGroupPost | null
   background_id?: string | null
   likes_count: number
   comments_count: number
@@ -36,64 +64,154 @@ export interface GroupPost {
   reactions_total_count?: number
 }
 
+export interface SharedPost {
+  id: string
+  author_id: string
+  content: string
+  tags?: string[] | null
+  media_urls: string[] | null
+  media_type?: string | null
+  category?: string | null
+  location?: string | null
+  feeling?: { emoji: string; label: string } | null
+  background_id?: string | null
+  created_at: string
+  author?: {
+    id: string
+    username: string
+    full_name: string
+    avatar_url: string | null
+    country?: string | null
+  } | null
+}
+
+export interface SharedGroupPost {
+  id: string
+  group_id: string
+  author_id: string
+  title: string
+  content: string
+  post_type: GroupPost['post_type']
+  media_urls: string[] | null
+  background_id?: string | null
+  created_at: string
+  author?: GroupPost['author']
+  shared_post?: SharedPost | null
+}
+
 export const useGroupPosts = (groupId: string) => {
   const { user } = useAuth()
   const [posts, setPosts] = useState<GroupPost[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasMore, setHasMore] = useState(true)
 
-  useEffect(() => {
-    if (groupId) {
-      fetchGroupPosts()
+  const pageRef = useRef(0)
+  const inFlightRef = useRef(false)
+  const requestIdRef = useRef(0)
+  const hasMoreRef = useRef(true)
+  const loadingRef = useRef(true)
+  const loadingMoreRef = useRef(false)
+
+  hasMoreRef.current = hasMore
+  loadingRef.current = loading
+  loadingMoreRef.current = loadingMore
+
+  const fetchGroupPostsPage = useCallback(async (
+    pageNum: number,
+    append: boolean,
+    opts?: { silent?: boolean }
+  ) => {
+    if (!groupId) return
+
+    if (append) {
+      if (inFlightRef.current || loadingRef.current || loadingMoreRef.current) return
+      if (!hasMoreRef.current) return
+      if (pageNum !== pageRef.current + 1) return
     }
-  }, [groupId, user?.id])
 
-  const fetchGroupPosts = async (opts?: { silent?: boolean }) => {
+    const requestId = ++requestIdRef.current
+    inFlightRef.current = true
+    const silent = Boolean(opts?.silent)
+
     try {
-      if (!opts?.silent) setLoading(true)
-      setError(null)
-
-      const allPosts: GroupPost[] = []
-      let page = 0
-      let hasMore = true
-
-      while (hasMore) {
-        const res = await apiClient.get<{ data: GroupPost[]; hasMore?: boolean }>(
-          `/api/groups/${groupId}/posts`,
-          { page, limit: 10 }
-        )
-        const pagePosts = res.data || []
-        allPosts.push(...pagePosts)
-        hasMore = Boolean(res.hasMore)
-        page += 1
-
-        if (pagePosts.length === 0) break
+      if (append) {
+        setLoadingMore(true)
+        loadingMoreRef.current = true
+      } else if (!silent) {
+        setLoading(true)
+        loadingRef.current = true
+        setError(null)
       }
 
-      setPosts(
-        allPosts.map((p: GroupPost) => ({
-          ...p,
-          author: p.author ?? {
-            id: p.author_id,
-            username: 'Unknown',
-            full_name: 'Unknown User',
-            avatar_url: null,
-            country: null
-          },
-          isLiked: p.isLiked ?? false,
-          shares_count: p.shares_count ?? 0,
-          reactions: p.reactions ?? [],
-          reactions_total_count: p.reactions_total_count ?? 0
-        }))
+      const res = await apiClient.get<{ data: GroupPost[]; hasMore?: boolean }>(
+        `/api/groups/${groupId}/posts`,
+        { page: pageNum, limit: PAGE_SIZE }
       )
+
+      if (requestId !== requestIdRef.current) return
+
+      const pagePosts = (res.data || []).map((p) => normalizeGroupPost(p))
+      const nextHasMore = Boolean(res.hasMore)
+
+      if (append) {
+        setPosts((prev) => appendUniqueById(prev, pagePosts))
+      } else {
+        setPosts(pagePosts)
+      }
+
+      setHasMore(nextHasMore)
+      hasMoreRef.current = nextHasMore
+      pageRef.current = pageNum
     } catch (err: any) {
+      if (requestId !== requestIdRef.current) return
       console.error('Error fetching group posts:', err)
-      setError(err.message)
-      setPosts([])
+      if (!append && !silent) {
+        setError(err.message)
+        setPosts([])
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) {
+        setLoading(false)
+        setLoadingMore(false)
+        loadingRef.current = false
+        loadingMoreRef.current = false
+        inFlightRef.current = false
+      }
     }
-  }
+  }, [groupId])
+
+  const fetchGroupPosts = useCallback(async (opts?: { silent?: boolean }) => {
+    pageRef.current = 0
+    setHasMore(true)
+    hasMoreRef.current = true
+    inFlightRef.current = false
+    await fetchGroupPostsPage(0, false, { silent: opts?.silent })
+  }, [fetchGroupPostsPage])
+
+  useEffect(() => {
+    if (!groupId) {
+      setPosts([])
+      setLoading(false)
+      setLoadingMore(false)
+      setHasMore(false)
+      return
+    }
+    pageRef.current = 0
+    setHasMore(true)
+    hasMoreRef.current = true
+    inFlightRef.current = false
+    void fetchGroupPostsPage(0, false)
+  }, [groupId, user?.id, fetchGroupPostsPage])
+
+  const loadMore = useCallback(() => {
+    if (!groupId) return
+    if (loadingRef.current || loadingMoreRef.current || inFlightRef.current) return
+    if (!hasMoreRef.current) return
+    void fetchGroupPostsPage(pageRef.current + 1, true)
+  }, [groupId, fetchGroupPostsPage])
+
 
   const createGroupPost = async (postData: {
     title: string
@@ -298,13 +416,16 @@ export const useGroupPosts = (groupId: string) => {
   return {
     posts,
     loading,
+    loadingMore,
     error,
+    hasMore,
+    loadMore,
     createGroupPost,
     toggleLike,
     recordShare,
     deletePost,
     updatePost,
     moderatePost,
-    refetch: fetchGroupPosts
+    refetch: fetchGroupPosts,
   }
 }

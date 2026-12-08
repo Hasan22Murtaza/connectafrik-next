@@ -57,7 +57,7 @@ export default function ChatTranslationMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border border-border bg-surface py-1 shadow-xl animate-[chatFadeIn_140ms_ease-out]"
+          className="absolute right-0 top-full z-50 mt-1.5 max-h-72 w-56 overflow-y-auto rounded-2xl border border-border/70 bg-surface-elevated py-1.5 shadow-[0_12px_40px_rgba(11,20,26,0.14)] animate-[chatFadeIn_140ms_ease-out]"
         >
           <p className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-content-tertiary">
             Translate into…

@@ -14,6 +14,7 @@ import {
 import { GROUP_MEMBER_JOINED, GROUP_MEMBER_LEFT } from '@/lib/groupChatSystemMessages'
 import { MARKETPLACE_SYSTEM, isMarketplaceMessageType } from '@/lib/chat/marketplaceChat'
 import { DISAPPEARING_MESSAGES } from '@/lib/chat/chatDisappearingMessages'
+import { SCHEDULED_CALL } from '@/lib/chat/scheduledCallMessages'
 import { decodeMessageContent, encodeMessageContent } from '@/lib/chat/messageCodec'
 
 /** call_sessions.status-aligned message_type values (signaling; excluded from generic chat push). */
@@ -28,6 +29,7 @@ const SKIP_GENERIC_CHAT_PUSH_MESSAGE_TYPES = new Set<string>([
   GROUP_MEMBER_LEFT,
   MARKETPLACE_SYSTEM,
   DISAPPEARING_MESSAGES,
+  SCHEDULED_CALL,
 ])
 
 export interface ChatParticipant extends BaseParticipant {}
@@ -39,6 +41,7 @@ export interface ChatAttachment {
   type: 'image' | 'video' | 'file'
   size: number
   mimeType: string
+  durationSeconds?: number
   previewUrl?: string
   /** Present only in memory, and only until the message is sealed. Never send this to the server. */
   sealed?: {
@@ -75,6 +78,8 @@ export interface ChatMessage {
   sender?: ChatParticipant
   reply_to_id?: string
   reactions?: MessageReactionSummary[]
+  /** Current user starred this message (private to the starring user). */
+  is_starred?: boolean
   view_once?: boolean
   view_once_opened?: boolean
   view_once_opened_at?: string | null
@@ -128,6 +133,11 @@ export interface ChatThread {
   /** From current user's `chat_participants.is_locked` */
   is_locked?: boolean
   locked_at?: string | null
+  /** Suppress push until this time (Always = far-future sentinel). */
+  muted_until?: string | null
+  /** User-specific favourite; chat also stays in the main list. */
+  is_favourite?: boolean
+  favourited_at?: string | null
   /**
    * True when this 1:1 thread is with a family parent of the current managed
    * child/teen (parental messaging/call locks do not apply).
@@ -637,11 +647,15 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
         'Unknown'
 
       const avatarCandidate = cp.avatarUrl ?? cp.avatar_url ?? user.avatar_url ?? null
+      const status = cp.status ?? user.status ?? null
+      const lastSeen = cp.last_seen ?? user.last_seen ?? null
 
       return {
         id,
         name,
         avatarUrl: avatarCandidate ?? undefined,
+        status: typeof status === "string" || status === null ? status : null,
+        last_seen: typeof lastSeen === "string" || lastSeen === null ? lastSeen : null,
       }
     })
     .filter((participant: any): participant is ChatParticipant => Boolean(participant))
@@ -722,6 +736,9 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
     pinned_at: typeof thread.pinned_at === 'string' ? thread.pinned_at : null,
     is_locked: typeof thread.is_locked === 'boolean' ? thread.is_locked : false,
     locked_at: typeof thread.locked_at === 'string' ? thread.locked_at : null,
+    muted_until: typeof thread.muted_until === 'string' ? thread.muted_until : null,
+    is_favourite: typeof thread.is_favourite === 'boolean' ? thread.is_favourite : false,
+    favourited_at: typeof thread.favourited_at === 'string' ? thread.favourited_at : null,
     is_parent: typeof thread.is_parent === 'boolean' ? thread.is_parent : false,
     created_at: thread.created_at,
     updated_at: thread.updated_at || lastMessageAt,
@@ -759,6 +776,9 @@ type RpcThreadBootstrap = {
   pinned_at: string | null
   is_locked: boolean
   locked_at: string | null
+  muted_until: string | null
+  is_favourite: boolean
+  favourited_at: string | null
   participants: unknown[]
 }
 
@@ -796,6 +816,9 @@ const loadThreadsViaRpc = async (
         pinned_at: typeof thread.pinned_at === 'string' ? thread.pinned_at : null,
         is_locked: false,
         locked_at: null,
+        muted_until: null,
+        is_favourite: false,
+        favourited_at: null,
         participants: Array.isArray(thread.participants)
           ? thread.participants.map((participant: any) => ({
               user_id: participant.id,
@@ -814,7 +837,9 @@ const loadThreadsViaRpc = async (
     if (threadIds.length > 0) {
       const { data: prefRows } = await supabase
         .from('chat_participants')
-        .select('thread_id, unread_count, pinned, pinned_at, archived, is_block, is_locked, locked_at')
+        .select(
+          'thread_id, unread_count, pinned, pinned_at, archived, is_block, is_locked, locked_at, muted_until, is_favourite, favourited_at'
+        )
         .eq('user_id', currentUserId)
         .in('thread_id', threadIds)
 
@@ -829,6 +854,9 @@ const loadThreadsViaRpc = async (
             is_block: Boolean(r.is_block),
             is_locked: Boolean(r.is_locked),
             locked_at: typeof r.locked_at === 'string' ? r.locked_at : null,
+            muted_until: typeof r.muted_until === 'string' ? r.muted_until : null,
+            is_favourite: Boolean(r.is_favourite),
+            favourited_at: typeof r.favourited_at === 'string' ? r.favourited_at : null,
             blocked_by_other: false,
           },
         ])
@@ -873,6 +901,9 @@ const loadThreadsViaRpc = async (
           t.archived = p.archived
           t.is_locked = p.is_locked
           t.locked_at = p.locked_at
+          t.muted_until = p.muted_until
+          t.is_favourite = p.is_favourite
+          t.favourited_at = p.favourited_at
           if (!t.is_block) t.is_block = p.is_block
         }
       }
@@ -929,6 +960,12 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
   const senderProfile = typeof sender === 'object' ? sender : null
   const attachmentsRaw = message.attachments ?? []
   const viewOnce = Boolean(message.view_once) || Boolean(message.metadata?.view_once)
+  const voiceDurationSeconds =
+    typeof message.metadata?.voiceDurationSeconds === 'number' &&
+    Number.isFinite(message.metadata.voiceDurationSeconds) &&
+    message.metadata.voiceDurationSeconds > 0
+      ? message.metadata.voiceDurationSeconds
+      : undefined
   const attachments: ChatAttachment[] = Array.isArray(attachmentsRaw)
     ? attachmentsRaw.map((att: any) => ({
         id: att.id,
@@ -938,6 +975,7 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
               (att.file_type ?? att.mimeType ?? '').startsWith('video/') ? 'video' as const : 'file' as const,
         size: att.file_size ?? att.size ?? 0,
         mimeType: att.file_type ?? att.mimeType ?? '',
+        durationSeconds: voiceDurationSeconds,
       }))
     : []
 
@@ -978,6 +1016,7 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
     },
     reply_to_id: message.reply_to_id,
     reactions: Array.isArray(message.reactions) ? message.reactions : [],
+    is_starred: Boolean(message.is_starred),
     ciphertext: message.ciphertext ?? null,
     sender_device_id: message.sender_device_id ?? null,
     e2ee_version: message.e2ee_version ?? null,
@@ -1295,6 +1334,47 @@ export const supabaseMessagingService = {
     }
   },
 
+  async setThreadMuted(
+    threadId: string,
+    currentUserId: string,
+    muted: boolean,
+    duration?: '8h' | '1w' | 'always'
+  ): Promise<ChatThread | null> {
+    if (!threadId?.trim() || !currentUserId) return null
+    try {
+      const res = await apiClient.post<{ data: any; meta?: unknown }>(
+        `/api/chat/threads/${threadId}/mute`,
+        muted ? { muted: true, duration } : { muted: false }
+      )
+      const raw = (res as any)?.data
+      if (!raw?.id) return null
+      return formatThread(raw, currentUserId)
+    } catch (error) {
+      console.error('setThreadMuted:', error)
+      throw error
+    }
+  },
+
+  async setThreadFavourite(
+    threadId: string,
+    currentUserId: string,
+    is_favourite: boolean
+  ): Promise<ChatThread | null> {
+    if (!threadId?.trim() || !currentUserId) return null
+    try {
+      const res = await apiClient.post<{ data: any; meta?: unknown }>(
+        `/api/chat/threads/${threadId}/favourite`,
+        { is_favourite }
+      )
+      const raw = (res as any)?.data
+      if (!raw?.id) return null
+      return formatThread(raw, currentUserId)
+    } catch (error) {
+      console.error('setThreadFavourite:', error)
+      throw error
+    }
+  },
+
   async setThreadLocked(
     threadId: string,
     currentUserId: string,
@@ -1391,6 +1471,24 @@ export const supabaseMessagingService = {
     )
     if (!res?.token) throw new Error('Failed to unlock locked chats')
     return res
+  },
+
+  async setMessageStarred(
+    threadId: string,
+    messageId: string,
+    starred: boolean
+  ): Promise<{ message_id: string; is_starred: boolean }> {
+    if (!threadId?.trim() || !messageId?.trim()) {
+      throw new Error('Missing message')
+    }
+    const res = await apiClient.post<{ message_id: string; is_starred: boolean }>(
+      `/api/chat/threads/${threadId}/messages/${messageId}/star`,
+      { starred }
+    )
+    return {
+      message_id: res?.message_id || messageId,
+      is_starred: Boolean(res?.is_starred),
+    }
   },
 
   async setChatLockPin(
@@ -1807,14 +1905,24 @@ export const supabaseMessagingService = {
     if (!payload?.token) throw new Error('Could not open View Once message')
     return {
       token: payload.token,
-      attachments: (payload.attachments || []).map((att: any) => ({
-        id: att.id,
-        name: att.name,
-        url: '',
-        type: att.type === 'video' ? 'video' : att.type === 'image' ? 'image' : 'file',
-        size: att.size || 0,
-        mimeType: att.mimeType || '',
-      })),
+      attachments: (payload.attachments || []).map((att: any) => {
+        const mime = String(att.mimeType || '').toLowerCase()
+        const name = String(att.name || '').toLowerCase()
+        const type: ChatAttachment['type'] =
+          att.type === 'video' || mime.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)
+            ? 'video'
+            : att.type === 'image' || mime.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(name)
+              ? 'image'
+              : 'file'
+        return {
+          id: att.id,
+          name: att.name,
+          url: '',
+          type,
+          size: att.size || 0,
+          mimeType: att.mimeType || '',
+        }
+      }),
       view_once_opened: Boolean(payload.view_once_opened),
       view_once_opened_at: payload.view_once_opened_at ?? null,
       view_once_opened_by: payload.view_once_opened_by ?? null,
@@ -2092,14 +2200,19 @@ export const supabaseMessagingService = {
        * INSERT: fetch joined row + receipts/attachments once (Realtime payload lacks joins).
        * UPDATE: bulk row updates (e.g. clear chat for me) emit one event per row — hydrating each causes an N-way `chat_messages` storm; map the payload and merge client-side instead.
        */
-      const hydrateThreadMessageInsert = async (row: Record<string, unknown>): Promise<void> => {
+      const hydrateThreadMessageInsert = async (
+        row: Record<string, unknown>,
+        options?: { retryAttachments?: boolean }
+      ): Promise<void> => {
         if (deniedRealtimeThreadIds.has(threadId)) return
         try {
           const meta = row.metadata && typeof row.metadata === 'object'
             ? (row.metadata as Record<string, unknown>)
             : null
           const viewOnce = row.view_once === true || meta?.view_once === true
-          const formatted = await presentRealtimeMessage(threadId, row, { retryAttachments: viewOnce })
+          const formatted = await presentRealtimeMessage(threadId, row, {
+            retryAttachments: options?.retryAttachments ?? viewOnce,
+          })
           notifyMessageSubscribers(formatted, { skipPush: true })
         } catch (error) {
           console.warn('Realtime thread message hydration failed, using lightweight payload:', error)
@@ -2112,9 +2225,34 @@ export const supabaseMessagingService = {
         if (deniedRealtimeThreadIds.has(threadId)) return
         const meta = row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : null
         if (row.view_once === true || meta?.view_once === true) {
-          await hydrateThreadMessageInsert(row)
+          await hydrateThreadMessageInsert(row, { retryAttachments: true })
           return
         }
+
+        // Soft-delete / clear-chat UPDATEs should stay lightweight to avoid N-way hydrate storms.
+        if (row.is_deleted === true) {
+          notifyMessageSubscribers(await showStoredMessage(row), { skipPush: true })
+          return
+        }
+
+        const messageType = typeof row.message_type === 'string' ? row.message_type : 'text'
+        const likelyHasAttachments =
+          messageType === 'image' ||
+          messageType === 'video' ||
+          messageType === 'audio' ||
+          messageType === 'voice' ||
+          messageType === 'file' ||
+          messageType === 'document' ||
+          meta?.has_attachments === true ||
+          (typeof meta?.attachment_count === 'number' && meta.attachment_count > 0) ||
+          Array.isArray(meta?.attachments)
+
+        // API "touches" the row after attachment insert so clients refetch once media is stored.
+        if (likelyHasAttachments) {
+          await hydrateThreadMessageInsert(row, { retryAttachments: true })
+          return
+        }
+
         notifyMessageSubscribers(await showStoredMessage(row), { skipPush: true })
       }
 

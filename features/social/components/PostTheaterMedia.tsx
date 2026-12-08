@@ -18,6 +18,9 @@ interface PostTheaterMediaProps {
 export const PostTheaterMedia: React.FC<PostTheaterMediaProps> = ({ urls, onClose }) => {
   const [index, setIndex] = useState(0)
   const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const dragStart = React.useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
   const current = urls[index] ?? urls[0]
   const isImage = current ? isImageFile(current) : false
   const isVideo = current ? isVideoFile(current) : false
@@ -26,11 +29,13 @@ export const PostTheaterMedia: React.FC<PostTheaterMediaProps> = ({ urls, onClos
   const goPrev = useCallback(() => {
     setIndex((prev) => (prev - 1 + urls.length) % urls.length)
     setZoom(1)
+    setPan({ x: 0, y: 0 })
   }, [urls.length])
 
   const goNext = useCallback(() => {
     setIndex((prev) => (prev + 1) % urls.length)
     setZoom(1)
+    setPan({ x: 0, y: 0 })
   }, [urls.length])
 
   useEffect(() => {
@@ -80,7 +85,11 @@ export const PostTheaterMedia: React.FC<PostTheaterMediaProps> = ({ urls, onClos
           </button>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
+            onClick={() => {
+              const nextZoom = Math.max(1, zoom - 0.5)
+              setZoom(nextZoom)
+              if (nextZoom === 1) setPan({ x: 0, y: 0 })
+            }}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75"
             aria-label="Zoom out"
           >
@@ -124,9 +133,43 @@ export const PostTheaterMedia: React.FC<PostTheaterMediaProps> = ({ urls, onClos
           <img
             src={current}
             alt={`Post media ${index + 1}`}
-            className="max-h-full max-w-full object-contain select-none"
-            style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
+            className={`max-h-full max-w-full object-contain select-none ${
+              zoom > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+            }`}
+            style={{
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              transformOrigin: 'center center',
+              touchAction: zoom > 1 ? 'none' : 'auto',
+            }}
             draggable={false}
+            onPointerDown={(event) => {
+              if (zoom <= 1) return
+              event.preventDefault()
+              event.currentTarget.setPointerCapture(event.pointerId)
+              dragStart.current = {
+                x: event.clientX,
+                y: event.clientY,
+                panX: pan.x,
+                panY: pan.y,
+              }
+              setIsDragging(true)
+            }}
+            onPointerMove={(event) => {
+              const start = dragStart.current
+              if (!start) return
+              setPan({
+                x: start.panX + event.clientX - start.x,
+                y: start.panY + event.clientY - start.y,
+              })
+            }}
+            onPointerUp={() => {
+              dragStart.current = null
+              setIsDragging(false)
+            }}
+            onPointerCancel={() => {
+              dragStart.current = null
+              setIsDragging(false)
+            }}
           />
         ) : isVideo ? (
           <div className="h-full w-full">
@@ -146,6 +189,7 @@ export const PostTheaterMedia: React.FC<PostTheaterMediaProps> = ({ urls, onClos
               onClick={() => {
                 setIndex(i)
                 setZoom(1)
+                setPan({ x: 0, y: 0 })
               }}
               className={`h-2 rounded-full transition-all ${
                 i === index ? 'w-6 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'

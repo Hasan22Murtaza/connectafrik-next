@@ -18,6 +18,8 @@ interface ChatAttachmentMenuProps {
   open: boolean;
   onFilesSelected: (files: FileUploadResult[]) => void;
   onClose: () => void;
+  /** Stable prefix for file input ids (avoids SSR/client useId hydration mismatch). */
+  inputIdPrefix?: string;
   /** Opens live webcam (getUserMedia); use on laptop/desktop instead of file input capture. */
   onOpenCamera?: () => void;
   /** Opens WhatsApp-style location picker (same Places API as post create). */
@@ -46,6 +48,7 @@ const ChatAttachmentMenu: React.FC<ChatAttachmentMenuProps> = ({
   open,
   onFilesSelected,
   onClose,
+  inputIdPrefix,
   onOpenCamera,
   onOpenLocation,
   allowCamera = true,
@@ -54,11 +57,13 @@ const ChatAttachmentMenu: React.FC<ChatAttachmentMenuProps> = ({
   allowDocuments = true,
   allowLocation = true,
 }) => {
-  const uid = useId();
-  const docInputId = `${uid}-doc`;
-  const galleryInputId = `${uid}-gallery`;
-  const videoInputId = `${uid}-video`;
-  const cameraInputId = `${uid}-camera`;
+  const reactId = useId();
+  // Prefer a caller-stable prefix so SSR and client markup match (fixes Next "1 Issue" hydration).
+  const uid = (inputIdPrefix && inputIdPrefix.trim()) || reactId.replace(/:/g, "");
+  const docInputId = `chat-attach-${uid}-doc`;
+  const galleryInputId = `chat-attach-${uid}-gallery`;
+  const videoInputId = `chat-attach-${uid}-video`;
+  const cameraInputId = `chat-attach-${uid}-camera`;
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files ?? []);
