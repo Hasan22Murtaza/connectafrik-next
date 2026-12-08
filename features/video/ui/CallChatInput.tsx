@@ -1,12 +1,13 @@
 import React from 'react';
-import { Send } from '@/shared/icons';
+import { Loader2, Send } from '@/shared/icons';
 
 interface CallChatInputProps {
   messageText: string;
   onMessageChange: (value: string) => void;
-  onSend: () => void;
+  onSend: () => void | Promise<void>;
   onClose?: () => void;
   disabled?: boolean;
+  sending?: boolean;
 }
 
 const CallChatInput: React.FC<CallChatInputProps> = ({
@@ -14,8 +15,9 @@ const CallChatInput: React.FC<CallChatInputProps> = ({
   onMessageChange,
   onSend,
   disabled = false,
+  sending = false,
 }) => {
-  const canSend = !disabled && messageText.trim().length > 0;
+  const canSend = !disabled && !sending && messageText.trim().length > 0;
 
   return (
     <div className="flex items-end gap-2">
@@ -31,7 +33,7 @@ const CallChatInput: React.FC<CallChatInputProps> = ({
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            if (canSend) onSend();
+            if (canSend) void onSend();
           }
         }}
         placeholder="Type a message"
@@ -39,12 +41,16 @@ const CallChatInput: React.FC<CallChatInputProps> = ({
       />
       <button
         type="button"
-        onClick={onSend}
+        onClick={() => void onSend()}
         disabled={!canSend}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f97316] text-white shadow-sm transition hover:bg-[#ea580c] active:scale-95 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
-        aria-label="Send message"
+        aria-label={sending ? 'Sending message' : 'Send message'}
       >
-        <Send className="h-4 w-4 text-white" />
+        {sending ? (
+          <Loader2 className="h-4 w-4 animate-spin text-white" />
+        ) : (
+          <Send className="h-4 w-4 text-white" />
+        )}
       </button>
     </div>
   );
