@@ -693,7 +693,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
                 ref={videoRef}
                 src={reel.video_url}
                 poster={reel.thumbnail_url}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
                 loop
                 playsInline
                 preload={isActive ? 'auto' : 'metadata'}

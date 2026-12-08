@@ -28,6 +28,7 @@ export interface ShareModalProps {
 }
 
 const FB_BLUE = "#F97316";
+const MAX_SHARE_GROUPS = 5;
 
 interface ShareGroup {
   id: string;
@@ -35,6 +36,10 @@ interface ShareGroup {
   avatar_url?: string | null;
   member_count?: number;
 }
+
+type GroupShareResult =
+  | { group: ShareGroup; succeeded: true }
+  | { group: ShareGroup; succeeded: false; error: unknown };
 
 type ShareToOption = {
   name: string;
@@ -188,7 +193,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
   const [groups, setGroups] = useState<ShareGroup[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(false);
   const [groupsError, setGroupsError] = useState<string | null>(null);
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [showGroupPicker, setShowGroupPicker] = useState(false);
   const [sharingToGroup, setSharingToGroup] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -257,7 +262,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
       setMessage("");
       setCopied(false);
       setShowGroupPicker(false);
-      setSelectedGroupId(null);
+      setSelectedGroupIds([]);
     }
   }, [isOpen]);
 
@@ -355,14 +360,29 @@ const ShareModal: React.FC<ShareModalProps> = ({
 
   const handleOpenGroups = () => {
     setShowGroupPicker(true);
-    setSelectedGroupId(null);
+    setSelectedGroupIds([]);
     void loadGroups();
   };
 
+  const toggleGroupSelection = (groupId: string) => {
+    if (selectedGroupIds.includes(groupId)) {
+      setSelectedGroupIds((selectedIds) =>
+        selectedIds.filter((selectedId) => selectedId !== groupId)
+      );
+      return;
+    }
+
+    if (selectedGroupIds.length >= MAX_SHARE_GROUPS) {
+      toast.error(`You can share with up to ${MAX_SHARE_GROUPS} groups at a time.`);
+      return;
+    }
+
+    setSelectedGroupIds((selectedIds) => [...selectedIds, groupId]);
+  };
+
   const handleShareToGroup = async () => {
-    if (!selectedGroupId) return;
-    const selectedGroup = groups.find((group) => group.id === selectedGroupId);
-    if (!selectedGroup) return;
+    const selectedGroups = groups.filter((group) => selectedGroupIds.includes(group.id));
+    if (selectedGroups.length === 0) return;
 
     setSharingToGroup(true);
     try {
@@ -381,11 +401,45 @@ const ShareModal: React.FC<ShareModalProps> = ({
                 ? { shared_group_post_id: postId }
                 : { shared_post_id: postId }),
             };
-      await apiClient.post(`/api/groups/${selectedGroupId}/posts`, {
-        ...sharePayload,
-      });
-      onShared?.("group", { groupId: selectedGroupId });
-      toast.success(`Shared to ${selectedGroup.name}`);
+
+      const results: GroupShareResult[] = await Promise.all(
+        selectedGroups.map(async (group) => {
+          try {
+            await apiClient.post(`/api/groups/${group.id}/posts`, sharePayload);
+            return { group, succeeded: true as const };
+          } catch (error) {
+            return { group, succeeded: false as const, error };
+          }
+        })
+      );
+      const succeededCount = results.filter((result) => result.succeeded).length;
+      const failedResults = results.filter(
+        (result): result is Extract<GroupShareResult, { succeeded: false }> =>
+          !result.succeeded
+      );
+
+      if (failedResults.length > 0) {
+        console.error(
+          "Could not share post to some groups:",
+          failedResults.map(({ group, error }) => ({ group: group.name, error }))
+        );
+      }
+      if (succeededCount === 0) {
+        toast.error("Could not share the post to the selected groups.");
+        return;
+      }
+
+      onShared?.("group");
+      if (failedResults.length > 0) {
+        toast.error(
+          `Shared to ${succeededCount} of ${selectedGroups.length} groups. Some shares failed.`
+        );
+      } else {
+        toast.success(
+          `Shared to ${succeededCount} group${succeededCount === 1 ? "" : "s"}`
+        );
+      }
+      setSelectedGroupIds([]);
       setShowGroupPicker(false);
       onClose();
     } catch (error) {
@@ -502,7 +556,9 @@ const ShareModal: React.FC<ShareModalProps> = ({
                 <p className="text-[15px] font-semibold text-gray-900">
                   {displayName}
                 </p>
-                <p className="text-xs text-gray-500">{profile?.username}</p>
+              {profile?.username && (
+                <p className="text-xs text-gray-500">@{profile?.username}</p>
+              )}
               </div>
             </div>
 
@@ -629,12 +685,12 @@ const ShareModal: React.FC<ShareModalProps> = ({
             className="fixed inset-0 z-[1011] flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Share post to a group"
+            aria-label="Share post to groups"
             onClick={(event) => event.stopPropagation()}
           >
             <section className="w-full max-w-md overflow-hidden rounded-xl bg-white shadow-xl">
               <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-                <h3 className="text-lg font-bold text-content">Share to a group</h3>
+                <h3 className="text-lg font-bold text-content">Share to groups</h3>
                 <button
                   type="button"
                   onClick={() => setShowGroupPicker(false)}
@@ -667,47 +723,52 @@ const ShareModal: React.FC<ShareModalProps> = ({
                     You haven’t joined any groups yet.
                   </p>
                 ) : (
-                  <div className="space-y-1">
-                    {groups.map((group) => {
-                      const isSelected = selectedGroupId === group.id;
-                      return (
-                        <button
-                          key={group.id}
-                          type="button"
-                          onClick={() => setSelectedGroupId(group.id)}
-                          aria-pressed={isSelected}
-                          className={`flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors ${
-                            isSelected
-                              ? "bg-orange-50 ring-1 ring-orange-400"
-                              : "hover:bg-gray-50"
-                          }`}
-                        >
-                          <UserAvatar
-                            name={group.name}
-                            imageUrl={group.avatar_url}
-                            className="h-10 w-10 text-sm"
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-gray-900">
-                              {group.name}
-                            </span>
-                            <span className="block text-xs text-gray-500">
-                              {group.member_count ?? 0} members
-                            </span>
-                          </span>
-                          <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                  <div>
+                    <p className="mb-2 px-1 text-xs text-content-secondary">
+                      Select up to {MAX_SHARE_GROUPS} groups ({selectedGroupIds.length}/{MAX_SHARE_GROUPS} selected)
+                    </p>
+                    <div className="space-y-1">
+                      {groups.map((group) => {
+                        const isSelected = selectedGroupIds.includes(group.id);
+                        return (
+                          <button
+                            key={group.id}
+                            type="button"
+                            onClick={() => toggleGroupSelection(group.id)}
+                            aria-pressed={isSelected}
+                            className={`flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors ${
                               isSelected
-                                ? "border-orange-500 bg-orange-500 text-white"
-                                : "border-gray-300"
+                                ? "bg-orange-50 ring-1 ring-orange-400"
+                                : "hover:bg-gray-50"
                             }`}
-                            aria-hidden="true"
                           >
-                            {isSelected ? "✓" : null}
-                          </span>
-                        </button>
-                      );
-                    })}
+                            <UserAvatar
+                              name={group.name}
+                              imageUrl={group.avatar_url}
+                              className="h-10 w-10 text-sm"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-gray-900">
+                                {group.name}
+                              </span>
+                              <span className="block text-xs text-gray-500">
+                                {group.member_count ?? 0} members
+                              </span>
+                            </span>
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                                isSelected
+                                  ? "border-orange-500 bg-orange-500 text-white"
+                                  : "border-gray-300"
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {isSelected ? "✓" : null}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -724,10 +785,14 @@ const ShareModal: React.FC<ShareModalProps> = ({
                 <button
                   type="button"
                   onClick={handleShareToGroup}
-                  disabled={!selectedGroupId || groupsLoading || sharingToGroup}
+                  disabled={selectedGroupIds.length === 0 || groupsLoading || sharingToGroup}
                   className="rounded-lg bg-[var(--african-orange)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--african-orange-dark)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {sharingToGroup ? "Sharing…" : "Share post"}
+                  {sharingToGroup
+                    ? "Sharing…"
+                    : selectedGroupIds.length > 0
+                      ? `Share to ${selectedGroupIds.length} group${selectedGroupIds.length === 1 ? "" : "s"}`
+                      : "Share post"}
                 </button>
               </footer>
             </section>
