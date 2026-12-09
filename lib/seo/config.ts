@@ -18,15 +18,38 @@ export const SEO_DEFAULT_DESCRIPTION =
 export const SEO_DEFAULT_OG_IMAGE_PATH = '/assets/images/hero.jpg'
 export const SEO_LOGO_PATH = '/assets/android-chrome-512x512.png'
 
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '::1' ||
+    hostname.endsWith('.localhost')
+  )
+}
+
 /** Google's max URLs per sitemap file. Chunk below this so we can add more files later. */
 export const SITEMAP_CHUNK_SIZE = 10_000
 
 export function getSeoSiteUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    'http://localhost:3000'
-  return stripTrailingSlash(raw)
+  const candidates = [
+    process.env.NEXT_PUBLIC_APP_URL?.trim(),
+    process.env.NEXT_PUBLIC_SITE_URL?.trim(),
+  ]
+
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    try {
+      const url = new URL(candidate)
+      if (process.env.NODE_ENV === 'production' && isLoopbackHost(url.hostname)) continue
+      return stripTrailingSlash(url.origin)
+    } catch {
+      continue
+    }
+  }
+
+  return process.env.NODE_ENV === 'production'
+    ? 'https://cribstalk.com'
+    : 'http://localhost:3000'
 }
 
 export function getSeoMetadataBase(): URL {

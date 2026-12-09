@@ -35,7 +35,7 @@ interface CallChatPanelProps {
   currentUserName?: string;
   messageText: string;
   onMessageChange: (value: string) => void;
-  onSend: () => void;
+  onSend: () => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -72,6 +72,8 @@ const CallChatPanel: React.FC<CallChatPanelProps> = ({
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const currentUser: ChatParticipant | null = currentUserId
@@ -131,6 +133,18 @@ const CallChatPanel: React.FC<CallChatPanelProps> = ({
       ),
     [messages, currentUserId, localAuthSessionId],
   );
+
+  const handleSend = async () => {
+    if (!messageText.trim() || sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await onSend();
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -212,8 +226,9 @@ const CallChatPanel: React.FC<CallChatPanelProps> = ({
         <CallChatInput
           messageText={messageText}
           onMessageChange={onMessageChange}
-          onSend={onSend}
-          disabled={!threadId}
+          onSend={handleSend}
+          disabled={!threadId || sending}
+          sending={sending}
         />
       </div>
     </aside>

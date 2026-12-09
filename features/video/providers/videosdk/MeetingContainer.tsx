@@ -1898,7 +1898,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
           currentUserName={user?.user_metadata?.full_name || 'You'}
           messageText={messageText}
           onMessageChange={setMessageText}
-          onSend={() => void handleSendMessage()}
+          onSend={handleSendMessage}
           onClose={() => { setShowMessageInput(false); setMessageText(''); }}
         />
       )}

@@ -1760,7 +1760,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 ) : null}
 
                 {sharedPostId ? (
-                  <ChatPostCard postId={sharedPostId} isOwnMessage={isOwnMessage} />
+                  <ChatPostCard
+                    postId={sharedPostId}
+                    isOwnMessage={isOwnMessage}
+                    sharedMessage={displayContent}
+                    createdAt={message.created_at}
+                    messageStatus={messageStatus}
+                    isStarred={message.is_starred}
+                    isEdited={showEditedBadge}
+                  />
                 ) : null}
 
                 {linkPreviewUrl ? (
@@ -1781,7 +1789,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   </a>
                 ) : null}
 
-                {displayContent.trim() ? (
+                {displayContent.trim() && !sharedPostId ? (
                   <ChatRichTextRenderer
                     content={displayContent}
                     isOwnMessage={isOwnMessage}
@@ -1852,7 +1860,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               </>
             )}
 
-            {!callPresentation && !voiceNoteOnly ? (
+            {!callPresentation && !voiceNoteOnly && !sharedPostId ? (
               <div
                 className={
                   visualMediaOnly

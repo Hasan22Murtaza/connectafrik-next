@@ -4,14 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { Search, X } from 'lucide-react'
 import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
-import GschFilterDrawer from '@/features/gsch/components/GschFilterDrawer'
-import GschFiltersButton, {
-  countActiveFilters,
-} from '@/features/gsch/components/GschFiltersButton'
 import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import {
@@ -31,7 +28,6 @@ import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
   GSCH_COUNT_BADGE,
   GSCH_FIELD,
-  GSCH_LABEL,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_ORG_TYPES,
@@ -71,18 +67,14 @@ export default function OrganizationPanel() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const [filters, setFilters] = useState({ q: '' })
-  const [applied, setApplied] = useState(filters)
+  const [searchQuery, setSearchQuery] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
 
-  const activeFilterCount = countActiveFilters(applied)
-
   const filteredOrgs = useMemo(() => {
-    const q = applied.q.trim().toLowerCase()
+    const q = searchQuery.trim().toLowerCase()
     if (!q) return orgs
     return orgs.filter((org) => org.name.toLowerCase().includes(q))
-  }, [orgs, applied.q])
+  }, [orgs, searchQuery])
 
   const load = useCallback(async () => {
     const data = await apiClient.get<GschOrganization[]>('/api/gsch/organizations')
@@ -183,18 +175,6 @@ export default function OrganizationPanel() {
     }
   }
 
-  function applyFilters() {
-    setApplied(filters)
-    setFiltersOpen(false)
-  }
-
-  function resetFilters() {
-    const empty = { q: '' }
-    setFilters(empty)
-    setApplied(empty)
-    setFiltersOpen(false)
-  }
-
   if (authLoading || loading) {
     return <GschSkeleton variant="table" />
   }
@@ -211,45 +191,36 @@ export default function OrganizationPanel() {
   return (
     <div className="space-y-5">
       {dialog}
-      <div className="flex flex-wrap items-center justify-end gap-2" data-tour="gsch-primary-cta">
+      <div className="flex flex-wrap items-center gap-2" data-tour="gsch-primary-cta">
+        <div className="relative min-w-[220px] flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary"
+          />
+          <input
+            id="gsch-org-search"
+            type="text"
+            aria-label="Search organizations"
+            className={`${GSCH_FIELD} pl-10 pr-10`}
+            placeholder="Search organizations by name…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 transition hover:bg-surface-secondary"
+              onClick={() => setSearchQuery('')}
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )}
+        </div>
         <button type="button" className="btn-primary text-sm" onClick={openCreate}>
           New organization
         </button>
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
       </div>
-
-      <GschFilterDrawer
-        open={filtersOpen}
-        title="Filter organizations"
-        description="Search your organizations by name."
-        onClose={() => setFiltersOpen(false)}
-        footer={
-          <>
-            <button type="button" className="btn-secondary text-sm" onClick={resetFilters}>
-              Reset
-            </button>
-            <button type="button" className="btn-primary text-sm" onClick={applyFilters}>
-              Apply filters
-            </button>
-          </>
-        }
-      >
-        <div>
-          <label className={GSCH_LABEL} htmlFor="gsch-org-filter-q">
-            Search
-          </label>
-          <input
-            id="gsch-org-filter-q"
-            className={GSCH_FIELD}
-            placeholder="Organization name…"
-            value={filters.q}
-            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-          />
-        </div>
-      </GschFilterDrawer>
 
       <GschFormModal
         open={showForm}
@@ -319,6 +290,20 @@ export default function OrganizationPanel() {
             </select>
           </div>
           <div>
+            <label htmlFor="gsch-org-country" className="mb-1 block text-sm font-medium text-content">
+              Country
+            </label>
+            <input
+              id="gsch-org-country"
+              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
+              value={form.country}
+              disabled
+              readOnly
+              placeholder="Filled from city"
+              required
+            />
+          </div>
+          <div>
             <GschPlaceAutocomplete
               id="gsch-org-city"
               label="City"
@@ -334,20 +319,6 @@ export default function OrganizationPanel() {
               }
               placeholder="Search for a city…"
               disabled={busy}
-            />
-          </div>
-          <div>
-            <label htmlFor="gsch-org-country" className="mb-1 block text-sm font-medium text-content">
-              Country
-            </label>
-            <input
-              id="gsch-org-country"
-              className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
-              value={form.country}
-              disabled
-              readOnly
-              placeholder="Filled from city"
-              required
             />
           </div>
           <div>
@@ -425,7 +396,7 @@ export default function OrganizationPanel() {
       ) : filteredOrgs.length === 0 ? (
         <EmptyState
           title="No matching organizations"
-          description="Try a shorter or different search term, or clear filters to see all organizations."
+          description="Try a shorter or different search term, or clear the search to see all organizations."
         />
       ) : (
         <>
