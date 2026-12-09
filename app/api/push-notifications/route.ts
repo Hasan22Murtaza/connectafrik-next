@@ -371,6 +371,7 @@ export async function POST(request: NextRequest) {
         : {}
 
     if (canonicalType === 'chat_message') {
+      rawPushData.type = 'chat_message'
       const lockedThreadId = pickNonEmptyString(rawPushData.thread_id, rawPushData.threadId)
       if (lockedThreadId) {
         const { data: lockRow } = await supabase

@@ -77,6 +77,7 @@ import ChatMediaViewer, { type ChatMediaViewerItem } from "./ChatMediaViewer";
 import {
   extractCribsTalkPostId,
   extractFirstUrl,
+  extractStickerUrl,
   isEmojiOnlyMessage,
   isVoiceNoteAttachment,
   participantNameColor,
@@ -1154,6 +1155,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   };
 
   const messageStatus = getMessageStatus();
+  const stickerUrl = !isDeleted
+    ? extractStickerUrl(message.content, message.message_type, message.metadata)
+    : null;
   const showEditedBadge = Boolean(message.is_edited);
   const showForwardBadge = Boolean(message.is_forward);
   const isComposerEditingThis =
@@ -1186,6 +1190,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     showForwardBadge && isOwnMessage ? "border-l-[3px] border-gray-100 pl-[9px]" : "";
   const emojiOnly =
     !isDeleted &&
+    !stickerUrl &&
     !locationPayload &&
     !(message.attachments && message.attachments.length > 0) &&
     isEmojiOnlyMessage(stripMarkdown(message.content || ""));
@@ -1200,6 +1205,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const linkPreviewUrl =
     !isDeleted &&
       !emojiOnly &&
+      !stickerUrl &&
       !locationPayload &&
       !sharedPostId &&
       message.content
@@ -1214,7 +1220,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const isExpanded = expandedMessages[message.id];
   const plainContent = stripMarkdown(
-    sharedPostId ? displayContent : message.content || ""
+    stickerUrl ? "" : sharedPostId ? displayContent : message.content || ""
   );
   const shouldTruncate = plainContent.length > MESSAGE_PREVIEW_LIMIT;
 
@@ -1411,7 +1417,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           }}
         >
           <div
-            className={`relative group inline-block max-w-full overflow-visible transition-shadow ${emojiOnly
+            className={`relative group inline-block max-w-full overflow-visible transition-shadow ${stickerUrl
+                ? "bg-transparent shadow-none p-0"
+                : emojiOnly
                 ? "bg-transparent shadow-none px-1"
                 : `shadow-sm  ${bubbleBg} ${bubbleShape} ${visualMediaOnly
                   ? "w-fit p-[3px] pb-1"
@@ -1723,6 +1731,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               </div>
             ) : locationPayload ? (
               <ChatLocationCard location={locationPayload} isOwnMessage={isOwnMessage} />
+            ) : stickerUrl ? (
+              <img
+                src={stickerUrl}
+                alt="Sticker"
+                className="block max-h-50 max-w-[200px] object-contain sm:max-h-54"
+                loading="lazy"
+              />
             ) : emojiOnly ? (
               <div className="px-1 py-0.5">
                 <p className="noto-color-emoji-regular text-[36px] leading-none tracking-wide sm:text-[42px]">

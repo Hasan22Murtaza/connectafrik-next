@@ -13,6 +13,7 @@ import { CHAT_LOCK_CHANGED_EVENT } from "@/features/chat/chatLockEvents";
 import type { ChatParticipant } from "@/shared/types/chat";
 import { toast } from "react-hot-toast";
 import { ChatRichTextPreview } from "@/features/chat/richtext";
+import { extractCribsTalkPostId, extractStickerUrl } from "./messageMediaUtils";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
@@ -21,6 +22,12 @@ import type { ChatListRow } from "@/lib/chat/chatLists";
 const PAGE_SIZE = 20;
 
 type SidebarFilter = "all" | "unread" | "favourites" | "groups" | "list";
+
+function getThreadPreview(content: string): string {
+  if (extractCribsTalkPostId(content)) return "Shared post";
+  if (extractStickerUrl(content)) return "Sticker";
+  return content;
+}
 
 function formatThreadListTime(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -369,6 +376,36 @@ export default function ChatSidebar({
     return () => window.removeEventListener("openChatThread", handler as EventListener);
   }, [currentUser?.id, threads, mpThreads, view, mpLoaded, loadGeneral, loadMarketplace]);
 
+  useEffect(() => {
+    const onThreadDetailsUpdated = (event: Event) => {
+      const thread = (event as CustomEvent<{ thread?: ChatThread }>).detail?.thread;
+      if (!thread?.id) return;
+
+      const upsert = (previous: ChatThread[]) => {
+        const index = previous.findIndex((item) => item.id === thread.id);
+        if (index < 0) {
+          return [...previous, thread].sort(sortThreadsByPinnedRecency);
+        }
+        return previous.map((item) =>
+          item.id === thread.id
+            ? { ...item, ...thread }
+            : item
+        );
+      };
+
+      if (thread.is_locked) {
+        setLockedThreads(upsert);
+      } else if (thread.type === "marketplace") {
+        setMpThreads(upsert);
+      } else {
+        setThreads(upsert);
+      }
+    };
+
+    window.addEventListener("chatThreadDetailsUpdated", onThreadDetailsUpdated);
+    return () => window.removeEventListener("chatThreadDetailsUpdated", onThreadDetailsUpdated);
+  }, []);
+
   const loadNextThreadPage = useCallback((): Promise<boolean> => {
     if (!currentUser?.id || !hasMoreRef.current) return Promise.resolve(false);
     if (pageRequestRef.current) return pageRequestRef.current;
@@ -520,7 +557,6 @@ export default function ChatSidebar({
     if (!ctx) return local;
     return {
       ...local,
-      // Only overlay live preview/unread/title fields — never replace participants from stubs.
       name: ctx.name || local.name,
       last_message_preview:
         ctx.last_message_preview !== undefined ? ctx.last_message_preview : local.last_message_preview,
@@ -1468,7 +1504,7 @@ export default function ChatSidebar({
                       
                         <p className="truncate text-sm text-content-secondary">
                           {sessionUnlocked && thread.last_message_preview ? (
-                            <ChatRichTextPreview content={thread.last_message_preview} />
+                            <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                           ) : (
                             "Locked chat"
                           )}
@@ -1634,7 +1670,7 @@ export default function ChatSidebar({
                         ) : (
                           <>
                             {thread.last_message_preview ? (
-                              <ChatRichTextPreview content={thread.last_message_preview} />
+                              <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                             ) : (
                               "Tap to open chat"
                             )}
@@ -1726,7 +1762,7 @@ export default function ChatSidebar({
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
                         ) : thread.last_message_preview ? (
-                          <ChatRichTextPreview content={thread.last_message_preview} />
+                          <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                         ) : (
                           "Tap to open chat"
                         )}
@@ -1825,7 +1861,7 @@ export default function ChatSidebar({
                           </div>
                           <p className="truncate text-sm text-content-secondary">
                             {thread.last_message_preview ? (
-                              <ChatRichTextPreview content={thread.last_message_preview} />
+                              <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                             ) : (
                               "Favourite chat"
                             )}
@@ -1965,7 +2001,7 @@ export default function ChatSidebar({
                           {activeCall ? (
                             `● ${activeCall.callType === 'video' ? 'Video' : 'Audio'} call · ${activeCall.participantCount} in call`
                           ) : thread.last_message_preview ? (
-                            <ChatRichTextPreview content={thread.last_message_preview} />
+                            <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                           ) : (
                             "Tap to open chat"
                           )}
