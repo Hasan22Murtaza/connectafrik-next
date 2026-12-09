@@ -1004,7 +1004,7 @@ export default function CallsPageView() {
                 title="Voice call"
                 aria-label="Voice call"
               >
-                <Phone className="h-5 w-5" />
+                <Phone className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -1090,8 +1090,8 @@ export default function CallsPageView() {
       </div>
     </div>
   ) : (
-    <div className="flex h-full w-full flex-col items-center justify-center bg-surface-secondary px-4">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-content-secondary shadow-sm ring-1 ring-border">
+    <div className="flex h-full w-full flex-col items-center justify-center  px-4">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-secondary text-content-secondary shadow-sm ring-1 ring-border">
         <Phone className="h-6 w-6" strokeWidth={1.5} />
       </div>
       <p className="mt-3 text-base font-semibold text-content">Calls</p>

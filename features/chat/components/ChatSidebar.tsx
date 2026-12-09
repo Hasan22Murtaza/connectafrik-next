@@ -986,7 +986,7 @@ export default function ChatSidebar({
       className={`flex h-full w-full border-r border-gray-200 flex-col sm:w-[340px] sm:shrink-0 ${selectedThreadId ? "hidden sm:flex" : "flex"
         }`}
     >
-      <header className="relative z-20 shrink-0 border-b border-border bg-surface">
+      <header className="relative shrink-0 border-b border-border bg-surface">
         <div className="flex items-center justify-between gap-2 px-4 pt-1 sm:pt-1">
           {view === "marketplace" ? (
             <button
