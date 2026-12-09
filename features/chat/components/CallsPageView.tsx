@@ -64,6 +64,12 @@ function directionWord(dir?: EnrichedCall['call_direction']) {
   return 'Incoming'
 }
 
+function matchesSearchWords(fields: Array<string | null | undefined>, words: string[]) {
+  if (words.length === 0) return true
+  const searchableText = fields.filter(Boolean).join(' ').toLocaleLowerCase()
+  return words.every((word) => searchableText.includes(word))
+}
+
 function formatListDay(iso: string) {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
@@ -291,20 +297,19 @@ export default function CallsPageView() {
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null)
   const [startingCallKey, setStartingCallKey] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'audio' | 'video'>('all')
+  const [searchLoading, setSearchLoading] = useState(false)
   const recentCallEntriesRef = useRef(recentCallEntries)
   recentCallEntriesRef.current = recentCallEntries
   const listScrollRef = useRef<HTMLDivElement>(null)
   const callsPageRef = useRef(0)
   const callsHasMoreRef = useRef(true)
-  const callsLoadingMoreRef = useRef(false)
+  const callsPageRequestRef = useRef<Promise<boolean> | null>(null)
   const initialLoadDoneRef = useRef(false)
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300)
-    return () => clearTimeout(t)
-  }, [search])
+  const searchWords = useMemo(
+    () => search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),
+    [search]
+  )
 
   useEffect(() => {
     markCallsViewed()
@@ -354,34 +359,96 @@ export default function CallsPageView() {
     [setRecentCallEntries]
   )
 
-  const loadMoreCalls = useCallback(async () => {
-    if (!currentUser?.id || callsLoadingMoreRef.current || !callsHasMoreRef.current) {
-      return false
-    }
-    callsLoadingMoreRef.current = true
+  const loadMoreCalls = useCallback((): Promise<boolean> => {
+    if (!currentUser?.id || !callsHasMoreRef.current) return Promise.resolve(false)
+    if (callsPageRequestRef.current) return callsPageRequestRef.current
+
     setCallsLoadingMore(true)
-    try {
-      const nextPage = callsPageRef.current + 1
-      const { entries, hasMore } = await supabaseMessagingService.getRecentCalls(
-        currentUser.id,
-        PAGE_SIZE,
-        nextPage,
-        { type: typeFilter, search: debouncedSearch || undefined }
-      )
-      const existingIds = new Set(recentCallEntriesRef.current.map((c) => c.session_id))
-      const deduped = entries.filter((c) => !existingIds.has(c.session_id))
-      if (deduped.length > 0) mergeCallEntries(deduped)
-      // Stop if API says so, or this page added nothing new (avoid infinite loops).
-      const nextHasMore = hasMore && deduped.length > 0
-      callsHasMoreRef.current = nextHasMore
-      setCallsHasMore(nextHasMore)
-      callsPageRef.current = nextPage
-      return nextHasMore
-    } finally {
-      callsLoadingMoreRef.current = false
-      setCallsLoadingMore(false)
+    const request = (async () => {
+      try {
+        const nextPage = callsPageRef.current + 1
+        const { entries, hasMore } = await supabaseMessagingService.getRecentCalls(
+          currentUser.id,
+          PAGE_SIZE,
+          nextPage
+        )
+        const existingIds = new Set(recentCallEntriesRef.current.map((call) => call.session_id))
+        const deduped = entries.filter((entry) => {
+          if (existingIds.has(entry.session_id)) return false
+          existingIds.add(entry.session_id)
+          return true
+        })
+        if (deduped.length > 0) mergeCallEntries(deduped)
+        const nextHasMore = hasMore && deduped.length > 0
+        callsHasMoreRef.current = nextHasMore
+        setCallsHasMore(nextHasMore)
+        callsPageRef.current = nextPage
+        return nextHasMore
+      } finally {
+        callsPageRequestRef.current = null
+        setCallsLoadingMore(false)
+      }
+    })()
+    callsPageRequestRef.current = request
+    return request
+  }, [currentUser?.id, mergeCallEntries])
+
+  useEffect(() => {
+    const query = search.trim().toLocaleLowerCase()
+    if (!query && typeFilter === 'all') {
+      setSearchLoading(false)
+      return
     }
-  }, [currentUser?.id, mergeCallEntries, typeFilter, debouncedSearch])
+    if (!currentUser?.id || recentCallsLoading || !initialLoadDoneRef.current) {
+      setSearchLoading(false)
+      return
+    }
+
+    const hasCachedMatch = recentCallEntriesRef.current.some((entry) => {
+      if (typeFilter !== 'all' && entry.call_type !== typeFilter) return false
+      return matchesSearchWords(
+        [
+          entry.contact_name,
+          entry.thread_name,
+          ...(entry.participants || []).map((participant) => participant.name),
+        ],
+        searchWords
+      )
+    })
+    if (hasCachedMatch || !callsHasMoreRef.current) {
+      setSearchLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setSearchLoading(true)
+    const timeout = setTimeout(() => {
+      void (async () => {
+        try {
+          while (!cancelled && callsHasMoreRef.current) {
+            const hasMore = await loadMoreCalls()
+            if (!hasMore) break
+          }
+        } catch {
+          if (!cancelled) toast.error('Unable to search all calls. Please try again.')
+        } finally {
+          if (!cancelled) setSearchLoading(false)
+        }
+      })()
+    }, 250)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timeout)
+    }
+  }, [
+    search,
+    searchWords,
+    typeFilter,
+    currentUser?.id,
+    recentCallsLoading,
+    loadMoreCalls,
+  ])
 
   useEffect(() => {
     let cancelled = false
@@ -398,8 +465,7 @@ export default function CallsPageView() {
         const { entries, hasMore } = await supabaseMessagingService.getRecentCalls(
           currentUser.id,
           PAGE_SIZE,
-          0,
-          { type: typeFilter, search: debouncedSearch || undefined }
+          0
         )
         if (cancelled) return
         setRecentCallEntries(
@@ -419,7 +485,7 @@ export default function CallsPageView() {
     return () => {
       cancelled = true
     }
-  }, [currentUser?.id, setRecentCallEntries, typeFilter, debouncedSearch])
+  }, [currentUser?.id, setRecentCallEntries])
 
   // When contacts are grouped, the list often fits on one screen — keep fetching
   // until the list overflows or there are no more pages.
@@ -565,7 +631,28 @@ export default function CallsPageView() {
     )
   }, [sortedRecentCalls])
 
-  const filteredGroups = contactGroups
+  const filteredGroups = useMemo(
+    () =>
+      contactGroups
+        .map((group) => {
+          const calls = group.calls.filter((call) => {
+            if (typeFilter !== 'all' && call.call_type !== typeFilter) return false
+            return matchesSearchWords(
+              [
+                call.name,
+                call.contact_name,
+                call.thread_name,
+                ...call.displayParticipants.map((participant) => participant.name),
+              ],
+              searchWords
+            )
+          })
+          const latest = calls[0]
+          return latest ? { ...group, calls, latest } : null
+        })
+        .filter((group): group is CallContactGroup => group !== null),
+    [contactGroups, typeFilter, searchWords]
+  )
 
   const selectedGroup = useMemo(
     () => filteredGroups.find((g) => g.key === selectedGroupKey) ?? null,
@@ -695,7 +782,7 @@ export default function CallsPageView() {
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
           <input
-            type="search"
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or username"
@@ -748,16 +835,18 @@ export default function CallsPageView() {
           <div className="px-2 py-2">
             <ChatDropdownShimmer mode="call" count={8} />
           </div>
+        ) : searchLoading && filteredGroups.length === 0 ? (
+          <div className="p-4 text-sm text-content-secondary">Searching calls...</div>
         ) : filteredGroups.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600">
               <Phone className="h-6 w-6" strokeWidth={1.5} />
             </div>
             <p className="text-sm font-medium text-content">
-              {debouncedSearch || typeFilter !== 'all' ? 'No matching calls' : 'No calls yet'}
+              {search.trim() || typeFilter !== 'all' ? 'No matching calls' : 'No calls yet'}
             </p>
             <p className="mt-1 text-xs text-content-secondary">
-              {debouncedSearch || typeFilter !== 'all'
+              {search.trim() || typeFilter !== 'all'
                 ? 'Try a different name, username, or call type.'
                 : 'Your call history will show up here.'}
             </p>
@@ -818,17 +907,6 @@ export default function CallsPageView() {
             {callsLoadingMore && (
               <div className="flex justify-center py-3">
                 <Loader2 className="h-5 w-5 animate-spin text-content-tertiary" />
-              </div>
-            )}
-            {!callsLoadingMore && callsHasMore && (
-              <div className="flex justify-center py-2">
-                <button
-                  type="button"
-                  onClick={() => void loadMoreCalls()}
-                  className="rounded-full px-4 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-50"
-                >
-                  Load more
-                </button>
               </div>
             )}
           </>
