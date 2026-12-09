@@ -198,6 +198,15 @@ async function fetchActiveVoipTokensForUser(userId: string): Promise<VoipPushTar
 /** Call session sub-statuses that should wake iOS via PushKit VoIP (incoming ring + accept only). */
 const IOS_VOIP_CALL_STATUSES = new Set(['ringing', 'active'])
 
+/**
+ * Statuses that END an unanswered ring. They also go out over VoIP, because only a VoIP push
+ * reliably wakes a suspended or killed iPhone: the FCM "missed" alert alone left CallKit
+ * ringing until its own 45 s timer ran out after the caller had already hung up. The app ends
+ * the matching CallKit call on these (CallKitIncomingCallManager.completeVoIPPushReporting).
+ * Unlike ring/accept they still get the FCM alert too, so the "Missed call" notice stays.
+ */
+const IOS_VOIP_RING_STOP_STATUSES = new Set(['missed', 'declined'])
+
 /** Terminal / informational call statuses delivered via FCM only (not PushKit VoIP). */
 const IOS_FCM_CALL_STATUSES = new Set(['ended', 'missed', 'declined'])
 
@@ -492,7 +501,7 @@ export async function POST(request: NextRequest) {
       if (rawLabel) rawPushData.device_session_label = rawLabel
     }
 
-    // Call events on iOS: VoIP for ring/accept only; ended/missed/declined go through FCM.
+    // Call events on iOS: VoIP for ring/accept and to stop a ring (missed/declined); FCM carries the visible alerts.
     const callRingDataType =
       rawPushData.type != null ? String(rawPushData.type).trim().toLowerCase() : ''
     const callRingNotificationType =
@@ -516,7 +525,9 @@ export async function POST(request: NextRequest) {
 
     const fcmStringData = stringifyFcmDataValues(rawPushData)
 
-    const sendIosVoipForCall = canonicalType === 'call' && IOS_VOIP_CALL_STATUSES.has(callEventStatus)
+    const sendIosVoipForCall =
+      canonicalType === 'call' &&
+      (IOS_VOIP_CALL_STATUSES.has(callEventStatus) || IOS_VOIP_RING_STOP_STATUSES.has(callEventStatus))
     const skipIosFcmForVoipCall =
       canonicalType === 'call' && IOS_SKIP_FCM_CALL_STATUSES.has(callEventStatus)
 
@@ -821,10 +832,13 @@ export async function POST(request: NextRequest) {
             }
           }
 
+          // A ring-stop push carries no text: the app shows a local banner for any call push that
+          // has a body, and the FCM alert already delivers the "Missed call" notice.
+          const ringStop = IOS_VOIP_RING_STOP_STATUSES.has(callEventStatus)
           const voipData: Record<string, string> = {
             ...buildPerDeviceFcmData(voipAuthSessionId),
-            title: body.title,
-            body: notificationBody,
+            title: ringStop ? '' : body.title,
+            body: ringStop ? '' : notificationBody,
             type: callEventStatus,
           }
 
