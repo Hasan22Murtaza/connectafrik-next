@@ -54,6 +54,14 @@ const POST_TYPE_COLORS = {
   resource: 'bg-orange-100 text-orange-700'
 }
 
+const DEFAULT_NO_COVER_IMAGE = '/assets/images/no-cover.svg'
+
+const handleMediaImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  if (!event.currentTarget.src.endsWith(DEFAULT_NO_COVER_IMAGE)) {
+    event.currentTarget.src = DEFAULT_NO_COVER_IMAGE
+  }
+}
+
 type SharedPostContent = SharedPost | SharedGroupPost
 
 const isSharedGroupPost = (post: SharedPostContent): post is SharedGroupPost =>
@@ -160,6 +168,7 @@ const GroupSharedPostPreview: React.FC<{
                   alt={`Shared post media ${index + 1}`}
                   loading="lazy"
                   className="max-h-[480px] w-full rounded-md object-contain"
+                  onError={handleMediaImageError}
                 />
               )
             })}
@@ -572,6 +581,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 src={url}
                 alt={`Post media ${index + 1}`}
                 className="w-full max-h-[60vh] rounded-lg object-contain"
+                onError={handleMediaImageError}
               />
             ))}
           </div>
