@@ -207,6 +207,55 @@ const IOS_VOIP_CALL_STATUSES = new Set(['ringing', 'active'])
  */
 const IOS_VOIP_RING_STOP_STATUSES = new Set(['missed', 'declined'])
 
+/**
+ * The same call ending is often reported twice within a second (the caller's app and its retry,
+ * or two devices), and each report asked for its own push. On iPhone the second "missed" VoIP push
+ * arrives after the ring has already stopped, and iOS then has to show a brief new incoming call:
+ * the phone "rings once more". Send each (user, call, terminal status) once. The server runs as a
+ * single process (pm2 fork x1), so an in-memory map is enough.
+ */
+const TERMINAL_CALL_PUSH_DEDUPE_MS = 2 * 60 * 1000
+const recentTerminalCallPushes = new Map<string, number>()
+
+/**
+ * iPhones (by PushKit token) that were sent the ring for a call. A ring-stop VoIP push goes only
+ * to these, once: any other iPhone has nothing ringing, and iOS would have to show a brief new
+ * incoming call to accept the push.
+ */
+const RUNG_VOIP_TTL_MS = 5 * 60 * 1000
+const rungVoipTokensByCall = new Map<string, { at: number; tokens: Set<string> }>()
+
+function rememberRungVoipToken(callId: string, token: string) {
+  if (!callId) return
+  const now = Date.now()
+  for (const [key, entry] of rungVoipTokensByCall) {
+    if (now - entry.at > RUNG_VOIP_TTL_MS) rungVoipTokensByCall.delete(key)
+  }
+  const entry = rungVoipTokensByCall.get(callId) ?? { at: now, tokens: new Set<string>() }
+  entry.tokens.add(token)
+  rungVoipTokensByCall.set(callId, entry)
+}
+
+/** True (and forgets it) if this token was rung for this call. */
+function takeRungVoipToken(callId: string, token: string): boolean {
+  const entry = callId ? rungVoipTokensByCall.get(callId) : undefined
+  if (!entry || !entry.tokens.has(token)) return false
+  entry.tokens.delete(token)
+  return true
+}
+
+function isRepeatTerminalCallPush(userId: string, callId: string, status: string): boolean {
+  if (!callId || !IOS_FCM_CALL_STATUSES.has(status)) return false
+  const now = Date.now()
+  for (const [key, at] of recentTerminalCallPushes) {
+    if (now - at > TERMINAL_CALL_PUSH_DEDUPE_MS) recentTerminalCallPushes.delete(key)
+  }
+  const key = `${userId}|${callId}|${status}`
+  if (recentTerminalCallPushes.has(key)) return true
+  recentTerminalCallPushes.set(key, now)
+  return false
+}
+
 /** Terminal / informational call statuses delivered via FCM only (not PushKit VoIP). */
 const IOS_FCM_CALL_STATUSES = new Set(['ended', 'missed', 'declined'])
 
@@ -532,6 +581,17 @@ export async function POST(request: NextRequest) {
     const skipIosFcmForVoipCall =
       canonicalType === 'call' && IOS_SKIP_FCM_CALL_STATUSES.has(callEventStatus)
 
+    if (canonicalType === 'call') {
+      const dedupeCallId = String(rawPushData.call_id ?? rawPushData.callId ?? '').trim()
+      if (isRepeatTerminalCallPush(user_id, dedupeCallId, callEventStatus)) {
+        console.log(`Skipped repeat ${callEventStatus} call push`)
+        return NextResponse.json(
+          { success: true, skipped: true, message: 'Repeat call status push skipped', sent: 0, failed: 0, total: 0, results: [] },
+          { status: 200, headers: corsHeaders }
+        )
+      }
+    }
+
     if (!isTrustedServer && actorUserId && canonicalType === 'friend_request') {
       const friendRequestId =
         typeof rawPushData.friend_request_id === 'string'
@@ -810,6 +870,8 @@ export async function POST(request: NextRequest) {
 
     if (sendIosVoipForCall) {
       const voipTargets = await fetchActiveVoipTokensForUser(user_id)
+      const ringStop = IOS_VOIP_RING_STOP_STATUSES.has(callEventStatus)
+      const voipCallId = String(rawPushData.call_id ?? rawPushData.callId ?? '').trim()
 
       if (voipTargets.length === 0) {
         console.warn('No active iOS VoIP tokens for call push', {
@@ -821,6 +883,16 @@ export async function POST(request: NextRequest) {
       voipResults = await Promise.all(
         voipTargets.map(async ({ token: voipToken, device_id: voipDeviceId, auth_session_id: voipAuthSessionId }) => {
           const endpoint = voipToken.substring(0, 12)
+
+          if (ringStop && !takeRungVoipToken(voipCallId, voipToken)) {
+            return {
+              success: true,
+              skipped: true,
+              endpoint,
+              device_type: 'ios-voip',
+              messageId: 'skipped-not-ringing-on-this-device',
+            }
+          }
 
           if (isAcceptingDeviceSession(voipAuthSessionId)) {
             if (voipDeviceId) voipDeliveredDeviceIds.add(voipDeviceId)
@@ -835,7 +907,6 @@ export async function POST(request: NextRequest) {
 
           // A ring-stop push carries no text: the app shows a local banner for any call push that
           // has a body, and the FCM alert already delivers the "Missed call" notice.
-          const ringStop = IOS_VOIP_RING_STOP_STATUSES.has(callEventStatus)
           const voipData: Record<string, string> = {
             ...buildPerDeviceFcmData(voipAuthSessionId),
             title: ringStop ? '' : body.title,
@@ -851,6 +922,7 @@ export async function POST(request: NextRequest) {
               data: voipData,
             })
             if (voipDeviceId) voipDeliveredDeviceIds.add(voipDeviceId)
+            if (callEventStatus === 'ringing') rememberRungVoipToken(voipCallId, voipToken)
             console.log(`✅ APNs VoIP call push sent (${callEventStatus}, ${gateway})`)
             return {
               success: true,
