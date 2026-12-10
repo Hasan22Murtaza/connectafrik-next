@@ -1,3 +1,5 @@
+export const REEL_PAGE_SIZE = 10
+
 export interface Reel {
   id: string
   author_id: string

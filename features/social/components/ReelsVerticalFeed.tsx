@@ -40,8 +40,10 @@ type Props = {
   feed: ReelFeedType
   enabled?: boolean
   category?: ReelCategory
+  authorId?: string
   exploreBackHref?: string
   startReelId?: string | null
+  initialPage?: number
   listBackLabel?: string
 }
 
@@ -49,8 +51,10 @@ export function ReelsVerticalFeed({
   feed,
   enabled = true,
   category,
+  authorId,
   exploreBackHref,
   startReelId,
+  initialPage = 0,
   listBackLabel = 'Back',
 }: Props) {
   const { user } = useAuth()
@@ -75,10 +79,11 @@ export function ReelsVerticalFeed({
   const [editIsPublic, setEditIsPublic] = useState(true)
 
   const reelFilters = useMemo(() => {
-    const f: { feed: ReelFeedType; category?: ReelCategory } = { feed }
+    const f: { feed: ReelFeedType; category?: ReelCategory; author_id?: string } = { feed }
     if (feed === 'explore' && category) f.category = category
+    if (authorId) f.author_id = authorId
     return f
-  }, [feed, category])
+  }, [feed, category, authorId])
 
   const sortOptions = useMemo(
     () =>
@@ -105,6 +110,7 @@ export function ReelsVerticalFeed({
     sortOptions,
     {
       enabled: reelsEnabled,
+      initialPage,
     }
   )
   const { updateReel, loading: updating } = useUpdateReel()
