@@ -16,7 +16,7 @@ export const GSCH_CHIP =
   'inline-flex items-center rounded-full bg-surface-secondary px-2.5 py-1 text-xs text-content-secondary'
 
 export const GSCH_SELECT =
-  'rounded-lg border border-border bg-surface px-3 py-2 text-sm text-content outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
+  'rounded-lg border border-border bg-surface pl-2 pr-4 py-2 text-sm text-content outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
 
 export const GSCH_FIELD =
   'w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-content outline-none transition placeholder:text-content-tertiary focus:border-primary focus:ring-2 focus:ring-primary/20'
