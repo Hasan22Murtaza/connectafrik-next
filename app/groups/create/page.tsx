@@ -23,6 +23,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext'
 import { useGroups } from '@/shared/hooks/useGroups'
 import { useImageUpload } from '@/shared/hooks/useImageUpload'
+import MarketplaceLocationPicker from '@/features/marketplace/components/MarketplaceLocationPicker'
+import { emptyProfileLocation, type ProfileLocationValue } from '@/shared/types/location'
 import toast from 'react-hot-toast'
 
 const CreateGroupPage: React.FC = () => {
@@ -55,10 +57,23 @@ const CreateGroupPage: React.FC = () => {
     is_public: true,
     max_members: 100,
     location: '',
-    country: '',
     avatar_url: '',
     banner_url: '',
   })
+  const [locationValue, setLocationValue] = useState<ProfileLocationValue>(
+    emptyProfileLocation
+  )
+
+  const handleGroupLocationChange = (nextLocation: ProfileLocationValue) => {
+    setLocationValue(nextLocation)
+    const cityAndRegion = [nextLocation.city, nextLocation.state]
+      .filter(Boolean)
+      .join(', ')
+    setFormData(prev => ({
+      ...prev,
+      location: cityAndRegion || nextLocation.formattedAddress,
+    }))
+  }
 
   const [goals, setGoals] = useState<string[]>([''])
   const [tags, setTags] = useState<string[]>([''])
@@ -770,7 +785,11 @@ const CreateGroupPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Max Members */}
+           
+
+            {/* Location */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               {/* Max Members */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Maximum Members
@@ -807,54 +826,19 @@ const CreateGroupPage: React.FC = () => {
                 </svg>
               </div>
             </div>
-
-            {/* Location */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Location (Optional)
                 </label>
-                <input
-                  type="text"
-                  value={formData.location}
-                  onChange={(e) => handleInputChange('location', e.target.value)}
-                  className="input-field !bg-transparent"
-                  placeholder="City, Region"
+                <MarketplaceLocationPicker
+                  location={locationValue}
+                  onLocationChange={handleGroupLocationChange}
+                  showRadius={false}
+                  triggerVariant="field"
+                  className="!bg-transparent !py-3.5"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Country (Optional)
-                </label>
-                <div className='relative w-full'>
-                <select
-                  value={formData.country}
-                  onChange={(e) => handleInputChange('country', e.target.value)}
-                  className="input-field !bg-transparent appearance-none"
-                >
-                  <option value="">Select Country</option>
-                  {countries.map(country => (
-                    <option key={country} value={country}>{country}</option>
-                  ))}
-                </select>
-
-                
-                   <svg
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m19 9-7 7-7-7"
-                  />
-                </svg> 
-                </div>
-              </div>
+              
             </div>
           </div>
 
