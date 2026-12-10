@@ -17,7 +17,6 @@ import {
   FileText,
   Calendar,
   Images,
-  Folder,
   User,
   Clock,
   Flag,
@@ -42,7 +41,6 @@ import GroupPostCard from '@/features/groups/components/GroupPostCard'
 import CreateGroupEventModal from '@/features/groups/components/CreateGroupEventModal'
 import GroupEventsList from '@/features/groups/components/GroupEventsList'
 import GroupMediaGallery from '@/features/groups/components/GroupMediaGallery'
-import GroupFilesList from '@/features/groups/components/GroupFilesList'
 import GroupsSidebar from '@/features/groups/components/GroupsSidebar'
 import ShareModal from '@/features/social/components/ShareModal'
 import { useGroupEvents } from '@/shared/hooks/useGroupEvents'
@@ -62,24 +60,6 @@ import {
 } from '@/shared/components/ui/ShimmerLoaders'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 
-type GroupFileItem = {
-  id: string
-  url: string
-  name: string
-  type: string
-  created_at: string
-  post: {
-    id: string
-    title: string
-  }
-  author?: {
-    id: string
-    username?: string
-    full_name?: string
-    avatar_url?: string | null
-  } | null
-}
-
 type GroupMediaItem = {
   id: string
   url: string
@@ -93,7 +73,7 @@ type GroupMediaItem = {
   } | null
 }
 
-type GroupTab = 'posts' | 'events' | 'media' | 'files' | 'about' | 'members' | 'requests' | 'complaints'
+type GroupTab = 'posts' | 'events' | 'media' | 'about' | 'members' | 'requests' | 'complaints'
 
 const DEFAULT_GROUP_IMAGE = '/assets/images/group-dp.svg'
 
@@ -148,9 +128,7 @@ const GroupDetailPage: React.FC = () => {
   const [showCommentsFor, setShowCommentsFor] = useState<string | null>(null)
   const [isSticky, setIsSticky] = useState(false)
   const [mediaItems, setMediaItems] = useState<GroupMediaItem[]>([])
-  const [files, setFiles] = useState<GroupFileItem[]>([])
   const [mediaLoading, setMediaLoading] = useState(false)
-  const [filesLoading, setFilesLoading] = useState(false)
   const [membersRefreshKey, setMembersRefreshKey] = useState(0)
   const [shareModalState, setShareModalState] = useState<{ open: boolean; postId: string | null }>({ open: false, postId: null })
   const feedShimmerCount = useFeedShimmerCount()
@@ -226,11 +204,6 @@ const GroupDetailPage: React.FC = () => {
     fetchGroupMedia({ silent: mediaItems.length > 0 })
   }, [groupId, activeTab, user?.id])
 
-  useEffect(() => {
-    if (!groupId || activeTab !== 'files') return
-    fetchGroupFiles({ silent: files.length > 0 })
-  }, [groupId, activeTab, user?.id])
-
   const fetchGroup = async (opts?: { silent?: boolean }) => {
     try {
       if (!opts?.silent) setLoading(true)
@@ -267,29 +240,9 @@ const GroupDetailPage: React.FC = () => {
     }
   }
 
-  const fetchGroupFiles = async (opts?: { silent?: boolean }) => {
-    try {
-      if (!opts?.silent) setFilesLoading(true)
-      const res = await apiClient.get<{ data: GroupFileItem[] }>(`/api/groups/${groupId}/files`)
-      setFiles(res.data || [])
-    } catch (error: unknown) {
-      console.error('Error fetching group files:', error)
-      if (!opts?.silent) {
-        setFiles([])
-        const message = error instanceof Error ? error.message : 'Failed to load group files'
-        toast.error(message)
-      }
-    } finally {
-      setFilesLoading(false)
-    }
-  }
-
-  const refreshMediaAndFiles = useCallback(() => {
+  const refreshGroupMedia = useCallback(() => {
     if (visitedTabs.has('media')) {
       fetchGroupMedia({ silent: true })
-    }
-    if (visitedTabs.has('files')) {
-      fetchGroupFiles({ silent: true })
     }
   }, [visitedTabs, groupId])
 
@@ -376,7 +329,7 @@ const GroupDetailPage: React.FC = () => {
     try {
       await createGroupPost(postData)
       if (postData.media_urls && postData.media_urls.length > 0) {
-        refreshMediaAndFiles()
+        refreshGroupMedia()
       }
     } catch {
       // Error handling is done in the hook
@@ -386,7 +339,7 @@ const GroupDetailPage: React.FC = () => {
   const handleDeletePost = async (postId: string) => {
     try {
       await deletePost(postId)
-      refreshMediaAndFiles()
+      refreshGroupMedia()
     } catch {
       // Error handling is done in the hook
     }
@@ -799,18 +752,6 @@ const GroupDetailPage: React.FC = () => {
                 </span>
               </button>
 
-              <button
-                onClick={() => handleTabChange('files')}
-                className={`px-4 py-3 font-medium transition-colors border-b-2 shrink-0  ${activeTab === 'files'
-                    ? 'text-content border-content'
-                    : 'text-gray-600 border-transparent hover:text-content dark:hover:bg-surface-hover'
-                  }`}
-              >
-                <span className="flex items-center gap-2">
-                  <Folder className="w-4 h-4" />
-                  Files
-                </span>
-              </button>
             </div>
           </div>
         </div>
@@ -1077,17 +1018,6 @@ const GroupDetailPage: React.FC = () => {
                     <GroupMediaGallery
                       items={mediaItems}
                       loading={mediaLoading}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {visitedTabs.has('files') && (
-                <div className={activeTab === 'files' ? '' : 'hidden'}>
-                  <div className="bg-white rounded-lg shadow-sm p-6">
-                    <GroupFilesList
-                      files={files}
-                      loading={filesLoading}
                     />
                   </div>
                 </div>

@@ -21,8 +21,24 @@ interface GroupMediaItem {
   } | null
 }
 
+const DEFAULT_NO_COVER_IMAGE = '/assets/images/no-cover.svg'
+
+const handleMediaImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  if (!event.currentTarget.src.endsWith(DEFAULT_NO_COVER_IMAGE)) {
+    event.currentTarget.src = DEFAULT_NO_COVER_IMAGE
+  }
+}
+
 const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading }) => {
   const [selectedMedia, setSelectedMedia] = useState<GroupMediaItem | null>(null)
+  const [failedVideoIds, setFailedVideoIds] = useState<Set<string>>(() => new Set())
+
+  const handleVideoError = (mediaId: string) => {
+    setFailedVideoIds((previous) => {
+      if (previous.has(mediaId)) return previous
+      return new Set(previous).add(mediaId)
+    })
+  }
 
   if (loading) {
     return (
@@ -64,6 +80,13 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
                 src={media.url}
                 alt="Group media"
                 className="w-full h-full object-cover rounded-lg hover:opacity-90 transition-opacity"
+                onError={handleMediaImageError}
+              />
+            ) : failedVideoIds.has(media.id) ? (
+              <img
+                src={DEFAULT_NO_COVER_IMAGE}
+                alt="Media unavailable"
+                className="w-full h-full object-cover rounded-lg"
               />
             ) : (
               <div className="w-full h-full bg-gray-900 rounded-lg flex items-center justify-center relative">
@@ -71,6 +94,7 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
                   src={media.url}
                   className="w-full h-full object-cover rounded-lg"
                   muted
+                  onError={() => handleVideoError(media.id)}
                 />
                 <div className="absolute inset-0 flex items-center justify-center">
                   <Video className="w-12 h-12 text-white opacity-80" />
@@ -107,6 +131,14 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
                 alt="Full size media"
                 className="max-w-full max-h-full object-contain"
                 onClick={(e) => e.stopPropagation()}
+                onError={handleMediaImageError}
+              />
+            ) : failedVideoIds.has(selectedMedia.id) ? (
+              <img
+                src={DEFAULT_NO_COVER_IMAGE}
+                alt="Media unavailable"
+                className="max-w-full max-h-full object-contain"
+                onClick={(e) => e.stopPropagation()}
               />
             ) : (
               <video
@@ -115,6 +147,7 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
                 autoPlay
                 className="max-w-full max-h-full"
                 onClick={(e) => e.stopPropagation()}
+                onError={() => handleVideoError(selectedMedia.id)}
               />
             )}
 
