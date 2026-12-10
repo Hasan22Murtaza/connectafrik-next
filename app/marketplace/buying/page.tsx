@@ -57,8 +57,13 @@ interface ActivityItem {
   subtitle?: string;
 }
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400";
+const FALLBACK_IMAGE = "/assets/images/no-cover.svg";
+
+const handleFallbackImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  if (!event.currentTarget.src.endsWith(FALLBACK_IMAGE)) {
+    event.currentTarget.src = FALLBACK_IMAGE;
+  }
+};
 
 type ViewMode = "grid" | "list";
 
@@ -208,6 +213,7 @@ const BuyingPageContent: React.FC = () => {
           src={item.image || FALLBACK_IMAGE}
           alt={item.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+          onError={handleFallbackImageError}
         />
       </div>
       <div className="p-2 min-w-0">
