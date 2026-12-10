@@ -13,6 +13,10 @@ import {
   formatProductPrice,
   isJustListed,
 } from "../utils/productFormatting";
+import {
+  FALLBACK_PRODUCT_IMAGE,
+  handleProductImageError,
+} from "../utils/productImageFallback";
 
 interface ProductBrowseCardProps {
   product: Product;
@@ -20,16 +24,13 @@ interface ProductBrowseCardProps {
   handleUnsave?: () => void;
 }
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400";
-
 const ProductBrowseCard: React.FC<ProductBrowseCardProps> = ({
   product,
   onView,
   handleUnsave,
 }) => {
   const [isSaved, setIsSaved] = useState<boolean>(Boolean(product.is_saved));
-  const mainImage = product.images?.[0] || FALLBACK_IMAGE;
+  const mainImage = product.images?.[0] || FALLBACK_PRODUCT_IMAGE;
   const location = formatProductLocation(product);
   const conditionLabel =
     PRODUCT_CONDITIONS.find((item) => item.value === product.condition)?.label ||
@@ -84,9 +85,7 @@ const ProductBrowseCard: React.FC<ProductBrowseCardProps> = ({
           src={mainImage}
           alt={product.title}
           loading="lazy"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
-          }}
+          onError={handleProductImageError}
           className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
         />
         <button

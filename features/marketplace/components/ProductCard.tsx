@@ -1,6 +1,10 @@
 import React from 'react'
 import { MapPin, Bookmark, Eye, Package, MessageCircle, Share2 } from '@/shared/icons'
 import { Product } from '@/shared/types'
+import {
+  FALLBACK_PRODUCT_IMAGE,
+  handleProductImageError,
+} from '@/features/marketplace/utils/productImageFallback'
 import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'react-hot-toast'
 import { useAuth } from '@/contexts/AuthContext'
@@ -72,7 +76,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onSave, onView }) =>
     }
   }
 
-  const mainImage = product.images?.[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400'
+  const mainImage = product.images?.[0] || FALLBACK_PRODUCT_IMAGE
   const isOutOfStock = product.stock_quantity === 0
   const isUnavailable = !product.is_available
   const isOwnProduct = user?.id === product.seller?.id
@@ -90,10 +94,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onSave, onView }) =>
           src={mainImage}
           alt={product.title}
           loading="lazy"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src =
-              'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400'
-          }}
+          onError={handleProductImageError}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
 

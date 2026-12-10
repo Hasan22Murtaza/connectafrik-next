@@ -6,6 +6,10 @@ import { BUYING_TABS, BuyingTab } from "@/features/marketplace/constants/marketp
 import { MP } from "@/features/marketplace/constants/marketplaceLayout";
 import { getCurrencySymbol } from "@/features/marketplace/utils/productFormatting";
 import {
+  FALLBACK_PRODUCT_IMAGE,
+  handleProductImageError,
+} from "@/features/marketplace/utils/productImageFallback";
+import {
   readRecentlyViewed,
   type RecentListing,
 } from "@/features/marketplace/utils/recentlyViewed";
@@ -56,14 +60,6 @@ interface ActivityItem {
   currency: string;
   subtitle?: string;
 }
-
-const FALLBACK_IMAGE = "/assets/images/no-cover.svg";
-
-const handleFallbackImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
-  if (!event.currentTarget.src.endsWith(FALLBACK_IMAGE)) {
-    event.currentTarget.src = FALLBACK_IMAGE;
-  }
-};
 
 type ViewMode = "grid" | "list";
 
@@ -182,9 +178,10 @@ const BuyingPageContent: React.FC = () => {
     >
       <div className={MP.listThumb}>
         <img
-          src={item.image || FALLBACK_IMAGE}
+          src={item.image || FALLBACK_PRODUCT_IMAGE}
           alt={item.title}
           className="w-full h-full object-cover"
+          onError={handleProductImageError}
         />
       </div>
       <div className="flex-1 min-w-0">
@@ -210,10 +207,10 @@ const BuyingPageContent: React.FC = () => {
     >
       <div className="aspect-square bg-surface-secondary overflow-hidden">
         <img
-          src={item.image || FALLBACK_IMAGE}
+          src={item.image || FALLBACK_PRODUCT_IMAGE}
           alt={item.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-          onError={handleFallbackImageError}
+          onError={handleProductImageError}
         />
       </div>
       <div className="p-2 min-w-0">
@@ -239,9 +236,10 @@ const BuyingPageContent: React.FC = () => {
       >
         <div className={MP.listThumb}>
           <img
-            src={product.images?.[0] || FALLBACK_IMAGE}
+            src={product.images?.[0] || FALLBACK_PRODUCT_IMAGE}
             alt={product.title}
             className="w-full h-full object-cover"
+            onError={handleProductImageError}
           />
         </div>
         <div className="flex-1 min-w-0 pr-8">
@@ -349,7 +347,7 @@ const BuyingPageContent: React.FC = () => {
             const productId = thread.product_id || thread.product?.id;
             const title =
               thread.product?.title || thread.title || thread.name || "Marketplace chat";
-            const image = thread.product?.images?.[0] || FALLBACK_IMAGE;
+            const image = thread.product?.images?.[0] || FALLBACK_PRODUCT_IMAGE;
             return (
               <div key={thread.id} className={MP.listRow}>
                 <button
@@ -358,7 +356,12 @@ const BuyingPageContent: React.FC = () => {
                   className="flex flex-1 items-center gap-2 min-w-0 text-left"
                 >
                   <div className={MP.listThumb}>
-                    <img src={image} alt="" className="w-full h-full object-cover" />
+                    <img
+                      src={image}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      onError={handleProductImageError}
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-content line-clamp-1">{title}</p>
@@ -407,9 +410,10 @@ const BuyingPageContent: React.FC = () => {
             >
               <div className="aspect-square bg-surface-secondary overflow-hidden">
                 <img
-                  src={item.image || FALLBACK_IMAGE}
+                  src={item.image || FALLBACK_PRODUCT_IMAGE}
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                  onError={handleProductImageError}
                 />
               </div>
               <div className="p-2 min-w-0">
@@ -437,9 +441,10 @@ const BuyingPageContent: React.FC = () => {
             >
               <div className={MP.listThumb}>
                 <img
-                  src={item.image || FALLBACK_IMAGE}
+                  src={item.image || FALLBACK_PRODUCT_IMAGE}
                   alt={item.title}
                   className="w-full h-full object-cover"
+                  onError={handleProductImageError}
                 />
               </div>
               <div className="flex-1 min-w-0">
