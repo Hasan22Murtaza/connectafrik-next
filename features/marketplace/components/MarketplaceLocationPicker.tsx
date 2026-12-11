@@ -1,6 +1,8 @@
+/// <reference types="google.maps" />
+
 "use client";
 
-import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   Crosshair,
@@ -12,6 +14,8 @@ import {
 import LocationSearch from "@/shared/components/ui/LocationSearch";
 import Portal from "@/shared/components/ui/Portal";
 import { apiClient } from "@/lib/api-client";
+import toast from "react-hot-toast";
+import { loadGoogleMaps } from "@/shared/utils/loadGoogleMaps";
 import type { ProfileLocationValue } from "@/shared/types/location";
 import {
   DEFAULT_MAP_CENTER,
@@ -24,6 +28,15 @@ import {
 
 const modalFieldClass =
   "w-full px-4  py-3 bg-surface-input border border-transparent rounded-xl text-sm text-content placeholder:text-content-tertiary focus:outline-none focus:bg-surface focus:border-border focus:ring-0 transition-all";
+
+const getZoomForRadius = (radiusKm: number) => {
+  if (radiusKm <= 10) return 11;
+  if (radiusKm <= 25) return 10;
+  if (radiusKm <= 50) return 9;
+  if (radiusKm <= 100) return 8;
+  if (radiusKm <= 250) return 7;
+  return 6;
+};
 
 export type MarketplaceLocationPickerProps = {
   location: ProfileLocationValue;
@@ -54,21 +67,37 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
   const [draftRadius, setDraftRadius] = useState(radiusKm);
   const [previewCoords, setPreviewCoords] = useState(DEFAULT_MAP_CENTER);
   const [locating, setLocating] = useState(false);
+  const [mapsReady, setMapsReady] = useState(false);
+  const [mapsUnavailable, setMapsUnavailable] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markerRef = useRef<google.maps.Marker | null>(null);
+  const radiusCircleRef = useRef<google.maps.Circle | null>(null);
   const radiusId = useId();
 
   useEffect(() => {
     if (!open) return;
-    setDraftLocation(location);
-    setDraftRadius(radiusKm);
-    if (hasValidCoordinates(location)) {
-      setPreviewCoords({
-        lat: location.latitude!,
-        lng: location.longitude!,
+
+    let cancelled = false;
+    loadGoogleMaps("places")
+      .then((maps) => {
+        if (cancelled) return;
+        if (maps) {
+          setMapsReady(true);
+        } else {
+          setMapsUnavailable(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        console.error("Failed to load Google Maps:", error);
+        setMapsUnavailable(true);
       });
-    } else {
-      setPreviewCoords(DEFAULT_MAP_CENTER);
-    }
-  }, [open, location, radiusKm]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   const chipLabel = getLocationFilterChipLabel(location, radiusKm, showRadius);
   const fieldLabel = getLocationDisplayLabel(location);
@@ -83,12 +112,15 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
     return previewCoords;
   }, [draftLocation, previewCoords]);
 
+  const mapRadiusKm = showRadius ? draftRadius : 50;
+  const mapCoordsRef = useRef(mapCoords);
+  const mapRadiusKmRef = useRef(mapRadiusKm);
   const mapUrl = getMarketplaceStaticMapUrlFromCoords(
     mapCoords.lat,
     mapCoords.lng,
     {
-      radiusKm: draftRadius,
-      showRadiusCircle: showRadius,
+      radiusKm: mapRadiusKm,
+      showRadiusCircle: true,
     }
   );
 
@@ -96,6 +128,13 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
     async (lat: number, lng: number, updateDraft = true) => {
       setPreviewCoords({ lat, lng });
       if (!updateDraft) return;
+
+      setDraftLocation((prev) => ({
+        ...prev,
+        latitude: lat,
+        longitude: lng,
+        formattedAddress: prev.formattedAddress || "Selected location",
+      }));
 
       try {
         const res = await apiClient.get<{ details: ProfileLocationValue }>(
@@ -120,28 +159,133 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
     []
   );
 
+  useEffect(() => {
+    mapCoordsRef.current = mapCoords;
+    mapRadiusKmRef.current = mapRadiusKm;
+  }, [mapCoords, mapRadiusKm]);
+
+  useEffect(() => {
+    if (!open || !mapsReady || !mapContainerRef.current || !window.google?.maps) {
+      return;
+    }
+
+    const maps = window.google.maps;
+    const center = mapCoordsRef.current;
+    const radius = mapRadiusKmRef.current;
+    const map = new maps.Map(mapContainerRef.current, {
+      center,
+      zoom: getZoomForRadius(radius),
+      minZoom: 2,
+      maxZoom: 20,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+      panControl: false,
+      zoomControl: false,
+      gestureHandling: "greedy",
+    });
+    const marker = new maps.Marker({
+      position: center,
+      map,
+    });
+    const radiusCircle = new maps.Circle({
+      map,
+      center,
+      radius: radius * 1000,
+      fillColor: "#F1F2F6",
+      fillOpacity: 0.45,
+      strokeColor: "#F97316",
+      strokeOpacity: 0.65,
+      strokeWeight: 1,
+      clickable: false,
+    });
+
+    const updateLocation = (position: google.maps.LatLng | null) => {
+      if (!position) return;
+      const lat = position.lat();
+      const lng = position.lng();
+      marker.setPosition(position);
+      radiusCircle.setCenter(position);
+      void resolveLocationFromCoords(lat, lng);
+    };
+
+    const mapClickListener = map.addListener("click", (event: google.maps.MapMouseEvent) => {
+      updateLocation(event.latLng ?? null);
+    });
+
+    mapRef.current = map;
+    markerRef.current = marker;
+    radiusCircleRef.current = radiusCircle;
+
+    return () => {
+      mapClickListener.remove();
+      marker.setMap(null);
+      radiusCircle.setMap(null);
+      if (mapRef.current === map) mapRef.current = null;
+      if (markerRef.current === marker) markerRef.current = null;
+      if (radiusCircleRef.current === radiusCircle) radiusCircleRef.current = null;
+    };
+  }, [open, mapsReady, resolveLocationFromCoords]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = markerRef.current;
+    const radiusCircle = radiusCircleRef.current;
+    if (!map || !marker || !radiusCircle) return;
+
+    map.setCenter(mapCoords);
+    marker.setPosition(mapCoords);
+    radiusCircle.setCenter(mapCoords);
+  }, [mapCoords]);
+
+  useEffect(() => {
+    const radiusCircle = radiusCircleRef.current;
+    if (radiusCircle) {
+      radiusCircle.setRadius(mapRadiusKm * 1000);
+      const map = mapRef.current;
+      if (map) map.setZoom(getZoomForRadius(mapRadiusKm));
+    }
+  }, [mapRadiusKm]);
+
   const handleLocateMe = useCallback(
-    (updateDraft = true) => {
-      if (!navigator.geolocation) return;
+    () => {
+      if (!navigator.geolocation) {
+        toast.error("Location is not supported by this browser");
+        return;
+      }
+
       setLocating(true);
       navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          try {
-            await resolveLocationFromCoords(
-              pos.coords.latitude,
-              pos.coords.longitude,
-              updateDraft
-            );
-          } finally {
-            setLocating(false);
-          }
+        (position) => {
+          void resolveLocationFromCoords(
+            position.coords.latitude,
+            position.coords.longitude
+          ).finally(() => setLocating(false));
         },
-        () => setLocating(false),
-        { enableHighAccuracy: false, timeout: 10000 }
+        (error) => {
+          setLocating(false);
+          toast.error(
+            error.code === error.PERMISSION_DENIED
+              ? "Allow location access to use your current location"
+              : "Could not get your current location"
+          );
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     },
     [resolveLocationFromCoords]
   );
+
+  const openPicker = () => {
+    setDraftLocation(location);
+    setDraftRadius(radiusKm);
+    setPreviewCoords(
+      hasValidCoordinates(location)
+        ? { lat: location.latitude!, lng: location.longitude! }
+        : DEFAULT_MAP_CENTER
+    );
+    setOpen(true);
+  };
 
   const applyChanges = () => {
     // Only keep coordinates the user actually selected — never invent a default pin.
@@ -169,7 +313,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
       {triggerVariant === "chip" ? (
         <button
           type="button"
-          onClick={() => !disabled && setOpen(true)}
+          onClick={() => !disabled && openPicker()}
           disabled={disabled}
           className={`inline-flex items-center gap-1.5 text-sm font-medium text-primary-600 hover:text-orange-500 transition-colors disabled:opacity-50 ${className}`}
         >
@@ -179,7 +323,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
       ) : (
         <button
           type="button"
-          onClick={() => !disabled && setOpen(true)}
+          onClick={() => !disabled && openPicker()}
           disabled={disabled}
           className={`w-full text-left px-4 py-3 bg-surface-input border border-gray-200 rounded-lg text-sm text-content hover:bg-surface-hover focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all disabled:opacity-50 ${className}`}
         >
@@ -209,17 +353,22 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
             />
 
             <div className="relative w-full sm:max-w-lg bg-surface rounded-2xl shadow-xl max-h-[92vh] overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between px-4 py-4  shrink-0 bg-primary-600 relative">
+              <div className="flex items-center justify-between px-4 py-4 shrink-0 bg-transparent relative">
+               <div>
                 <h2
                   id="marketplace-location-modal-title"
-                  className="text-base font-bold text-white"
+                  className="text-base font-bold text-content"
                 >
                   Change location
                 </h2>
+                <p className="text-sm text-content-secondary text-center">
+                  Search by city, neighborhood or ZIP code.
+                </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full text-gray-200 hover:text-gray-400 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full text-content-secondary hover:bg-surface-hover transition-colors"
                   aria-label="Close"
                 >
                   <X className="w-5 h-5 " />
@@ -227,9 +376,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
               </div>
 
               <div className="overflow-y-auto flex-1 px-4 py-4 space-y-4">
-                <p className="text-sm text-content-secondary text-center">
-                  Search by city, neighborhood or ZIP code.
-                </p>
+                
 
                 <div className="relative">
                   <LocationSearch
@@ -266,38 +413,59 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
                   </div>
                 )}
 
-                <div className="relative rounded-xl overflow-hidden border border-border bg-surface-secondary aspect-[16/9]">
-                  <img
-                    src={mapUrl}
-                    alt="Map preview of selected area"
-                    className="w-full h-full object-cover"
-                  />
+                <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-border bg-[#F1F2F6]">
+                  {mapsReady && !mapsUnavailable ? (
+                    <div
+                      ref={mapContainerRef}
+                      className="absolute inset-0"
+                      role="application"
+                      aria-label="Interactive location map. Click to choose a location and drag to pan."
+                    />
+                  ) : (
+                    <img
+                      src={mapUrl}
+                      alt="Map preview of selected area"
+                      className="h-full w-full object-cover"
+                    />
+                  )}
                   {locating && (
                     <div className="absolute inset-0 bg-surface/40 flex items-center justify-center">
                       <Loader2 className="w-6 h-6 animate-spin text-primary-600" />
                     </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleLocateMe(true)}
-                    disabled={locating}
-                    className="absolute top-3 right-3 p-2.5 bg-surface rounded-lg shadow-md border border-border hover:bg-surface-hover transition-colors disabled:opacity-60"
-                    aria-label="Locate me"
-                    title="Locate me"
-                  >
-                    {locating ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-content-secondary" />
-                    ) : (
-                      <Crosshair className="w-4 h-4 text-content-secondary" />
-                    )}
-                  </button>
-                  <div className="absolute bottom-2 right-2 p-1.5 bg-surface/90 rounded-full">
+                  <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleLocateMe}
+                      disabled={locating}
+                      className="rounded-lg border border-border bg-surface p-2 text-content-secondary shadow-md transition-colors hover:bg-surface-hover disabled:opacity-60"
+                      aria-label="Locate me"
+                      title="Locate me"
+                    >
+                      {locating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Crosshair className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  {!showRadius && (
+                    <div className="absolute bottom-2 left-2 z-10 rounded-md bg-surface/90 px-2 py-1 text-[11px] font-medium text-content-secondary">
+                      50 km range
+                    </div>
+                  )}
+                  {mapsUnavailable && (
+                    <div className={`absolute ${showRadius ? "bottom-2" : "bottom-9"} left-2 z-10 rounded-md bg-surface/90 px-2 py-1 text-[11px] text-content-secondary`}>
+                      Interactive map unavailable
+                    </div>
+                  )}
+                  <div className="absolute bottom-2 right-2 z-10 p-1.5 bg-surface/90 rounded-full">
                     <Info className="w-3.5 h-3.5 text-content-tertiary" />
                   </div>
                 </div>
               </div>
 
-              <div className="px-4 py-4 border-t border-border shrink-0">
+              <div className="shrink-0 border-t border-border bg-[#F1F2F6] px-4 py-4">
                 <button
                   type="button"
                   onClick={applyChanges}

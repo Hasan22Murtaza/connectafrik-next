@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { Image, Send, X, Upload, FileText, Target, Megaphone, Calendar, BookOpen, Ban, ArrowLeft } from '@/shared/icons'
+import React, { useState, useEffect, useRef } from 'react'
+import { Image, Send, X, FileText, Target, Megaphone, Calendar, BookOpen, Ban } from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { useFileUpload } from '@/shared/hooks/useFileUpload'
@@ -39,9 +39,23 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedBackgroundId, setSelectedBackgroundId] = useState<string | null>(null)
   const [showBackgroundModal, setShowBackgroundModal] = useState(false)
+  const contentTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   const hasMedia = mediaFiles.length > 0
   const selectedBgPreset = selectedBackgroundId ? getPostBackgroundPreset(selectedBackgroundId) : null
+
+  useEffect(() => {
+    const textarea = contentTextareaRef.current
+    if (!textarea) return
+
+    if (!selectedBgPreset) {
+      textarea.style.height = ''
+      return
+    }
+
+    textarea.style.height = 'auto'
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }, [content, selectedBgPreset])
 
   // Decorative backgrounds only apply to text-only posts.
   useEffect(() => {
@@ -210,12 +224,13 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
 
         <div>
           <textarea
+            ref={contentTextareaRef}
             placeholder="Write something..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
             className={`w-full min-h-[100px] resize-none focus:outline-none ${
               selectedBgPreset
-                ? `bg-transparent border-0 px-0 py-1 ${selectedBgPreset.textClass} ${selectedBgPreset.placeholderClass}`
+                ? `overflow-y-hidden bg-transparent border-0 px-0 py-1 ${selectedBgPreset.textClass} ${selectedBgPreset.placeholderClass}`
                 : 'px-4 py-2 border border-gray-300 rounded-lg focus:border-orange-500 focus:ring-2 focus:ring-orange-200 focus:outline-none transition-colors text-sm text-content placeholder:text-content-tertiary'
             }`}
             maxLength={5000}
@@ -323,49 +338,55 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
       {/* Choose Background Modal (Facebook-style) */}
       {showBackgroundModal && (
         <div
-          className="fixed inset-0 z-[10200] flex flex-col bg-white"
+          className="fixed inset-0 z-[10200] flex items-center justify-center bg-black/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="choose-group-bg-title"
+          onClick={() => setShowBackgroundModal(false)}
         >
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowBackgroundModal(false)}
-              className="p-1 -ml-1 rounded-full text-gray-600 hover:bg-gray-100 transition-colors"
-              aria-label="Back"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h2 id="choose-group-bg-title" className="font-bold text-base sm:text-lg text-gray-900 flex-1 text-center pr-8">
-              Choose background
-            </h2>
-          </div>
-          <div className="flex-1 overflow-y-auto px-4 py-4">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Decorative</p>
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+          <div
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 shrink-0">
               <button
                 type="button"
-                title="No background"
-                onClick={() => { setSelectedBackgroundId(null); setShowBackgroundModal(false) }}
-                className={`flex aspect-square items-center justify-center rounded-xl border-2 bg-white transition-transform active:scale-95 ${
-                  selectedBackgroundId === null ? 'border-orange-400 ring-2 ring-orange-200' : 'border-gray-200'
-                }`}
+                onClick={() => setShowBackgroundModal(false)}
+                className="p-1 -ml-1 rounded-full text-gray-600 hover:bg-gray-100 transition-colors"
+                aria-label="Close background picker"
               >
-                <Ban className="h-6 w-6 text-gray-400" />
+                <X className="w-5 h-5" />
               </button>
-              {POST_BACKGROUND_PRESETS.map((p) => (
+              <h2 id="choose-group-bg-title" className="font-bold text-base sm:text-lg text-gray-900 flex-1 text-center pr-8">
+                Choose background
+              </h2>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-4">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Decorative</p>
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
                 <button
-                  key={p.id}
                   type="button"
-                  title={p.label}
-                  onClick={() => { setSelectedBackgroundId(p.id); setShowBackgroundModal(false) }}
-                  className={`aspect-square rounded-xl border-2 transition-transform active:scale-95 ${
-                    selectedBackgroundId === p.id ? 'border-orange-400 ring-2 ring-orange-200' : 'border-gray-100'
+                  title="No background"
+                  onClick={() => { setSelectedBackgroundId(null); setShowBackgroundModal(false) }}
+                  className={`flex aspect-square items-center justify-center rounded-xl border-2 bg-white transition-transform active:scale-95 ${
+                    selectedBackgroundId === null ? 'border-orange-400 ring-2 ring-orange-200' : 'border-gray-200'
                   }`}
-                  style={{ background: p.css }}
-                />
-              ))}
+                >
+                  <Ban className="h-6 w-6 text-gray-400" />
+                </button>
+                {POST_BACKGROUND_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    title={p.label}
+                    onClick={() => { setSelectedBackgroundId(p.id); setShowBackgroundModal(false) }}
+                    className={`aspect-square rounded-xl border-2 transition-transform active:scale-95 ${
+                      selectedBackgroundId === p.id ? 'border-orange-400 ring-2 ring-orange-200' : 'border-gray-100'
+                    }`}
+                    style={{ background: p.css }}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>

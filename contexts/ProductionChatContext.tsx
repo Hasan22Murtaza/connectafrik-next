@@ -348,6 +348,67 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     }
   }, [userId, userEmail, userMetaFullName, userMetaFirstName, userMetaLastName, userMetaAvatar])
 
+  useEffect(() => {
+    if (!currentUser?.id || typeof window === 'undefined') return
+    const requestsInFlight = new Set<string>()
+    let active = true
+
+    const refreshThreadDetails = async (threadId: string) => {
+      const normalizedId = threadId.trim()
+      if (!normalizedId || requestsInFlight.has(normalizedId)) return
+      requestsInFlight.add(normalizedId)
+
+      try {
+        const thread = await supabaseMessagingService.fetchThreadDetail(currentUser.id, normalizedId)
+        if (!active || !thread) return
+
+        setThreads((previous) => {
+          const index = previous.findIndex((item) => item.id === thread.id)
+          if (index < 0) return [thread, ...previous]
+          return previous.map((item) =>
+            item.id === thread.id
+              ? {
+                  ...item,
+                  ...thread,
+                  participants: thread.participants.length
+                    ? thread.participants
+                    : item.participants,
+                }
+              : item
+          )
+        })
+        window.dispatchEvent(
+          new CustomEvent('chatThreadDetailsUpdated', { detail: { thread } })
+        )
+      } catch (error) {
+        console.error('Could not refresh chat thread from notification:', error)
+      } finally {
+        requestsInFlight.delete(normalizedId)
+      }
+    }
+
+    const onForegroundPush = (event: Event) => {
+      const data = (event as CustomEvent<{ data?: Record<string, unknown> }>).detail?.data
+      if (String(data?.type || '').toLowerCase() !== 'chat_message') return
+      const threadId = data?.thread_id ?? data?.threadId ?? data?.chat_thread_id
+      if (typeof threadId === 'string') void refreshThreadDetails(threadId)
+    }
+
+    const onServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type !== 'CHAT_PUSH_RECEIVED') return
+      const threadId = event.data?.threadId
+      if (typeof threadId === 'string') void refreshThreadDetails(threadId)
+    }
+
+    window.addEventListener('fcm-foreground-message', onForegroundPush)
+    navigator.serviceWorker?.addEventListener('message', onServiceWorkerMessage)
+    return () => {
+      active = false
+      window.removeEventListener('fcm-foreground-message', onForegroundPush)
+      navigator.serviceWorker?.removeEventListener('message', onServiceWorkerMessage)
+    }
+  }, [currentUser?.id])
+
   const callHistoryThreads =
     userId && callHistoryCache?.userId === userId ? callHistoryCache.threads : []
   const recentCallEntries =

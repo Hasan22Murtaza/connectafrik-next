@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { MarkerClusterer } from '@googlemaps/markerclusterer'
-import { X } from '@/shared/icons'
+import { Check, X } from '@/shared/icons'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
 import { GSCH_CARD, GSCH_CHIP, GSCH_SELECT } from '@/features/gsch/constants/styles'
 import { GSCH_CONTINENTS } from '@/shared/types/gsch'
@@ -574,21 +574,29 @@ export default function GschWorldMap({
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-content-secondary">
-              <input
-                type="checkbox"
-                checked={verifiedOnly}
-                onChange={(e) => setVerifiedOnly(e.target.checked)}
-                className="rounded border-border"
-              />
+              <span className="relative inline-flex h-4 w-4 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={verifiedOnly}
+                  onChange={(e) => setVerifiedOnly(e.target.checked)}
+                  className="peer absolute inset-0 z-10 h-4 w-4 cursor-pointer opacity-0"
+                />
+                <span className="pointer-events-none absolute inset-0 rounded border border-border bg-surface transition-colors peer-checked:border-primary peer-checked:bg-primary" />
+                <Check className="pointer-events-none absolute inset-0 z-10 m-auto h-3 w-3 text-white opacity-0 peer-checked:opacity-100" />
+              </span>
               Verified only
             </label>
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-content-secondary">
-              <input
-                type="checkbox"
-                checked={showRoutes}
-                onChange={(e) => setShowRoutes(e.target.checked)}
-                className="rounded border-border"
-              />
+              <span className="relative inline-flex h-4 w-4 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={showRoutes}
+                  onChange={(e) => setShowRoutes(e.target.checked)}
+                  className="peer absolute inset-0 z-10 h-4 w-4 cursor-pointer opacity-0"
+                />
+                <span className="pointer-events-none absolute inset-0 rounded border border-border bg-surface transition-colors peer-checked:border-primary peer-checked:bg-primary" />
+                <Check className="pointer-events-none absolute inset-0 z-10 m-auto h-3 w-3 text-white opacity-0 peer-checked:opacity-100" />
+              </span>
               Routes
             </label>
           </div>

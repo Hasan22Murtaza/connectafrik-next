@@ -1,11 +1,30 @@
 'use client'
 
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Users, Globe, Lock, Plus, Minus, MapPin, Tag, Upload, X, Image as ImageIcon } from '@/shared/icons'
+import {
+  ArrowLeft,
+  BookOpen,
+  Briefcase,
+  Building2,
+  Globe,
+  Hand,
+  Image as ImageIcon,
+  Landmark,
+  Loader2,
+  Lock,
+  Minus,
+  Plus,
+  Tag,
+  Theater,
+  Users,
+  X,
+} from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useGroups } from '@/shared/hooks/useGroups'
 import { useImageUpload } from '@/shared/hooks/useImageUpload'
+import MarketplaceLocationPicker from '@/features/marketplace/components/MarketplaceLocationPicker'
+import { emptyProfileLocation, type ProfileLocationValue } from '@/shared/types/location'
 import toast from 'react-hot-toast'
 
 const CreateGroupPage: React.FC = () => {
@@ -17,6 +36,18 @@ const CreateGroupPage: React.FC = () => {
   const isSubmittingRef = useRef(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [uploadingBanner, setUploadingBanner] = useState(false)
+  const [isBannerDragOver, setIsBannerDragOver] = useState(false)
+  const [cropImageUrl, setCropImageUrl] = useState('')
+  const [cropPosition, setCropPosition] = useState({ x: 50, y: 50 })
+  const cropViewportRef = useRef<HTMLDivElement | null>(null)
+  const cropImageRef = useRef<HTMLImageElement | null>(null)
+  const cropDragRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    position: { x: number; y: number }
+  } | null>(null)
+  const bannerFileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Form state
   const [formData, setFormData] = useState({
@@ -26,10 +57,23 @@ const CreateGroupPage: React.FC = () => {
     is_public: true,
     max_members: 100,
     location: '',
-    country: '',
     avatar_url: '',
     banner_url: '',
   })
+  const [locationValue, setLocationValue] = useState<ProfileLocationValue>(
+    emptyProfileLocation
+  )
+
+  const handleGroupLocationChange = (nextLocation: ProfileLocationValue) => {
+    setLocationValue(nextLocation)
+    const cityAndRegion = [nextLocation.city, nextLocation.state]
+      .filter(Boolean)
+      .join(', ')
+    setFormData(prev => ({
+      ...prev,
+      location: cityAndRegion || nextLocation.formattedAddress,
+    }))
+  }
 
   const [goals, setGoals] = useState<string[]>([''])
   const [tags, setTags] = useState<string[]>([''])
@@ -37,14 +81,19 @@ const CreateGroupPage: React.FC = () => {
   // const [avatarPreview, setAvatarPreview] = useState<string>('')
   const [bannerPreview, setBannerPreview] = useState<string>('')
 
+  useEffect(() => {
+    if (!cropImageUrl) return
+    return () => URL.revokeObjectURL(cropImageUrl)
+  }, [cropImageUrl])
+
   const categories = [
-    { value: 'community', label: 'Community', icon: '👥', color: 'bg-blue-100 text-blue-800' },
-    { value: 'politics', label: 'Politics', icon: '🏛️', color: 'bg-red-100 text-red-800' },
-    { value: 'culture', label: 'Culture', icon: '🎭', color: 'bg-green-100 text-green-800' },
-    { value: 'education', label: 'Education', icon: '📚', color: 'bg-purple-100 text-purple-800' },
-    { value: 'business', label: 'Business', icon: '💼', color: 'bg-orange-100 text-orange-800' },
-    { value: 'activism', label: 'Activism', icon: '✊', color: 'bg-yellow-100 text-yellow-800' },
-    { value: 'development', label: 'Development', icon: '🏗️', color: 'bg-gray-100 text-gray-800' },
+    { value: 'community', label: 'Community', icon: Users },
+    { value: 'politics', label: 'Politics', icon: Landmark },
+    { value: 'culture', label: 'Culture', icon: Theater },
+    { value: 'education', label: 'Education', icon: BookOpen },
+    { value: 'business', label: 'Business', icon: Briefcase },
+    { value: 'activism', label: 'Activism', icon: Hand },
+    { value: 'development', label: 'Development', icon: Building2 },
   ]
 
   const countries = [
@@ -124,8 +173,7 @@ const CreateGroupPage: React.FC = () => {
   //   }
   // }
 
-  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const handleBannerFile = (file: File | undefined) => {
     if (!file) return
 
     if (!file.type.startsWith('image/')) {
@@ -138,22 +186,134 @@ const CreateGroupPage: React.FC = () => {
       return
     }
 
-    setUploadingBanner(true)
-    try {
-      // Create preview
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setBannerPreview(e.target?.result as string)
-      }
-      reader.readAsDataURL(file)
+    setCropPosition({ x: 50, y: 50 })
+    setCropImageUrl(URL.createObjectURL(file))
+  }
 
-      // Upload image
-      const url = await uploadImage(file, 'groups')
-      if (url) {
-        setFormData(prev => ({ ...prev, banner_url: url }))
-        toast.success('Banner uploaded successfully')
-      }
+  const handleBannerFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+    handleBannerFile(event.target.files?.[0])
+    event.target.value = ''
+  }
+
+  const handleBannerDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setIsBannerDragOver(false)
+    const file = event.dataTransfer.files[0]
+    if (!file) {
+      toast.error('Drop an image file to upload')
+      return
+    }
+    handleBannerFile(file)
+  }
+
+  const startCropDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!cropImageRef.current || event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    cropDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      position: cropPosition,
+    }
+  }
+
+  const moveCropImage = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = cropDragRef.current
+    const image = cropImageRef.current
+    const viewport = cropViewportRef.current
+    if (!drag || drag.pointerId !== event.pointerId || !image || !viewport) return
+
+    const { width, height } = viewport.getBoundingClientRect()
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
+    const overflowX = image.naturalWidth * scale - width
+    const overflowY = image.naturalHeight * scale - height
+    const nextX = overflowX
+      ? drag.position.x - ((event.clientX - drag.startX) / overflowX) * 100
+      : 50
+    const nextY = overflowY
+      ? drag.position.y - ((event.clientY - drag.startY) / overflowY) * 100
+      : 50
+
+    setCropPosition({
+      x: Math.max(0, Math.min(100, nextX)),
+      y: Math.max(0, Math.min(100, nextY)),
+    })
+  }
+
+  const finishCropDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (cropDragRef.current?.pointerId === event.pointerId) {
+      cropDragRef.current = null
+    }
+  }
+
+  const cropAndUploadBanner = async () => {
+    const image = cropImageRef.current
+    const viewport = cropViewportRef.current
+    if (!image || !viewport || !image.naturalWidth) {
+      toast.error('The selected image could not be loaded')
+      return
+    }
+
+    const { width, height } = viewport.getBoundingClientRect()
+    if (!width || !height) {
+      toast.error('The crop area is not available')
+      return
+    }
+
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
+    const sourceWidth = width / scale
+    const sourceHeight = height / scale
+    const sourceX = (image.naturalWidth - sourceWidth) * (cropPosition.x / 100)
+    const sourceY = (image.naturalHeight - sourceHeight) * (cropPosition.y / 100)
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 400
+    const context = canvas.getContext('2d')
+
+    if (!context) {
+      toast.error('Could not prepare the cropped image')
+      return
+    }
+
+    context.drawImage(
+      image,
+      sourceX,
+      sourceY,
+      sourceWidth,
+      sourceHeight,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    )
+
+    try {
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (result) => {
+            if (result) resolve(result)
+            else reject(new Error('Could not create cropped image'))
+          },
+          'image/jpeg',
+          0.9
+        )
+      })
+      const croppedFile = new File([blob], 'group-banner.jpg', {
+        type: 'image/jpeg',
+        lastModified: Date.now(),
+      })
+
+      setUploadingBanner(true)
+      const url = await uploadImage(croppedFile, 'groups')
+      if (!url) return
+
+      setBannerPreview(canvas.toDataURL('image/jpeg', 0.9))
+      setFormData(prev => ({ ...prev, banner_url: url }))
+      setCropImageUrl('')
+      toast.success('Banner uploaded successfully')
     } catch (error) {
+      console.error('Failed to crop or upload group banner:', error)
       toast.error('Failed to upload banner')
     } finally {
       setUploadingBanner(false)
@@ -168,6 +328,11 @@ const CreateGroupPage: React.FC = () => {
   const removeBanner = () => {
     setFormData(prev => ({ ...prev, banner_url: '' }))
     setBannerPreview('')
+  }
+
+  const cancelBannerCrop = () => {
+    setCropImageUrl('')
+    cropDragRef.current = null
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -251,6 +416,76 @@ const CreateGroupPage: React.FC = () => {
         </div>
       </div>
 
+      {cropImageUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="group-banner-crop-title"
+            className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h2 id="group-banner-crop-title" className="text-lg font-semibold text-gray-900">
+                  Crop banner image
+                </h2>
+                <p className="mt-1 text-sm text-gray-600">
+                  Drag the image to choose what appears in your group banner.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={cancelBannerCrop}
+                disabled={uploadingBanner}
+                className="rounded-full p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                aria-label="Cancel banner crop"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div
+              ref={cropViewportRef}
+              className="relative aspect-[3/1] w-full touch-none overflow-hidden rounded-xl bg-gray-100 cursor-grab active:cursor-grabbing"
+              onPointerDown={startCropDrag}
+              onPointerMove={moveCropImage}
+              onPointerUp={finishCropDrag}
+              onPointerCancel={finishCropDrag}
+            >
+              <img
+                ref={cropImageRef}
+                src={cropImageUrl}
+                alt="Banner crop preview"
+                draggable={false}
+                onError={() => toast.error('Could not load this image. Choose a different file.')}
+                className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+                style={{ objectPosition: `${cropPosition.x}% ${cropPosition.y}%` }}
+              />
+            </div>
+
+            <div className="mt-5 flex flex-col-reverse justify-end gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={cancelBannerCrop}
+                disabled={uploadingBanner}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={cropAndUploadBanner}
+                disabled={uploadingBanner}
+                className="btn-primary flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {uploadingBanner && <Loader2 className="h-4 w-4 animate-spin" />}
+                {uploadingBanner ? 'Uploading...' : 'Crop and upload'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Form */}
       <div className="max-w-4xl mx-auto px-4 py-8">
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -263,7 +498,30 @@ const CreateGroupPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Banner Image (Optional)
               </label>
-              <div className="relative">
+              <div
+                className={`relative rounded-lg transition-colors ${
+                  isBannerDragOver ? 'ring-2 ring-primary-500 ring-offset-2' : ''
+                }`}
+                onDragOver={(event) => {
+                  event.preventDefault()
+                  event.dataTransfer.dropEffect = 'copy'
+                  setIsBannerDragOver(true)
+                }}
+                onDragEnter={(event) => {
+                  event.preventDefault()
+                  setIsBannerDragOver(true)
+                }}
+                onDragLeave={(event) => {
+                  if (
+                    event.relatedTarget instanceof Node &&
+                    event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    return
+                  }
+                  setIsBannerDragOver(false)
+                }}
+                onDrop={handleBannerDrop}
+              >
                 {bannerPreview || formData.banner_url ? (
                   <div className="relative w-full h-48 rounded-lg overflow-hidden border-2 border-gray-200">
                     <img
@@ -275,24 +533,40 @@ const CreateGroupPage: React.FC = () => {
                       type="button"
                       onClick={removeBanner}
                       className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                      aria-label="Remove banner image"
                     >
                       <X className="w-4 h-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => bannerFileInputRef.current?.click()}
+                      className="absolute bottom-3 right-3 rounded-lg bg-black/70 px-3 py-2 text-sm font-medium text-white hover:bg-black/80 transition-colors"
+                      disabled={uploadingBanner}
+                    >
+                      Change banner
+                    </button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-primary-500 transition-colors">
+                  <label
+                    htmlFor="group-banner-file"
+                    className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-primary-500 transition-colors"
+                  >
                     <ImageIcon className="w-12 h-12 text-gray-400 mb-2" />
-                    <span className="text-sm text-gray-600">Click to upload banner</span>
+                    <span className="text-sm text-gray-600">
+                      Drag and drop an image here, or click to upload
+                    </span>
                     <span className="text-xs text-gray-500 mt-1">Recommended: 1200x400px</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleBannerUpload}
-                      className="hidden"
-                      disabled={uploadingBanner}
-                    />
                   </label>
                 )}
+                <input
+                  ref={bannerFileInputRef}
+                  id="group-banner-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleBannerFileInput}
+                  className="hidden"
+                  disabled={uploadingBanner}
+                />
                 {uploadingBanner && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
@@ -357,7 +631,7 @@ const CreateGroupPage: React.FC = () => {
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                className="input-field"
+                className="input-field !bg-transparent"
                 placeholder="Enter a descriptive name for your group"
                 maxLength={100}
                 required
@@ -375,7 +649,7 @@ const CreateGroupPage: React.FC = () => {
               <textarea
                 value={formData.description}
                 onChange={(e) => handleInputChange('description', e.target.value)}
-                className="input-field min-h-[100px] resize-none"
+                className="input-field !bg-transparent min-h-[100px] resize-none"
                 placeholder="Describe what your group is about, its mission, and what members can expect"
                 maxLength={1000}
                 required
@@ -391,17 +665,17 @@ const CreateGroupPage: React.FC = () => {
                 Category *
               </label>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {categories.map(({ value, label, icon, color }) => (
+                {categories.map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => handleInputChange('category', value)}
                     className={`flex items-center space-x-2 p-2 rounded-lg border-2 transition-all duration-200 ${formData.category === value
                         ? 'border-orange-400 bg-primary-200 text-orange-900'
-                        : 'border-gray-200 bg-[#F3F4F6] text-gray-600 hover:border-orange-400 hover:text-orange-900 hover:bg-primary-200'
+                        : 'border-gray-200 bg-transparent text-gray-600 hover:border-orange-400 hover:text-orange-900 hover:bg-primary-200'
                       }`}
                   >
-                    <span className="text-lg">{icon}</span>
+                    <Icon className="h-5 w-5" aria-hidden />
                     <span className="text-sm font-medium">{label}</span>
                   </button>
                 ))}
@@ -422,7 +696,7 @@ const CreateGroupPage: React.FC = () => {
                   type="text"
                   value={goal}
                   onChange={(e) => handleArrayChange(goals, setGoals, index, e.target.value)}
-                  className="input-field flex-1"
+                  className="input-field !bg-transparent flex-1"
                   placeholder={`Goal ${index + 1}`}
                   maxLength={200}
                 />
@@ -475,7 +749,7 @@ const CreateGroupPage: React.FC = () => {
                       <Globe className="h-[18px] w-[18px]" aria-hidden />
                     </div>
                     <div className="min-w-0">
-                      <div className={`text-[15px] font-medium ${formData.is_public ? 'text-primary' : 'text-content'}`}>Public</div>
+                      <div className="text-[15px] font-medium">Public</div>
                       <p className="mt-0.5 text-sm leading-5 text-content-secondary">Anyone can find and join this group</p>
                     </div>
                   </div>
@@ -511,7 +785,11 @@ const CreateGroupPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Max Members */}
+           
+
+            {/* Location */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               {/* Max Members */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Maximum Members
@@ -522,7 +800,7 @@ const CreateGroupPage: React.FC = () => {
                   onChange={(e) =>
                     handleInputChange("max_members", parseInt(e.target.value))
                   }
-                  className="input-field appearance-none pr-10"
+                  className="input-field !bg-transparent appearance-none pr-10"
                 >
                   <option value={50}>50 members</option>
                   <option value={100}>100 members</option>
@@ -548,54 +826,19 @@ const CreateGroupPage: React.FC = () => {
                 </svg>
               </div>
             </div>
-
-            {/* Location */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Location (Optional)
                 </label>
-                <input
-                  type="text"
-                  value={formData.location}
-                  onChange={(e) => handleInputChange('location', e.target.value)}
-                  className="input-field"
-                  placeholder="City, Region"
+                <MarketplaceLocationPicker
+                  location={locationValue}
+                  onLocationChange={handleGroupLocationChange}
+                  showRadius={false}
+                  triggerVariant="field"
+                  className="!bg-transparent !py-3.5"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Country (Optional)
-                </label>
-                <div className='relative w-full'>
-                <select
-                  value={formData.country}
-                  onChange={(e) => handleInputChange('country', e.target.value)}
-                  className="input-field appearance-none"
-                >
-                  <option value="">Select Country</option>
-                  {countries.map(country => (
-                    <option key={country} value={country}>{country}</option>
-                  ))}
-                </select>
-
-                
-                   <svg
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m19 9-7 7-7-7"
-                  />
-                </svg> 
-                </div>
-              </div>
+              
             </div>
           </div>
 
@@ -613,7 +856,7 @@ const CreateGroupPage: React.FC = () => {
                   type="text"
                   value={tag}
                   onChange={(e) => handleArrayChange(tags, setTags, index, e.target.value)}
-                  className="input-field flex-1"
+                  className="input-field !bg-transparent flex-1"
                   placeholder={`Tag ${index + 1}`}
                   maxLength={50}
                 />
@@ -653,7 +896,7 @@ const CreateGroupPage: React.FC = () => {
                   type="text"
                   value={rule}
                   onChange={(e) => handleArrayChange(rules, setRules, index, e.target.value)}
-                  className="input-field flex-1"
+                  className="input-field !bg-transparent flex-1"
                   placeholder={`Rule ${index + 1}`}
                   maxLength={200}
                 />

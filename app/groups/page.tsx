@@ -399,6 +399,12 @@ const GroupsPage: React.FC = () => {
                                 src={post.group.avatar_url}
                                 alt={post.group.name}
                                 className="w-4 h-4 sm:w-5 sm:h-5 rounded-full"
+                                onError={(event) => {
+                                  const fallbackUrl = '/assets/images/profile-dp.svg'
+                                  if (!event.currentTarget.src.endsWith(fallbackUrl)) {
+                                    event.currentTarget.src = fallbackUrl
+                                  }
+                                }}
                               />
                             ) : (
                               <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-gradient-to-br from-primary-500 to-african-green flex items-center justify-center">

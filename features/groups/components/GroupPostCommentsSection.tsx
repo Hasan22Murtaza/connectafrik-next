@@ -5,6 +5,8 @@ import { formatDistanceToNow } from 'date-fns'
 import { Send, Trash2, Smile, Loader2, Flag } from '@/shared/icons'
 import { useGroupPostComments, GroupPostComment } from '@/shared/hooks/useGroupPostComments'
 import { useAuth } from '@/contexts/AuthContext'
+import { useProfile } from '@/shared/hooks/useProfile'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 import TextFieldSelectionToolbar from '@/features/chat/richtext/TextFieldSelectionToolbar'
 import ChatRichTextRenderer from '@/features/chat/richtext/ChatRichTextRenderer'
 import toast from 'react-hot-toast'
@@ -31,6 +33,7 @@ const GroupPostCommentsSection: React.FC<GroupPostCommentsSectionProps> = ({
   onClose
 }) => {
   const { user } = useAuth()
+  const { profile } = useProfile()
   const { comments, loading, addComment, toggleLike, deleteComment } = useGroupPostComments(groupId, groupPostId)
   const [newComment, setNewComment] = useState('')
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
@@ -39,7 +42,8 @@ const GroupPostCommentsSection: React.FC<GroupPostCommentsSectionProps> = ({
   const [isReplySubmitting, setIsReplySubmitting] = useState(false)
   const commentInputRef = useRef<HTMLTextAreaElement | null>(null)
 
-  const userInitial = (user?.user_metadata?.full_name || user?.email || 'U').charAt(0).toUpperCase()
+  const userName = profile?.full_name || profile?.username || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'
+  const userAvatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -144,13 +148,13 @@ const GroupPostCommentsSection: React.FC<GroupPostCommentsSectionProps> = ({
       {/* Comment composer */}
       {user && (
         <div className="flex items-center gap-2 px-3 py-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600 flex-shrink-0">
-            {user.user_metadata?.avatar_url ? (
-              <img src={user.user_metadata.avatar_url} alt="You" className="w-full h-full rounded-full object-cover" />
-            ) : (
-              userInitial
-            )}
-          </div>
+          <UserAvatar
+            name={userName}
+            imageUrl={userAvatarUrl}
+            alt="Your profile"
+            className="h-8 w-8 text-xs"
+            textClassName="text-xs"
+          />
           <form onSubmit={handleSubmitComment} className="relative flex flex-1 items-center">
             <textarea
               ref={commentInputRef}

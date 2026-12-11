@@ -52,10 +52,12 @@ import {
   unfollowUser,
 } from "@/features/social/services/followService";
 import { ProductDetailPageShimmer } from "@/shared/components/ui/ShimmerLoaders";
+import {
+  FALLBACK_PRODUCT_IMAGE,
+  handleProductImageError,
+} from "@/features/marketplace/utils/productImageFallback";
 import Link from "next/link";
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800";
 const DESC_COLLAPSE_CHARS = 320;
 
 const getValidProductImages = (images: Product["images"] | null | undefined): string[] =>
@@ -373,7 +375,7 @@ const ProductDetailPage: React.FC = () => {
   }
 
   const productImages = getValidProductImages(product.images);
-  const images = productImages.length ? productImages : [FALLBACK_IMAGE];
+  const images = productImages.length ? productImages : [FALLBACK_PRODUCT_IMAGE];
   const hasMultipleImages = images.length > 1;
   const isPending = !product.is_available && product.stock_quantity > 0;
   const isSold = product.stock_quantity === 0;
@@ -510,9 +512,7 @@ const ProductDetailPage: React.FC = () => {
                   alt={`${product.title} — image ${selectedImage + 1}`}
                   className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
                   loading={selectedImage === 0 ? "eager" : "lazy"}
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE;
-                  }}
+                  onError={handleProductImageError}
                   onClick={() => {
                     setLightboxOpen(true);
                     setLightboxZoom(1);
@@ -618,6 +618,7 @@ const ProductDetailPage: React.FC = () => {
                         alt=""
                         loading="lazy"
                         className="w-full h-full object-cover"
+                        onError={handleProductImageError}
                       />
                     </button>
                   ))}
@@ -989,7 +990,7 @@ const ProductDetailPage: React.FC = () => {
             </div>
             <div className="flex gap-3 overflow-x-auto px-4 lg:px-6 pb-2 snap-x snap-mandatory scrollbar-hover">
               {similar.map((item) => {
-                const thumb = item.images?.[0] || FALLBACK_IMAGE;
+                const thumb = item.images?.[0] || FALLBACK_PRODUCT_IMAGE;
                 const itemLoc = formatProductLocation(item);
                 return (
                   <button
@@ -1004,10 +1005,7 @@ const ProductDetailPage: React.FC = () => {
                         alt=""
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src =
-                            FALLBACK_IMAGE;
-                        }}
+                        onError={handleProductImageError}
                       />
                     </div>
                     <p className="text-[15px] font-bold text-content truncate">
@@ -1104,6 +1102,7 @@ const ProductDetailPage: React.FC = () => {
               }}
               draggable={false}
               onClick={() => setLightboxZoom((z) => (z > 1 ? 1 : 2.5))}
+              onError={handleProductImageError}
             />
 
             {hasMultipleImages && (
@@ -1148,6 +1147,7 @@ const ProductDetailPage: React.FC = () => {
                     src={image}
                     alt=""
                     className="w-full h-full object-cover"
+                    onError={handleProductImageError}
                   />
                 </button>
               ))}

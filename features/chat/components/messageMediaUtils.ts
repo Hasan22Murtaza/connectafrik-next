@@ -98,6 +98,84 @@ export function extractFirstUrl(text: string): string | null {
   return url.startsWith("http") ? url : `https://${url}`;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getHttpUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function isStickerImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      /sticker/i.test(url.pathname) ||
+      /\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Returns the live image URL from sticker messages or serialized sticker content. */
+export function extractStickerUrl(
+  content: string | undefined | null,
+  messageType?: string,
+  metadata?: Record<string, unknown> | null
+): string | null {
+  let isStickerMessage =
+    messageType?.toLowerCase() === "sticker" ||
+    (typeof metadata?.type === "string" && metadata.type.toLowerCase() === "sticker") ||
+    (typeof metadata?.message_type === "string" &&
+      metadata.message_type.toLowerCase() === "sticker");
+  const candidates: unknown[] = [
+    metadata?.sticker_url,
+    metadata?.stickerUrl,
+  ];
+
+  if (content) {
+    try {
+      const parsed: unknown = JSON.parse(content);
+      if (isRecord(parsed)) {
+        if (typeof parsed.type === "string" && parsed.type.toLowerCase() === "sticker") {
+          isStickerMessage = true;
+          candidates.push(parsed.url, parsed.value);
+        }
+        if (Array.isArray(parsed.attachments)) {
+          for (const attachment of parsed.attachments) {
+            if (
+              isRecord(attachment) &&
+              typeof attachment.type === "string" &&
+              attachment.type.toLowerCase() === "sticker"
+            ) {
+              isStickerMessage = true;
+              candidates.push(attachment.url, attachment.value);
+            }
+          }
+        }
+      }
+    } catch {
+      // Plain text content is expected when it is not serialized sticker data.
+    }
+    candidates.push(content);
+  }
+
+  if (isStickerMessage) candidates.push(metadata?.url);
+
+  for (const candidate of candidates) {
+    const url = getHttpUrl(candidate);
+    if (url && (isStickerMessage || isStickerImageUrl(url))) return url;
+  }
+  return null;
+}
+
 /** UUID-style post id from CribsTalk post URLs (web, app deep links, or relative paths). */
 const POST_ID =
   "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, isThisYear, isToday, isYesterday } from "date-fns";
 import { Archive, ArrowLeft, Ban, ChevronDown, Loader2, Lock, MoreVertical, Pin, PinOff, Plus, Search, SquarePen, Store, Trash2, Unlock, UserPlus, Users, X } from '@/shared/icons';
@@ -13,6 +13,7 @@ import { CHAT_LOCK_CHANGED_EVENT } from "@/features/chat/chatLockEvents";
 import type { ChatParticipant } from "@/shared/types/chat";
 import { toast } from "react-hot-toast";
 import { ChatRichTextPreview } from "@/features/chat/richtext";
+import { extractCribsTalkPostId, extractStickerUrl } from "./messageMediaUtils";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
@@ -21,6 +22,12 @@ import type { ChatListRow } from "@/lib/chat/chatLists";
 const PAGE_SIZE = 20;
 
 type SidebarFilter = "all" | "unread" | "favourites" | "groups" | "list";
+
+function getThreadPreview(content: string): string {
+  if (extractCribsTalkPostId(content)) return "Shared post";
+  if (extractStickerUrl(content)) return "Sticker";
+  return content;
+}
 
 function formatThreadListTime(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -66,6 +73,24 @@ function sortThreadsByPinnedRecency(a: ChatThread, b: ChatThread): number {
   return bTime - aTime;
 }
 
+function matchesThreadSearch(thread: ChatThread, query: string, currentUserId?: string): boolean {
+  const words = query.split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+
+  const others = thread.participants.filter((participant) => participant.id !== currentUserId);
+  const searchableText = [
+    thread.name,
+    thread.product_title,
+    thread.last_message_preview,
+    ...others.map((participant) => participant.name),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLocaleLowerCase();
+
+  return words.every((word) => searchableText.includes(word));
+}
+
 interface ChatSidebarProps {
   selectedThreadId?: string;
   /** Pass the row’s thread when opening from the list so the app shell does not refetch the full thread list (WhatsApp-style). */
@@ -96,11 +121,12 @@ export default function ChatSidebar({
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
-  const [lastLoadedPage, setLastLoadedPage] = useState(-1);
+  const hasMoreRef = useRef(false);
+  const lastLoadedPageRef = useRef(-1);
+  const pageRequestRef = useRef<Promise<boolean> | null>(null);
+  const threadsRef = useRef(threads);
   const [search, setSearch] = useState("");
   const query = search.trim().toLocaleLowerCase();
-  const [searchThreads, setSearchThreads] = useState<ChatThread[]>([]);
-  const [searchResultQuery, setSearchResultQuery] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
   const [menuThreadId, setMenuThreadId] = useState<string | null>(null);
   const [view, setView] = useState<"chats" | "marketplace" | "locked" | "archived" | "blocked">("chats");
@@ -121,6 +147,10 @@ export default function ChatSidebar({
   const [filterThreads, setFilterThreads] = useState<ChatThread[]>([]);
   const [filterLoading, setFilterLoading] = useState(false);
   const { confirm, dialog } = useConfirmDialog();
+
+  useEffect(() => {
+    threadsRef.current = threads;
+  }, [threads]);
 
   const loadChatLists = useCallback(async () => {
     if (!currentUser?.id) {
@@ -158,11 +188,13 @@ export default function ChatSidebar({
       setThreads([]);
       setIsLoading(false);
       setHasMore(false);
-      setLastLoadedPage(-1);
+      hasMoreRef.current = false;
+      lastLoadedPageRef.current = -1;
       return;
     }
     setIsLoading(true);
-    setLastLoadedPage(-1);
+    lastLoadedPageRef.current = -1;
+    hasMoreRef.current = false;
     try {
       const { threads: rows, hasMore: more } = await supabaseMessagingService.getUserThreads(
         { id: currentUser.id, name: currentUser.name || "" },
@@ -170,7 +202,8 @@ export default function ChatSidebar({
       );
       setThreads(rows);
       setHasMore(more);
-      setLastLoadedPage(0);
+      hasMoreRef.current = more;
+      lastLoadedPageRef.current = 0;
     } finally {
       setIsLoading(false);
     }
@@ -199,57 +232,6 @@ export default function ChatSidebar({
   useEffect(() => {
     void loadGeneral();
   }, [loadGeneral]);
-
-  useEffect(() => {
-    if (!query || !currentUser?.id) {
-      setSearchThreads([]);
-      setSearchResultQuery("");
-      setSearchLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    setSearchLoading(true);
-    const timeout = setTimeout(async () => {
-      const found: ChatThread[] = [];
-      const seen = new Set<string>();
-      let page = 0;
-      let hasMorePages = true;
-
-      try {
-        while (hasMorePages && !cancelled) {
-          const result = await supabaseMessagingService.getUserThreads(
-            { id: currentUser.id, name: currentUser.name || "" },
-            { limit: PAGE_SIZE, page, category: "general" }
-          );
-          if (cancelled) break;
-          for (const thread of result.threads) {
-            if (!seen.has(thread.id)) {
-              seen.add(thread.id);
-              found.push(thread);
-            }
-          }
-          hasMorePages = result.hasMore && result.threads.length > 0;
-          page += 1;
-        }
-      } catch {
-        if (!cancelled) {
-          toast.error("Unable to search all chats. Please try again.");
-        }
-      } finally {
-        if (!cancelled) {
-          setSearchThreads(found);
-          setSearchResultQuery(query);
-          setSearchLoading(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeout);
-    };
-  }, [query, currentUser?.id, currentUser?.name]);
 
   // Only fetch marketplace threads when that section is open.
   useEffect(() => {
@@ -394,26 +376,113 @@ export default function ChatSidebar({
     return () => window.removeEventListener("openChatThread", handler as EventListener);
   }, [currentUser?.id, threads, mpThreads, view, mpLoaded, loadGeneral, loadMarketplace]);
 
+  useEffect(() => {
+    const onThreadDetailsUpdated = (event: Event) => {
+      const thread = (event as CustomEvent<{ thread?: ChatThread }>).detail?.thread;
+      if (!thread?.id) return;
+
+      const upsert = (previous: ChatThread[]) => {
+        const index = previous.findIndex((item) => item.id === thread.id);
+        if (index < 0) {
+          return [...previous, thread].sort(sortThreadsByPinnedRecency);
+        }
+        return previous.map((item) =>
+          item.id === thread.id
+            ? { ...item, ...thread }
+            : item
+        );
+      };
+
+      if (thread.is_locked) {
+        setLockedThreads(upsert);
+      } else if (thread.type === "marketplace") {
+        setMpThreads(upsert);
+      } else {
+        setThreads(upsert);
+      }
+    };
+
+    window.addEventListener("chatThreadDetailsUpdated", onThreadDetailsUpdated);
+    return () => window.removeEventListener("chatThreadDetailsUpdated", onThreadDetailsUpdated);
+  }, []);
+
+  const loadNextThreadPage = useCallback((): Promise<boolean> => {
+    if (!currentUser?.id || !hasMoreRef.current) return Promise.resolve(false);
+    if (pageRequestRef.current) return pageRequestRef.current;
+
+    const nextPage = lastLoadedPageRef.current + 1;
+    const request = (async () => {
+      try {
+        const { threads: more, hasMore: moreLeft } = await supabaseMessagingService.getUserThreads(
+          { id: currentUser.id, name: currentUser.name || "" },
+          { limit: PAGE_SIZE, page: nextPage, category: "general" }
+        );
+        const nextHasMore = moreLeft && more.length > 0;
+        lastLoadedPageRef.current = nextPage;
+        hasMoreRef.current = nextHasMore;
+        setHasMore(nextHasMore);
+        setThreads((prev) => {
+          const seen = new Set(prev.map((thread) => thread.id));
+          return [...prev, ...more.filter((thread) => !seen.has(thread.id))];
+        });
+        return true;
+      } finally {
+        pageRequestRef.current = null;
+      }
+    })();
+
+    pageRequestRef.current = request;
+    return request;
+  }, [currentUser?.id, currentUser?.name]);
+
   const loadMoreThreads = useCallback(async () => {
-    if (!currentUser?.id || isLoadingMore || !hasMore || lastLoadedPage < 0) return;
-    const nextPage = lastLoadedPage + 1;
+    if (!hasMoreRef.current || pageRequestRef.current) return;
     setIsLoadingMore(true);
     try {
-      const { threads: more, hasMore: moreLeft } = await supabaseMessagingService.getUserThreads(
-        { id: currentUser.id, name: currentUser.name || "" },
-        { limit: PAGE_SIZE, page: nextPage, category: "general" }
-      );
-      setHasMore(moreLeft);
-      setLastLoadedPage(nextPage);
-      setThreads((prev) => {
-        const seen = new Set(prev.map((t) => t.id));
-        const deduped = more.filter((t) => !seen.has(t.id));
-        return [...prev, ...deduped];
-      });
+      await loadNextThreadPage();
+    } catch {
+      toast.error("Unable to load more chats. Please try again.");
     } finally {
       setIsLoadingMore(false);
     }
-  }, [currentUser?.id, currentUser?.name, hasMore, isLoadingMore, lastLoadedPage]);
+  }, [loadNextThreadPage]);
+
+  useEffect(() => {
+    if (!query || !currentUser?.id || isLoading) {
+      setSearchLoading(false);
+      return;
+    }
+
+    const cachedMatch = threadsRef.current.some((thread) =>
+      matchesThreadSearch(thread, query, currentUser.id)
+    );
+    if (cachedMatch || !hasMoreRef.current) {
+      setSearchLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearchLoading(true);
+    const timeout = setTimeout(() => {
+      void (async () => {
+        try {
+          while (!cancelled && hasMoreRef.current) {
+            const loaded = await loadNextThreadPage();
+            if (!loaded) break;
+          }
+        } catch {
+          if (!cancelled) toast.error("Unable to search all chats. Please try again.");
+        } finally {
+          if (!cancelled) setSearchLoading(false);
+        }
+      })();
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [query, currentUser?.id, isLoading, loadNextThreadPage]);
 
   const handleThreadsScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
@@ -488,7 +557,6 @@ export default function ChatSidebar({
     if (!ctx) return local;
     return {
       ...local,
-      // Only overlay live preview/unread/title fields — never replace participants from stubs.
       name: ctx.name || local.name,
       last_message_preview:
         ctx.last_message_preview !== undefined ? ctx.last_message_preview : local.last_message_preview,
@@ -508,12 +576,7 @@ export default function ChatSidebar({
     // Membership comes from the API (general category). The realtime context
     // pool overlays live fields (unread, last message); keep local prefs.
     const ctxById = new Map(contextThreads.map((t) => [t.id, t]));
-    const loadedThreadIds = new Set(threads.map((thread) => thread.id));
-    const rows =
-      query && searchResultQuery === query
-        ? [...threads, ...searchThreads.filter((thread) => !loadedThreadIds.has(thread.id))]
-        : threads;
-    return rows
+    return threads
       .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
       .sort((a, b) => {
         const pinA = a.pinned ? 1 : 0;
@@ -528,7 +591,7 @@ export default function ChatSidebar({
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [threads, searchThreads, searchResultQuery, query, contextThreads, overlayLiveThreadFields]);
+  }, [threads, contextThreads, overlayLiveThreadFields]);
 
   const marketplaceThreads = useMemo(() => {
     // Membership from the API (marketplace category); overlay live fields by id.
@@ -544,17 +607,7 @@ export default function ChatSidebar({
   }, [mpThreads, contextThreads, overlayLiveThreadFields]);
 
   const matchesSearch = useCallback(
-    (t: ChatThread) => {
-      if (!query) return true;
-      const others = t.participants.filter((p: ChatParticipant) => p.id !== currentUser?.id);
-      const searchFields = [
-        t.name,
-        t.product_title,
-        t.last_message_preview,
-        ...others.map((participant) => participant.name),
-      ];
-      return searchFields.some((value) => value?.toLocaleLowerCase().includes(query));
-    },
+    (t: ChatThread) => matchesThreadSearch(t, query, currentUser?.id),
     [query, currentUser?.id]
   );
 
@@ -933,7 +986,7 @@ export default function ChatSidebar({
       className={`flex h-full w-full border-r border-gray-200 flex-col sm:w-[340px] sm:shrink-0 ${selectedThreadId ? "hidden sm:flex" : "flex"
         }`}
     >
-      <header className="relative z-20 shrink-0 border-b border-border bg-surface">
+      <header className="relative shrink-0 border-b border-border bg-surface">
         <div className="flex items-center justify-between gap-2 px-4 pt-1 sm:pt-1">
           {view === "marketplace" ? (
             <button
@@ -1451,7 +1504,7 @@ export default function ChatSidebar({
                       
                         <p className="truncate text-sm text-content-secondary">
                           {sessionUnlocked && thread.last_message_preview ? (
-                            <ChatRichTextPreview content={thread.last_message_preview} />
+                            <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                           ) : (
                             "Locked chat"
                           )}
@@ -1617,7 +1670,7 @@ export default function ChatSidebar({
                         ) : (
                           <>
                             {thread.last_message_preview ? (
-                              <ChatRichTextPreview content={thread.last_message_preview} />
+                              <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                             ) : (
                               "Tap to open chat"
                             )}
@@ -1709,7 +1762,7 @@ export default function ChatSidebar({
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
                         ) : thread.last_message_preview ? (
-                          <ChatRichTextPreview content={thread.last_message_preview} />
+                          <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                         ) : (
                           "Tap to open chat"
                         )}
@@ -1732,7 +1785,7 @@ export default function ChatSidebar({
           className="flex-1 overflow-y-auto [scrollbar-gutter:stable]"
           onScroll={filter === "all" && !query ? handleThreadsScroll : undefined}
         >
-          {query && (searchLoading || searchResultQuery !== query) ? (
+          {query && searchLoading && visibleActive.length === 0 ? (
             <div className="p-4 text-sm text-content-secondary">Searching chats...</div>
           ) : (filter === "all" || filter === "favourites"
             ? isLoading
@@ -1808,7 +1861,7 @@ export default function ChatSidebar({
                           </div>
                           <p className="truncate text-sm text-content-secondary">
                             {thread.last_message_preview ? (
-                              <ChatRichTextPreview content={thread.last_message_preview} />
+                              <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                             ) : (
                               "Favourite chat"
                             )}
@@ -1948,7 +2001,7 @@ export default function ChatSidebar({
                           {activeCall ? (
                             `● ${activeCall.callType === 'video' ? 'Video' : 'Audio'} call · ${activeCall.participantCount} in call`
                           ) : thread.last_message_preview ? (
-                            <ChatRichTextPreview content={thread.last_message_preview} />
+                            <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
                           ) : (
                             "Tap to open chat"
                           )}

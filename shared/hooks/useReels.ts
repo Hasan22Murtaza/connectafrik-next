@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   Reel,
+  REEL_PAGE_SIZE,
   CreateReelData,
   UpdateReelData,
   ReelFilters,
@@ -14,6 +15,7 @@ import {
 
 export type UseReelsOptions = {
   enabled?: boolean
+  initialPage?: number
 }
 
 const appendUniqueById = <T extends { id: string }>(prev: T[], next: T[]): T[] => {
@@ -34,8 +36,13 @@ export const useReels = (
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(true)
+  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
-  const pageSize = 10
+  const pageSize = REEL_PAGE_SIZE
+  const requestedInitialPage = options?.initialPage ?? 0
+  const initialPage = Number.isFinite(requestedInitialPage)
+    ? Math.max(0, Math.floor(requestedInitialPage))
+    : 0
 
   const pageRef = useRef(0)
   const inFlightRef = useRef(false)
@@ -124,10 +131,11 @@ export const useReels = (
         }
       }
 
-      const res = await apiClient.get<{ data: Reel[]; hasMore?: boolean }>(endpoint, params)
+      const res = await apiClient.get<{ data: Reel[]; hasMore?: boolean; total?: number }>(endpoint, params)
       if (requestId !== requestIdRef.current) return
 
       const newReels = res?.data ?? []
+      setTotal(typeof res?.total === 'number' ? res.total : newReels.length)
 
       if (append) {
         setReels((prev) => appendUniqueById(prev, newReels))
@@ -168,8 +176,8 @@ export const useReels = (
   const refresh = useCallback(() => {
     if (!enabled) return
     inFlightRef.current = false
-    fetchReels(0, false, filtersRef.current, sortOptionsRef.current)
-  }, [enabled, fetchReels])
+    fetchReels(initialPage, false, filtersRef.current, sortOptionsRef.current)
+  }, [enabled, fetchReels, initialPage])
 
   useEffect(() => {
     if (!enabled) {
@@ -178,6 +186,7 @@ export const useReels = (
       setLoadingMore(false)
       setError(null)
       setHasMore(false)
+      setTotal(0)
       setPage(0)
       pageRef.current = 0
       hasMoreRef.current = false
@@ -187,8 +196,8 @@ export const useReels = (
       return
     }
     inFlightRef.current = false
-    fetchReels(0, false, filters, sortOptions)
-  }, [enabled, fetchReels, JSON.stringify(filters), JSON.stringify(sortOptions)])
+    fetchReels(initialPage, false, filters, sortOptions)
+  }, [enabled, fetchReels, initialPage, JSON.stringify(filters), JSON.stringify(sortOptions)])
 
   const removeReel = useCallback((reelId: string) => {
     setReels((prev) => prev.filter((r) => r.id !== reelId))
@@ -204,6 +213,7 @@ export const useReels = (
     loadingMore,
     error,
     hasMore,
+    total,
     loadMore,
     refresh,
     removeReel,

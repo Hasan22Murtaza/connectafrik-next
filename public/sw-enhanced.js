@@ -250,6 +250,20 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     (async () => {
+      if (typeNorm === 'chat_message') {
+        const threadId = String(
+          notificationData.thread_id ||
+          notificationData.threadId ||
+          notificationData.chat_thread_id ||
+          ''
+        ).trim();
+        if (threadId) {
+          const clientList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+          clientList.forEach((client) => {
+            client.postMessage({ type: 'CHAT_PUSH_RECEIVED', threadId });
+          });
+        }
+      }
       await self.registration.showNotification(title, options);
 
       // Auto-dismiss short-lived call-ended notifications to reduce stale stacks.
@@ -313,6 +327,21 @@ self.addEventListener('notificationclick', (event) => {
           }
         }
         // No existing window — open a new one
+        return clients.openWindow(`${self.location.origin}${url}`);
+      })
+    );
+  } else if (String(data.type || '').trim().toLowerCase() === 'chat_message') {
+    const threadId = data.thread_id || data.threadId || data.chat_thread_id;
+    const url = threadId ? `/chat/${encodeURIComponent(threadId)}` : '/chat';
+    event.waitUntil(
+      clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
+        for (const client of clientList) {
+          if (client.url.includes(self.location.origin) && 'focus' in client) {
+            await client.focus();
+            client.navigate(`${self.location.origin}${url}`);
+            return;
+          }
+        }
         return clients.openWindow(`${self.location.origin}${url}`);
       })
     );

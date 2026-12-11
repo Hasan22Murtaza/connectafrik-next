@@ -10,6 +10,7 @@ import SellerSidebar, { SellerMobileNav } from "@/features/marketplace/component
 import { CREATE_LISTING_PATH } from "@/features/marketplace/constants/marketplaceConstants";
 import { MP } from "@/features/marketplace/constants/marketplaceLayout";
 import { formatProductPrice } from "@/features/marketplace/utils/productFormatting";
+import { handleProductImageError } from "@/features/marketplace/utils/productImageFallback";
 import {
   matchesSellerListingFilter,
   type SellerListingFilter,
@@ -594,7 +595,12 @@ const SellerListingsPageContent: React.FC = () => {
                         className="w-16 h-16 rounded-lg overflow-hidden bg-surface-secondary shrink-0"
                       >
                         {image ? (
-                          <img src={image} alt={product.title} className="w-full h-full object-cover" />
+                          <img
+                            src={image}
+                            alt={product.title}
+                            className="w-full h-full object-cover"
+                            onError={handleProductImageError}
+                          />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-content-tertiary">
                             <Package className="w-6 h-6" />
@@ -639,7 +645,12 @@ const SellerListingsPageContent: React.FC = () => {
                         className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden bg-surface-secondary shrink-0"
                       >
                         {image ? (
-                          <img src={image} alt={product.title} className="w-full h-full object-cover" />
+                          <img
+                            src={image}
+                            alt={product.title}
+                            className="w-full h-full object-cover"
+                            onError={handleProductImageError}
+                          />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-content-tertiary">
                             <Package className="w-6 h-6" />

@@ -120,7 +120,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
 
   const username = reel.profiles?.username || 'user'
   const displayName = reel.profiles?.full_name || username
-  const profileHref = `/user/${username}`
+  const profileHref = `/reels/profile/${reel.author_id}`
   const tags = reel.tags?.filter((tag) => tag.trim()) ?? []
 
   useEffect(() => {
@@ -508,19 +508,20 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
         )}
       </Link>
       <div className="min-w-0 flex-1">
+        {displayName !== username && (
+          <p className={`truncate text-sm font-bold ${overlay ? 'text-white/85 drop-shadow' : 'text-content'}`}>
+            {displayName}
+          </p>
+        )}
         <Link
           href={profileHref}
-          className={`block truncate text-sm font-bold ${overlay ? 'text-white drop-shadow' : 'text-content'}`}
+          className={`block truncate text-xs  ${overlay ? 'text-white drop-shadow' : 'text-content'}`}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
           @{username}
         </Link>
-        {displayName !== username && (
-          <p className={`truncate text-xs ${overlay ? 'text-white/85 drop-shadow' : 'text-content-secondary'}`}>
-            {displayName}
-          </p>
-        )}
+        
       </div>
       {!isOwner && user && (
         <button

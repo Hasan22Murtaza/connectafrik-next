@@ -9,7 +9,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from '@/shared/icons';
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from 'react-hot-toast';
 
 export interface ChatMediaViewerItem {
@@ -37,11 +38,24 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
 }) => {
   const [index, setIndex] = useState(initialIndex);
   const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const dragStartRef = useRef<{
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
 
   useEffect(() => {
     if (open) {
       setIndex(Math.min(Math.max(0, initialIndex), Math.max(0, items.length - 1)));
       setScale(1);
+      setOffset({ x: 0, y: 0 });
+      setIsDragging(false);
     }
   }, [open, initialIndex, items.length]);
 
@@ -50,12 +64,77 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
   const goPrev = useCallback(() => {
     setIndex((i) => (i > 0 ? i - 1 : items.length - 1));
     setScale(1);
+    setOffset({ x: 0, y: 0 });
+    setIsDragging(false);
   }, [items.length]);
 
   const goNext = useCallback(() => {
     setIndex((i) => (i < items.length - 1 ? i + 1 : 0));
     setScale(1);
+    setOffset({ x: 0, y: 0 });
+    setIsDragging(false);
   }, [items.length]);
+
+  const handleImagePointerDown = (event: React.PointerEvent<HTMLImageElement>) => {
+    if (scale <= 1) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
+    dragStartRef.current = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      offsetX: offset.x,
+      offsetY: offset.y,
+    };
+  };
+
+  const handleImagePointerMove = (event: React.PointerEvent<HTMLImageElement>) => {
+    const dragStart = dragStartRef.current;
+    const stage = stageRef.current;
+    const image = imageRef.current;
+    if (!dragStart || dragStart.pointerId !== event.pointerId || !stage || !image) return;
+
+    const maxX = Math.max(0, (image.offsetWidth * scale - stage.clientWidth) / 2);
+    const maxY = Math.max(0, (image.offsetHeight * scale - stage.clientHeight) / 2);
+    const nextX = dragStart.offsetX + event.clientX - dragStart.clientX;
+    const nextY = dragStart.offsetY + event.clientY - dragStart.clientY;
+    setOffset({
+      x: Math.min(maxX, Math.max(-maxX, nextX)),
+      y: Math.min(maxY, Math.max(-maxY, nextY)),
+    });
+  };
+
+  const handleImagePointerUp = (event: React.PointerEvent<HTMLImageElement>) => {
+    if (dragStartRef.current?.pointerId !== event.pointerId) return;
+    dragStartRef.current = null;
+    setIsDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const changeZoom = (requestedScale: number) => {
+    const nextScale = Math.min(4, Math.max(1, requestedScale));
+    setScale(nextScale);
+    if (nextScale === 1) {
+      setOffset({ x: 0, y: 0 });
+      return;
+    }
+
+    const stage = stageRef.current;
+    const image = imageRef.current;
+    if (!stage || !image) return;
+    const maxX = Math.max(0, (image.offsetWidth * nextScale - stage.clientWidth) / 2);
+    const maxY = Math.max(0, (image.offsetHeight * nextScale - stage.clientHeight) / 2);
+    setOffset((previous) => ({
+      x: Math.min(maxX, Math.max(-maxX, previous.x)),
+      y: Math.min(maxY, Math.max(-maxY, previous.y)),
+    }));
+  };
+
+  const zoomOut = () => changeZoom(scale - 0.5);
+  const zoomIn = () => changeZoom(scale + 0.5);
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +147,16 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose, goPrev, goNext]);
 
-  if (!open || !current) return null;
+  useEffect(() => {
+    if (!open || !current) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, current]);
+
+  if (!open || !current || typeof document === "undefined") return null;
 
   const handleDownload = async () => {
     try {
@@ -112,7 +200,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[11000] flex flex-col bg-black/95 animate-[chatFadeIn_180ms_ease-out] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       role="dialog"
@@ -120,14 +208,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
       aria-label="Media viewer"
     >
       <div className="flex shrink-0 items-center justify-between gap-1 px-2 py-2 text-white sm:gap-2 sm:px-5 sm:py-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 sm:h-10 sm:w-10"
-          aria-label="Close"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <span className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" aria-hidden />
         <div className="min-w-0 flex-1 truncate px-1 text-center text-xs font-medium sm:text-sm">
           <span className="hidden truncate sm:inline">{current.name}</span>
           <span className="sm:hidden">
@@ -144,16 +225,18 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => setScale((s) => Math.max(1, s - 0.5))}
-                className="hidden h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 sm:flex sm:h-10 sm:w-10"
+                onClick={zoomOut}
+                disabled={scale <= 1}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
                 aria-label="Zoom out"
               >
                 <ZoomOut className="h-5 w-5" />
               </button>
               <button
                 type="button"
-                onClick={() => setScale((s) => Math.min(4, s + 0.5))}
-                className="hidden h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 sm:flex sm:h-10 sm:w-10"
+                onClick={zoomIn}
+                disabled={scale >= 4}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
                 aria-label="Zoom in"
               >
                 <ZoomIn className="h-5 w-5" />
@@ -182,10 +265,25 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
               </button>
             </>
           )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white shadow-md transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            aria-label="Close image preview"
+            title="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-1 sm:px-2">
+      <div
+        ref={stageRef}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-1 sm:px-2"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
         {items.length > 1 ? (
           <button
             type="button"
@@ -211,12 +309,23 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
           />
         ) : (
           <img
+            ref={imageRef}
             key={current.id}
             src={current.url}
             alt={current.name}
-            className="max-h-full max-w-full select-none object-contain transition-transform duration-200 ease-out animate-[chatMediaIn_220ms_ease-out] touch-pan-y"
-            style={{ transform: `scale(${scale})` }}
-            draggable={!restrictActions}
+            className={`max-h-full max-w-full select-none object-contain transition-transform duration-200 ease-out animate-[chatMediaIn_220ms_ease-out] ${
+              scale > 1 ? (isDragging ? "cursor-grabbing" : "cursor-grab") : ""
+            }`}
+            style={{
+              transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+              touchAction: scale > 1 ? "none" : "pan-y",
+              transition: isDragging ? "none" : undefined,
+            }}
+            draggable={false}
+            onPointerDown={handleImagePointerDown}
+            onPointerMove={handleImagePointerMove}
+            onPointerUp={handleImagePointerUp}
+            onPointerCancel={handleImagePointerUp}
             onContextMenu={restrictActions ? (e) => e.preventDefault() : undefined}
           />
         )}
@@ -232,7 +341,8 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
           </button>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

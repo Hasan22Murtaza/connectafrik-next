@@ -868,7 +868,7 @@ body {
 /* ─── Input field styles ────────────────────────────────────────────────── */
 .input-field {
   width: 100%;
-  padding: 0.75rem 1rem;
+  padding: 0.72rem 1rem;
   border: 1px solid var(--border-default);
   border-radius: 0.5rem;
   font-size: 1rem;
@@ -880,7 +880,7 @@ body {
 .input-field:focus {
   outline: none;
   border-color: var(--interactive-primary);
-  box-shadow: 0 0 0 3px var(--interactive-focus-ring);
+  box-shadow: 0 0 0 2px var(--interactive-focus-ring);
 }
 
 .input-field::placeholder {

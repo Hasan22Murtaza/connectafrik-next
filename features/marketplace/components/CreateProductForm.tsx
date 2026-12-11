@@ -111,10 +111,16 @@ interface CreateProductFormProps {
   onCancel?: () => void;
 }
 
-const fieldClassName =
-  "input-field";
+const fieldClassName = "input-field !bg-transparent";
 
 const labelClassName = "block text-sm font-semibold text-content mb-2";
+
+const choiceOptionClassName = (isSelected: boolean) =>
+  `flex min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm text-content transition-colors ${
+    isSelected
+      ? "border-orange-500 bg-transparent"
+      : "border-border-subtle bg-transparent hover:border-primary-300"
+  }`;
 
 const ThemedCheckbox = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
   <span className="relative inline-flex h-4 w-4 shrink-0">
@@ -123,7 +129,7 @@ const ThemedCheckbox = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
       type="checkbox"
       className="peer absolute inset-0 z-10 h-4 w-4 cursor-pointer opacity-0"
     />
-    <span className="pointer-events-none absolute inset-0 rounded border-2 border-border bg-surface transition-colors peer-hover:border-orange-400 peer-checked:border-orange-500 peer-checked:bg-orange-500 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/30 peer-focus-visible:ring-offset-0" />
+    <span className="pointer-events-none absolute inset-0 rounded border-2 border-border bg-transparent transition-colors peer-hover:border-orange-400 peer-checked:border-orange-500 peer-checked:bg-orange-500 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/30 peer-focus-visible:ring-offset-0" />
     <Check
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-10 m-auto h-3 w-3 text-white opacity-0 transition-opacity peer-checked:opacity-100"
@@ -377,7 +383,7 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="bg-surface rounded-2xl border border-border-subtle shadow-sm p-4 sm:p-6 space-y-6">
+      <div className=" rounded-2xl border border-border-subtle shadow-sm p-4 sm:p-6 space-y-6">
         {profileLoading ? (
           <div className="text-sm text-content-secondary">Loading your profile…</div>
         ) : !hasSignupCountry ? (
@@ -444,7 +450,7 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="w-full py-8 rounded-xl border-2 border-dashed border-border bg-surface-input hover:border-primary-400 hover:bg-primary-50/40 transition-colors flex flex-col items-center justify-center gap-1.5 disabled:opacity-50"
+              className="w-full py-8 rounded-xl border-2 border-dashed border-border  hover:border-primary-400 hover:bg-primary-50/40 transition-colors flex flex-col items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {isUploading ? (
                 <>
@@ -628,7 +634,7 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
           </div>
           <div>
             <label className={labelClassName}>Country</label>
-            <div className="px-4 py-3 bg-surface-input border border-gray-200 rounded-lg text-sm text-content">
+            <div className="px-4 py-3 bg-transparent border border-gray-200 rounded-lg text-sm text-content">
               {profile?.country || "—"}
             </div>
           </div>
@@ -638,15 +644,15 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
           <p className={labelClassName}>
             Pickup / delivery <span className="text-primary-600">*</span>
           </p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className={`${choiceOptionClassName(formData.pickupOnly)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.pickupOnly}
                 onChange={(e) => setFormData({ ...formData, pickupOnly: e.target.checked })}
               />
               Pickup only
             </label>
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+            <label className={`${choiceOptionClassName(formData.deliveryAvailable)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.deliveryAvailable}
                 onChange={(e) =>
@@ -660,15 +666,15 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
 
         <div>
           <p className={labelClassName}>Options</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className={`${choiceOptionClassName(formData.urgentSale)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.urgentSale}
                 onChange={(e) => setFormData({ ...formData, urgentSale: e.target.checked })}
               />
               Urgent sale
             </label>
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+            <label className={`${choiceOptionClassName(formData.featuredListing)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.featuredListing}
                 onChange={(e) =>
@@ -682,22 +688,22 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
 
         <div>
           <p className={labelClassName}>Contact</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <label className={`${choiceOptionClassName(formData.contactChat)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.contactChat}
                 onChange={(e) => setFormData({ ...formData, contactChat: e.target.checked })}
               />
               Chat
             </label>
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+            <label className={`${choiceOptionClassName(formData.contactEmail)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.contactEmail}
                 onChange={(e) => setFormData({ ...formData, contactEmail: e.target.checked })}
               />
               Email
             </label>
-            <label className="flex items-center gap-2 text-sm text-content cursor-pointer">
+            <label className={`${choiceOptionClassName(formData.contactPhone)} cursor-pointer`}>
               <ThemedCheckbox
                 checked={formData.contactPhone}
                 onChange={(e) => setFormData({ ...formData, contactPhone: e.target.checked })}
