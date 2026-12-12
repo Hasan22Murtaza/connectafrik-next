@@ -3,18 +3,39 @@ import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 
 type RouteContext = { params: Promise<{ id: string }> }
+type StoryViewRow = {
+  id: string
+  story_id: string
+  viewer_id: string
+  viewed_at: string
+}
+type ViewerProfile = {
+  id: string
+  full_name: string | null
+  avatar_url: string | null
+}
 
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id: storyId } = await context.params
-    const { supabase } = await getAuthenticatedUser(request)
+    const { user, supabase } = await getAuthenticatedUser(request)
+    const { data: story, error: storyError } = await supabase
+      .from('stories')
+      .select('user_id')
+      .eq('id', storyId)
+      .maybeSingle()
+
+    if (storyError) return errorResponse(storyError.message, 400)
+    if (!story) return errorResponse('Story not found', 404)
+    if (story.user_id !== user.id) return errorResponse('Only the story owner can view story viewers', 403)
+
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '0', 10)
     const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '20', 10) || 20, 1), 100)
     const from = page * limit
     const to = from + limit - 1
 
-    const { data: views, error } = await supabase
+    const { data: rawViews, error } = await supabase
       .from('story_views')
       .select('id, story_id, viewer_id, viewed_at')
       .eq('story_id', storyId)
@@ -22,20 +43,22 @@ export async function GET(request: NextRequest, context: RouteContext) {
       .range(from, to)
 
     if (error) return errorResponse(error.message, 400)
+    const views = (rawViews || []) as StoryViewRow[]
     if (!views || views.length === 0) {
       return jsonResponse({ data: [], page, pageSize: limit, hasMore: false })
     }
 
-    const viewerIds = [...new Set(views.map((v: any) => v.viewer_id))]
-    const { data: profiles } = await supabase
+    const viewerIds = [...new Set(views.map((view) => view.viewer_id))]
+    const { data: rawProfiles } = await supabase
       .from('profiles')
       .select('id, full_name, avatar_url')
       .in('id', viewerIds)
 
-    const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]))
+    const profiles = (rawProfiles || []) as ViewerProfile[]
+    const profileMap = new Map(profiles.map((profile) => [profile.id, profile]))
 
-    const result = views.map((view: any) => {
-      const profile = profileMap.get(view.viewer_id) as any
+    const result = views.map((view) => {
+      const profile = profileMap.get(view.viewer_id)
       return {
         id: view.id,
         story_id: view.story_id,
@@ -52,10 +75,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
       pageSize: limit,
       hasMore: result.length === limit,
     })
-  } catch (error: any) {
-    if (error.message === 'Unauthorized' || error.message === 'Missing Authorization header') {
+  } catch (error: unknown) {
+    if (error instanceof Error && (error.message === 'Unauthorized' || error.message === 'Missing Authorization header')) {
       return unauthorizedResponse()
     }
-    return errorResponse(error.message || 'Failed to fetch viewers', 500)
+    return errorResponse(error instanceof Error ? error.message : 'Failed to fetch viewers', 500)
   }
 }

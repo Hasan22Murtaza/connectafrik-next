@@ -1,13 +1,13 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import { Camera, ChevronLeft, ChevronRight, Play, Plus, Video } from '@/shared/icons'
 import { getStoryRecommendations, getUserStories, Story } from '@/features/social/services/storiesService'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
 import StoryViewer from './StoryViewer'
+import CreateStoryModal from './CreateStoryModal'
 import { ListFilter } from 'lucide-react'
 
 const parseTextOverlay = (overlay: string | object | null | undefined) => {
@@ -22,7 +22,8 @@ const parseTextOverlay = (overlay: string | object | null | undefined) => {
 const isTextStoryLike = (story: Story | null | undefined, textOverlay: any): boolean => {
   if (!story) return false
   if (typeof story.media_url === 'string' && story.media_url.startsWith('gradient:')) return true
-  if (Boolean(story.text_overlay)) return true
+  const hasMediaStickerOverlay = Boolean(story.media_url && Array.isArray(textOverlay?.stickers))
+  if (Boolean(story.text_overlay) && !hasMediaStickerOverlay && !story.media_url) return true
   if (typeof story.background_gradient === 'string' && story.background_gradient.trim()) return true
   if (Array.isArray(story.background_gradient_colors) && story.background_gradient_colors.length >= 2) return true
   if (!story.media_url && Boolean(textOverlay?.text || story.caption || story.background_color)) return true
@@ -303,7 +304,6 @@ const LoadingSkeleton: React.FC = React.memo(() => (
 LoadingSkeleton.displayName = 'LoadingSkeleton'
 
 const StoriesBar: React.FC = () => {
-  const router = useRouter()
   const { user } = useAuth()
   const { profile } = useProfile()
   const scrollContainerRef = useRef<HTMLDivElement>(null)
@@ -314,6 +314,8 @@ const StoriesBar: React.FC = () => {
   const [storiesByUser, setStoriesByUser] = useState<Record<string, Story[]>>({})
   const [loading, setLoading] = useState(true)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const [createStoryMode, setCreateStoryMode] = useState<'media' | 'text' | null>(null)
+  const closeCreateStory = useCallback(() => setCreateStoryMode(null), [])
   const [selectedStoryIndex, setSelectedStoryIndex] = useState(0)
   const [viewerStories, setViewerStories] = useState<Story[]>([])
   const [showLeftArrow, setShowLeftArrow] = useState(false)
@@ -463,7 +465,30 @@ const StoriesBar: React.FC = () => {
     return () => window.removeEventListener('story-created', handleStoryCreated as EventListener)
   }, [profile?.full_name, profile?.avatar_url, user?.user_metadata?.full_name, user?.user_metadata?.avatar_url, refreshStories])
 
-  const handleCreateStory = useCallback(() => router.push('/stories/create'), [router])
+  useEffect(() => {
+    const handleStoryDeleted = (event: CustomEvent<string>) => {
+      const deletedStoryId = event.detail
+      if (!deletedStoryId) return
+
+      setUserOwnStories((current) => current.filter((story) => story.id !== deletedStoryId))
+      setStories((current) => current.filter((story) => story.id !== deletedStoryId))
+      setViewerStories((current) => current.filter((story) => story.id !== deletedStoryId))
+      setStoriesByUser((current) => {
+        const updated: typeof current = {}
+        Object.entries(current).forEach(([userId, userStories]) => {
+          const remaining = userStories.filter((story) => story.id !== deletedStoryId)
+          if (remaining.length) updated[userId] = remaining
+        })
+        return updated
+      })
+      void refreshStories()
+    }
+
+    window.addEventListener('story-deleted', handleStoryDeleted as EventListener)
+    return () => window.removeEventListener('story-deleted', handleStoryDeleted as EventListener)
+  }, [refreshStories])
+
+  const handleCreateStory = useCallback(() => setCreateStoryMode('media'), [])
 
   const handleViewStory = useCallback((storyIndex: number) => {
     const selectedStory = stories[storyIndex]
@@ -541,7 +566,7 @@ const StoriesBar: React.FC = () => {
             user={user}
             onView={handleViewOwnStories}
             onCreate={handleCreateStory}
-            onTextCreate={() => router.push('/stories/create?tab=text')}
+            onTextCreate={() => setCreateStoryMode('text')}
           />
           {storyCards}
           {stories.length === 0 && (
@@ -557,6 +582,11 @@ const StoriesBar: React.FC = () => {
         onClose={handleViewerClose}
         stories={viewerStories}
         initialStoryIndex={selectedStoryIndex}
+      />
+      <CreateStoryModal
+        isOpen={createStoryMode !== null}
+        initialMode={createStoryMode ?? 'media'}
+        onClose={closeCreateStory}
       />
     </>
   )

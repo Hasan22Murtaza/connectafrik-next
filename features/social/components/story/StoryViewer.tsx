@@ -20,6 +20,7 @@ import {
 import {
   Story,
   StoryReply,
+  StoryView,
   recordStoryView,
   deleteStory,
   addStoryReaction,
@@ -34,6 +35,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'react-hot-toast'
 import { apiClient } from '@/lib/api-client'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
+import { useFloatingEmojiReactions } from '@/shared/hooks/useFloatingEmojiReactions'
 import StoryLinkCard from './StoryLinkCard'
 import {
   extractStoryLink,
@@ -90,31 +92,52 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const [replyCount, setReplyCount] = useState(0)
   const [repliesLoadedFor, setRepliesLoadedFor] = useState<string | null>(null)
   const [reactionLoadedFor, setReactionLoadedFor] = useState<string | null>(null)
-  const [showReplies, setShowReplies] = useState(false)
+  const [activeSheet, setActiveSheet] = useState<'replies' | 'viewers' | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [viewCount, setViewCount] = useState(0)
+  const [storyViewers, setStoryViewers] = useState<StoryView[]>([])
+  const [isLoadingViewers, setIsLoadingViewers] = useState(false)
+  const [viewersError, setViewersError] = useState<string | null>(null)
   const [linkPreview, setLinkPreview] = useState<LinkPreviewData | null>(null)
   const [linkPreviewLoading, setLinkPreviewLoading] = useState(false)
   /** Bumps every minute so "Just now" → "5m ago" etc. while the viewer is open */
   const [, setRelativeTimeTick] = useState(0)
+  const showReplies = activeSheet === 'replies'
+  const showViewers = activeSheet === 'viewers'
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
+  const storyReactionContainerRef = useRef<HTMLDivElement>(null)
+  const floatingReactions = useFloatingEmojiReactions(storyReactionContainerRef)
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const storyDuration = useRef<number>(STORY_DURATION.IMAGE)
   const repliesEndRef = useRef<HTMLDivElement>(null)
   const progressStartedAtRef = useRef<number>(0)
   const progressAtPauseRef = useRef<number>(0)
   const progressRef = useRef(0)
+  const wasPausedBeforeSheetRef = useRef(false)
+
+  useEffect(() => {
+    if (!isOpen || stories.length === 0) return
+    setCurrentIndex(Math.min(Math.max(0, initialStoryIndex), stories.length - 1))
+  }, [isOpen, initialStoryIndex])
+
+  useEffect(() => {
+    if (!isOpen || currentIndex < stories.length) return
+    setCurrentIndex(Math.max(0, stories.length - 1))
+  }, [currentIndex, isOpen, stories.length])
 
   const currentStory = stories[currentIndex]
   const isOwnStory = currentStory?.user_id === user?.id
   const textOverlay = useMemo(() => parseTextOverlay(currentStory?.text_overlay), [currentStory?.text_overlay])
   const storyText = (textOverlay?.text || currentStory?.caption || '').trim()
+  const hasMediaStickerOverlay = Boolean(
+    currentStory?.media_url && Array.isArray(textOverlay?.stickers)
+  )
   const isTextStory =
     currentStory?.media_type === 'text' ||
     currentStory?.media_url?.startsWith('gradient:') ||
-    !!currentStory?.text_overlay
+    (!!currentStory?.text_overlay && !hasMediaStickerOverlay && !currentStory?.media_url)
 
   const storyLink: StoryLinkInfo | null = useMemo(
     () => extractStoryLink(storyText) || extractStoryLink(currentStory?.caption),
@@ -158,13 +181,17 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   useEffect(() => {
     if (!isOpen || !currentStory) return
 
+    let active = true
     setProgress(0)
     progressRef.current = 0
     progressAtPauseRef.current = 0
     setIsPaused(false)
     setShowMenu(false)
     setReplyText('')
-    setShowReplies(false)
+    setActiveSheet(null)
+    setStoryViewers([])
+    setViewCount(0)
+    setViewersError(null)
     setReplies([])
     setReplyCount(currentStory.reply_count || 0)
     setRepliesLoadedFor(null)
@@ -175,14 +202,28 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
     if (user && currentStory.user_id !== user.id) {
       recordStoryView(currentStory.id, user.id)
-        .then(() => getStoryViewers(currentStory.id))
-        .then(viewers => setViewCount(viewers.length))
         .catch(console.error)
     }
 
-    getStoryViewers(currentStory.id)
-      .then(viewers => setViewCount(viewers.length))
-      .catch(console.error)
+    if (user && currentStory.user_id === user.id) {
+      setIsLoadingViewers(true)
+      getStoryViewers(currentStory.id)
+        .then((viewers) => {
+          if (!active) return
+          setStoryViewers(viewers)
+          setViewCount(viewers.length)
+        })
+        .catch((error: unknown) => {
+          if (!active) return
+          console.error('Error loading story viewers:', error)
+          setViewersError('Could not load viewers. Please try again.')
+        })
+        .finally(() => {
+          if (active) setIsLoadingViewers(false)
+        })
+    } else {
+      setIsLoadingViewers(false)
+    }
 
     if (storyLink) {
       storyDuration.current = STORY_DURATION.LINK
@@ -192,6 +233,9 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
     if (currentStory.media_type === 'video' || currentStory.music_url) {
       setIsMuted(false)
+    }
+    return () => {
+      active = false
     }
   }, [isOpen, currentStory, user, storyLink])
 
@@ -229,11 +273,11 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       return
     }
 
-    const duration = storyDuration.current
     const resumeFrom = progressAtPauseRef.current
-    progressStartedAtRef.current = Date.now() - (resumeFrom / 100) * duration
+    progressStartedAtRef.current = Date.now() - (resumeFrom / 100) * storyDuration.current
 
     progressIntervalRef.current = setInterval(() => {
+      const duration = storyDuration.current
       const elapsed = Date.now() - progressStartedAtRef.current
       const newProgress = Math.min((elapsed / duration) * 100, 100)
       progressRef.current = newProgress
@@ -320,8 +364,10 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     }
   }, [user, currentStory, reactionLoadedFor])
 
-  const handleQuickReaction = async (reactionType: string) => {
+  const handleQuickReaction = async (reactionType: string, button: HTMLElement) => {
     if (!user || !currentStory) return
+    const reaction = QUICK_REACTIONS.find((item) => item.type === reactionType)
+    if (reaction) floatingReactions.triggerReaction(reaction.emoji, button)
     try {
       await ensureReactionStateLoaded()
 
@@ -359,8 +405,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     setIsDeleting(true)
     try {
       await deleteStory(currentStory.id)
+      window.dispatchEvent(new CustomEvent('story-deleted', { detail: currentStory.id }))
       toast.success('Story deleted')
-      stories.length === 1 ? onClose() : goToNext()
+      if (stories.length === 1) {
+        onClose()
+      } else {
+        setCurrentIndex((index) => (index >= stories.length - 1 ? index - 1 : index))
+      }
     } catch (error) {
       console.error('Error deleting story:', error)
       toast.error('Failed to delete story')
@@ -373,12 +424,28 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const stopPropagation = (e: React.MouseEvent) => e.stopPropagation()
 
   const toggleRepliesSheet = useCallback(() => {
-    setShowReplies(prev => {
-      if (prev) setIsPaused(false)
-      if (!prev) loadRepliesIfNeeded()
-      return !prev
-    })
-  }, [loadRepliesIfNeeded])
+    if (showReplies) {
+      setActiveSheet(null)
+      setIsPaused(wasPausedBeforeSheetRef.current)
+      return
+    }
+
+    if (!showViewers) wasPausedBeforeSheetRef.current = isPaused
+    setActiveSheet('replies')
+    setIsPaused(true)
+    loadRepliesIfNeeded()
+  }, [isPaused, loadRepliesIfNeeded, showReplies, showViewers])
+
+  const openViewersSheet = useCallback(() => {
+    if (!showReplies && !showViewers) wasPausedBeforeSheetRef.current = isPaused
+    setActiveSheet('viewers')
+    setIsPaused(true)
+  }, [isPaused, showReplies, showViewers])
+
+  const closeViewersSheet = useCallback(() => {
+    setActiveSheet(null)
+    setIsPaused(wasPausedBeforeSheetRef.current)
+  }, [])
 
   if (!isOpen || !currentStory) return null
 
@@ -405,8 +472,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center"
-      style={{ backgroundColor: storyCanvasColor }}
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-3"
     >
       {currentIndex > 0 && (
         <button
@@ -426,9 +492,16 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
         </button>
       )}
 
-      <div className="relative h-full w-full">
+      <div
+        className="relative aspect-[9/16] w-[min(600px,calc(100vw-24px),54dvh)] overflow-hidden rounded-2xl bg-black shadow-2xl"
+        style={{ containerType: 'inline-size' }}
+      >
         <div className="h-full w-full" style={{ backgroundColor: storyCanvasColor }}>
-          <div className="relative h-full w-full overflow-hidden" onClick={togglePause}>
+          <div
+            ref={storyReactionContainerRef}
+            className="relative h-full w-full overflow-hidden"
+            onClick={togglePause}
+          >
             {isLinkStory && storyLink ? (
               <div
                 className="absolute inset-0 flex flex-col items-center justify-center px-5 sm:px-8"
@@ -470,18 +543,49 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               <video
                 ref={videoRef}
                 src={currentStory.media_url ?? undefined}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-contain"
                 autoPlay
                 loop
                 muted={isMuted}
                 playsInline
+                onLoadedMetadata={(event) => {
+                  const duration = event.currentTarget.duration
+                  if (!Number.isFinite(duration) || duration <= 0) return
+                  const durationMs = Math.min(duration, 60) * 1000
+                  storyDuration.current = durationMs
+                  progressStartedAtRef.current = Date.now() - (progressRef.current / 100) * durationMs
+                }}
               />
             ) : (
               <img
                 src={currentStory.media_url ?? undefined}
                 alt="Story"
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-contain"
               />
+            )}
+
+            {!isTextStory && hasMediaStickerOverlay && (
+              <div className="pointer-events-none absolute inset-0 z-10">
+                {textOverlay.stickers.map((sticker: { emoji?: string; x?: number; y?: number; size?: number }, index: number) => {
+                  if (typeof sticker.emoji !== 'string') return null
+                  const x = Math.max(0, Math.min(1, Number(sticker.x) || 0))
+                  const y = Math.max(0, Math.min(1, Number(sticker.y) || 0))
+                  const size = Math.max(0.06, Math.min(0.3, Number(sticker.size) || 0.12))
+                  return (
+                    <span
+                      key={`${sticker.emoji}-${index}`}
+                      className="noto-color-emoji-regular absolute -translate-x-1/2 -translate-y-1/2 drop-shadow"
+                      style={{
+                        left: `${x * 100}%`,
+                        top: `${y * 100}%`,
+                        fontSize: `clamp(20px, ${size * 100}cqw, 150px)`,
+                      }}
+                    >
+                      {sticker.emoji}
+                    </span>
+                  )
+                })}
+              </div>
             )}
 
             <div
@@ -493,6 +597,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   : 'bg-gradient-to-b from-black/40 via-transparent to-black/60'
               }`}
             />
+
+            {floatingReactions.layer}
 
             <div className="absolute top-2 md:top-3 left-2 md:left-3 right-2 md:right-3 z-20 flex gap-0.5 md:gap-1">
               {stories.map((_, idx) => (
@@ -525,7 +631,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   </div>
                 )}
 
-                {!isLinkStory && (
+                {currentStory.media_type === 'video' && (
                   <button
                     onClick={(e) => { stopPropagation(e); toggleMute() }}
                     className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center transition-colors ${chromeBtn}`}
@@ -557,17 +663,10 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   </div>
                 )}
 
-                <button
-                  onClick={(e) => { stopPropagation(e); onClose() }}
-                  aria-label="Close story"
-                  className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center transition-colors ${chromeBtn}`}
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </div>
             </div>
 
-            {currentStory.caption && !isTextStory && !isLinkStory && !storyLink && (
+            {currentStory.caption && !textOverlay?.captionBaked && !isTextStory && !isLinkStory && !storyLink && (
               <div className="absolute bottom-28 left-2 md:left-3 right-2 md:right-3 z-20 bg-black/30 backdrop-blur-sm rounded-lg px-2.5 md:px-3 py-1.5 md:py-2">
                 <p className="text-white text-xs md:text-sm px-2.5 md:px-3 line-clamp-3">
                   {currentStory.caption}
@@ -629,9 +728,9 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                           type="button"
                           onClick={(e) => {
                             stopPropagation(e)
-                            handleQuickReaction(reaction.type)
+                            void handleQuickReaction(reaction.type, e.currentTarget)
                           }}
-                          className={`text-[22px] leading-none transition-transform ${
+                          className={`noto-color-emoji-regular text-[22px] leading-none transition-transform ${
                             selected ? 'scale-125 drop-shadow-[0_0_8px_rgba(255,255,255,0.45)]' : 'opacity-90 hover:scale-110'
                           }`}
                           aria-label={`React with ${reaction.emoji}`}
@@ -653,7 +752,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                         onFocus={() => setIsPaused(true)}
                         onBlur={() => { if (!showReplies) setIsPaused(false) }}
                         placeholder={`Reply to ${firstName}...`}
-                        className="w-full bg-black/45 border border-white/10 rounded-full px-4 py-2.5 text-white text-sm placeholder:text-white/45 focus:outline-none focus:border-white/25 transition-colors"
+                        className="noto-color-emoji-regular w-full bg-black/45 border border-white/10 rounded-full px-4 py-2.5 text-white text-sm placeholder:text-white/45 focus:outline-none focus:border-white/25 transition-colors"
                       />
                     </div>
                     <button
@@ -671,10 +770,23 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                 </div>
               ) : (
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-white/60">
-                    <Eye className="w-4 h-4" />
-                    <span className="text-sm font-medium">{viewCount}</span>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label={`View story viewers: ${viewCount} ${viewCount === 1 ? 'view' : 'views'}`}
+                    aria-expanded={showViewers}
+                    aria-controls="story-viewers-sheet"
+                    onClick={(event) => {
+                      stopPropagation(event)
+                      if (showViewers) closeViewersSheet()
+                      else openViewersSheet()
+                    }}
+                    className="flex items-center gap-2 rounded-full bg-black/40 px-3 py-2 text-white/90 transition-colors hover:bg-black/55"
+                  >
+                    <Eye className="h-4 w-4" />
+                    <span className="text-sm font-semibold">
+                      {viewCount} {viewCount === 1 ? 'view' : 'views'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => { stopPropagation(e); toggleRepliesSheet() }}
@@ -697,6 +809,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               className={`absolute inset-x-0 bottom-0 z-40 transition-transform duration-300 ease-out ${
                 showReplies ? 'translate-y-0' : 'translate-y-full'
               }`}
+              style={{ display: showReplies ? 'block' : 'none' }}
               onClick={stopPropagation}
             >
               <div className="bg-gray-900/98 backdrop-blur-xl rounded-t-2xl md:rounded-t-3xl shadow-2xl border-t border-white/10"
@@ -741,7 +854,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                         <div className="flex-1 min-w-0">
                           <div className="bg-white/10 rounded-2xl rounded-tl-md px-3.5 py-2.5">
                             <p className="text-white text-xs md:text-sm font-semibold leading-tight">{reply.author_name}</p>
-                            <p className="text-white/90 text-xs md:text-sm mt-0.5 break-words">{reply.content}</p>
+                            <p className="noto-color-emoji-regular text-white/90 text-xs md:text-sm mt-0.5 break-words">{reply.content}</p>
                           </div>
                           <p className="text-white/40 text-[10px] md:text-xs mt-1 ml-2">
                             {reply.created_at ? formatStoryRelativeTime(reply.created_at) : ''}
@@ -763,7 +876,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                         onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') handleSendReply() }}
                         onClick={stopPropagation}
                         placeholder={`Reply to ${firstName}...`}
-                        className="flex-1 bg-white/10 border border-white/20 rounded-full px-3 md:px-4 py-2 md:py-2.5 text-white text-xs md:text-sm placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                        className="noto-color-emoji-regular flex-1 bg-white/10 border border-white/20 rounded-full px-3 md:px-4 py-2 md:py-2.5 text-white text-xs md:text-sm placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                       />
                       <button
                         onClick={(e) => { stopPropagation(e); handleSendReply() }}
@@ -782,6 +895,67 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               </div>
             </div>
 
+            <div
+              id="story-viewers-sheet"
+              aria-hidden={!showViewers}
+              className={`absolute inset-x-0 bottom-0 z-[45] transition-transform duration-300 ease-out ${
+                showViewers ? 'translate-y-0' : 'translate-y-full'
+              }`}
+              style={{ display: showViewers ? 'block' : 'none' }}
+              onClick={stopPropagation}
+            >
+              <div className="max-h-[65%] rounded-t-2xl border-t border-white/10 bg-gray-900/98 shadow-2xl backdrop-blur-xl md:rounded-t-3xl">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Eye className="h-5 w-5 text-white/80" />
+                    <h3 className="whitespace-nowrap text-sm font-semibold text-white md:text-base">Viewers</h3>
+                    <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white/80 md:text-xs">
+                      {viewCount}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close viewers list"
+                    onClick={closeViewersSheet}
+                    tabIndex={showViewers ? 0 : -1}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                  >
+                    <ChevronDown className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="max-h-[calc(65dvh-120px)] overflow-y-auto px-4 py-3">
+                  {isLoadingViewers ? (
+                    <p className="py-6 text-center text-sm text-white/60">Loading viewers...</p>
+                  ) : viewersError ? (
+                    <p role="alert" className="py-6 text-center text-sm text-rose-300">{viewersError}</p>
+                  ) : storyViewers.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-white/60">No one has viewed this story yet.</p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {storyViewers.map((viewer) => (
+                        <li key={viewer.id} className="flex items-center gap-3">
+                          <UserAvatar
+                            name={viewer.viewer_name || 'Unknown'}
+                            imageUrl={viewer.viewer_avatar || ''}
+                            className="h-10 w-10 shrink-0 text-xs ring-1 ring-white/15"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-white">
+                              {viewer.viewer_name || 'Unknown'}
+                            </p>
+                            <p className="text-xs text-white/50">
+                              Viewed {formatStoryRelativeTime(viewer.viewed_at)}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="absolute inset-x-0 top-0 bottom-36 z-10 flex">
               <div className="w-1/3 h-full cursor-pointer" onClick={(e) => { stopPropagation(e); goToPrev() }} />
               <div className="w-1/3 h-full" />
@@ -789,8 +963,15 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
             </div>
           </div>
         </div>
-
       </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close story"
+        className="absolute right-4 top-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+      >
+        <X className="h-5 w-5" />
+      </button>
     </div>
   )
 }
