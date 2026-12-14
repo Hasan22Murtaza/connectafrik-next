@@ -1,10 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { POST_SELECT, formatPostsForClient } from '@/app/api/posts/format-posts-response'
 
-export const VIDEO_URL_RE = /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)($|\?)/i
+import { isBunnyStreamVideoUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+
+export const VIDEO_URL_RE = /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv|m3u8|m4v)($|\?)/i
 
 export function isVideoUrl(url: string): boolean {
-  return VIDEO_URL_RE.test(url)
+  // Profile / media grids: only Bunny Stream counts as a playable video
+  if (isBunnyStreamVideoUrl(url)) return true
+  return false
+}
+
+export function isAnyVideoUrl(url: string): boolean {
+  return isVideoMediaUrl(url) || VIDEO_URL_RE.test(url)
 }
 
 export async function fetchFormattedAuthorPosts(

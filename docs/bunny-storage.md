@@ -148,3 +148,102 @@ Server-side exceptions (feedback screenshots) still use `uploadToBunny()` in
 
 The file goes straight from the browser to Bunny on a single presigned PUT, so
 Next.js body-size limits do not apply. There is no app-level video size cap.
+
+---
+
+## 6. Video streaming & download performance
+
+CribsTalk serves progressive MP4 (and similar) files from the Pull Zone. The
+browser streams with HTTP Range requests; the app does not require Bunny Stream
+or HLS for playback.
+
+### App helpers
+
+| File | Role |
+|------|------|
+| `shared/lib/cdnVideo.ts` | Network-aware preload, media-error retry, next-item prefetch |
+| `shared/lib/cdnDownload.ts` | Parallel Range downloads, retries, progress, resumable chunks |
+
+Playback surfaces (Reels, Stories, Feed, chat, post detail) use
+`resolveVideoPreload()` so active media prefetch more aggressively while
+offscreen / slow networks stay on `metadata` or `none`. Reels and Stories also
+prefetch the next CDN URL so swipe-ahead starts faster.
+
+Downloads (chat media viewer, Save as, group gallery) go through
+`downloadCdnFile()`:
+
+1. Probe `Accept-Ranges` / `Content-Length`
+2. For large files (≥ ~2 MiB with Range support): parallel chunk GETs (default 4 × 1 MiB) with per-chunk retries
+3. Otherwise: single streaming GET with byte progress
+4. In-flight downloads for the same URL are deduped
+5. Accurate percent progress is shown in toasts / the viewer
+
+View Once media is streamed from Bunny Storage through the Next.js proxy
+(`fetchFromBunnyStream`) so large videos are not fully buffered in Node memory.
+
+### Recommended Pull Zone settings (dashboard)
+
+Configure these once in the Bunny CDN Pull Zone for best cache hit rates and
+seek performance:
+
+1. **Origin** — Storage Zone (already required).
+2. **Browser Cache Expiration** — long TTL for immutable paths (e.g. 30+ days).
+   Object keys include timestamp + random suffix, so URLs do not change in place.
+3. **CDN Cache Expiration** — similarly long; purge only when replacing a file.
+4. **Optimize for video** — enable byte-range / streaming friendly delivery if
+   offered for your plan so seeks do not re-download from the start.
+5. **CORS** — allow your web / Capacitor origins if you load media cross-origin
+   with credentials-less `fetch` (downloads use `credentials: 'omit'`).
+6. **Perma-Cache / Edge Rules** — optional; useful for hot Reels paths under
+   `/reels/`.
+
+---
+
+## 7. Bunny Stream (Castloom-style HLS / ABR)
+
+Reels, Stories, Feed, Groups, and chat **videos** upload to a Bunny Stream
+Video Library (same product as Castloom’s Stream library). Images, documents,
+audio, and View Once / sealed chat blobs stay on Bunny Storage.
+
+**All video surfaces are Stream-only** (`vz-*.b-cdn.net` / `.m3u8`):
+
+- Reels feeds (Explore / For You / Following / Saved / Liked / Reposted)
+- Feed / post / group post `media_urls` (Storage videos stripped; images kept)
+- Stories (video stories must be Stream)
+- Group media gallery
+
+Older Storage Pull Zone MP4s are hidden from clients and rejected on create/update.
+Images remain on Bunny Storage.
+
+| Variable | Public? | Description |
+|----------|---------|-------------|
+| `BUNNY_STREAM_LIBRARY_ID` | server | Video library id (`841639`). |
+| `BUNNY_STREAM_API_KEY` | **server (secret)** | Library API key (Stream → library → API). |
+| `NEXT_PUBLIC_BUNNY_STREAM_CDN_URL` | public | Stream CDN host, e.g. `https://vz-7faea0db-ddc.b-cdn.net`. |
+| `NEXT_PUBLIC_BUNNY_STREAM_LIBRARY_ID` | public | Optional mirror of the library id. |
+
+### Flow
+
+1. Client calls `POST /api/upload/stream/authorize` (auth required).
+2. Server creates a Stream video titled `cribstalk/{userId}/…` and returns TUS
+   credentials + HLS URL (`…/{videoId}/playlist.m3u8`).
+3. Browser uploads with `tus-js-client` directly to
+   `https://video.bunnycdn.com/tusupload` (resumable chunks).
+4. App stores `playlist.m3u8` in existing `video_url` / `media_url` fields.
+5. Players use native HLS on Safari/iOS and `hls.js` elsewhere (`useCdnHlsVideo`).
+
+Key files:
+
+| File | Role |
+|------|------|
+| `lib/bunny-stream.ts` | Create / delete / URL helpers / TUS signature |
+| `app/api/upload/stream/authorize/route.ts` | Auth + create video + credentials |
+| `shared/lib/streamUploadClient.ts` | Browser TUS upload |
+| `shared/lib/cdnHls.ts` + `shared/hooks/useCdnHlsVideo.ts` | HLS playback |
+
+### Dashboard checklist
+
+1. Stream → open library `841639` (or create a CribsTalk library).
+2. Copy **API key** → `BUNNY_STREAM_API_KEY`.
+3. Confirm CDN hostname matches `NEXT_PUBLIC_BUNNY_STREAM_CDN_URL`.
+4. Enable resolutions you want (e.g. 360p / 720p / 1080p) for ABR.

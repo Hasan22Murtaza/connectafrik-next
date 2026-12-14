@@ -24,6 +24,13 @@ import {
   isPdfAttachment,
   isVoiceNoteAttachment,
 } from "./messageMediaUtils";
+import {
+  downloadCdnFile,
+  isDownloadCancelledError,
+} from '@/shared/lib/cdnDownload';
+import StreamVideo from '@/shared/components/ui/StreamVideo';
+import { getStreamThumbnailUrl } from '@/shared/lib/mediaUrl';
+import toast from 'react-hot-toast';
 
 interface MessageAttachmentsProps {
   attachments: ChatAttachment[];
@@ -117,15 +124,25 @@ function UploadMediaOverlay({
   );
 }
 
-function saveAttachment(att: ChatAttachment) {
-  const a = document.createElement("a");
-  a.href = att.url;
-  a.download = att.name || "file";
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+async function saveAttachment(att: ChatAttachment) {
+  const toastId = toast.loading('Downloading…');
+  try {
+    await downloadCdnFile(att.url, {
+      fileName: att.name || 'file',
+      mimeType: att.mimeType,
+      onProgress: ({ percent }) => {
+        toast.loading(`Downloading… ${percent}%`, { id: toastId });
+      },
+    });
+    toast.success('Download complete', { id: toastId });
+  } catch (error) {
+    if (isDownloadCancelledError(error)) {
+      toast.dismiss(toastId);
+      return;
+    }
+    console.error('Attachment download failed:', error);
+    toast.error('Could not download file', { id: toastId });
+  }
 }
 
 function openAttachment(att: ChatAttachment) {
@@ -501,6 +518,7 @@ const VideoThumb: React.FC<{
   onOpen: () => void;
 }> = ({ att, onOpen }) => {
   const [duration, setDuration] = useState<number | null>(null);
+  const streamThumb = getStreamThumbnailUrl(att.url);
 
   return (
     <button
@@ -511,13 +529,22 @@ const VideoThumb: React.FC<{
       }}
       className="group relative block w-full overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
     >
-      <video
-        src={att.url}
-        muted
-        preload="metadata"
-        className="max-h-52 w-full max-w-full rounded-xl object-cover bg-black/20 sm:max-h-64"
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || null)}
-      />
+      {streamThumb ? (
+        <img
+          src={streamThumb}
+          alt=""
+          className="max-h-52 w-full max-w-full rounded-xl object-cover bg-black/20 sm:max-h-64"
+        />
+      ) : (
+        <StreamVideo
+          src={att.url}
+          muted
+          surface="chat"
+          preload="metadata"
+          className="max-h-52 w-full max-w-full rounded-xl object-cover bg-black/20 sm:max-h-64"
+          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || null)}
+        />
+      )}
       <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/35">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm">
           <Play className="h-6 w-6 fill-current ml-0.5" />
@@ -918,7 +945,7 @@ const MessageAttachments: React.FC<MessageAttachmentsProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    saveAttachment(att);
+                    void saveAttachment(att);
                   }}
                   className={`border-l border-black/[0.08] py-1.5 text-center text-[13.5px] font-medium transition hover:bg-black/[0.04] dark:border-white/10 dark:text-sky-400 ${isOwnMessage ? "text-[#c45a18] dark:text-orange-300" : "text-[#027eb5]"}`}
                 >

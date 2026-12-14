@@ -11,6 +11,7 @@ import {
   isIndexableReel,
 } from '@/lib/seo'
 import ReelDetailClient from './ReelDetailClient'
+import { getStreamThumbnailUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 
 export const revalidate = 300
 
@@ -39,7 +40,17 @@ export default async function ReelPage({ params }: PageProps) {
         {seo.breadcrumbs && <Breadcrumbs items={seo.breadcrumbs} />}
         <h1>{reel.title || 'Reel'}</h1>
         {reel.description && <p>{reel.description}</p>}
-        <video src={reel.video_url} poster={reel.thumbnail_url ?? undefined} />
+        {isVideoMediaUrl(reel.video_url) ? (
+          // eslint-disable-next-line @next/next/no-img-element -- SEO crawlable Stream poster
+          <img
+            src={
+              reel.thumbnail_url ||
+              getStreamThumbnailUrl(reel.video_url) ||
+              reel.video_url
+            }
+            alt={reel.title || 'Reel'}
+          />
+        ) : null}
       </div>
       <ReelDetailClient reelId={id} />
     </>

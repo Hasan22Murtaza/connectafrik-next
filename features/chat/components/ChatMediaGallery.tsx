@@ -13,6 +13,8 @@ import {
   Video,
 } from '@/shared/icons';
 import React, { useCallback, useEffect, useState } from "react";
+import StreamVideo from "@/shared/components/ui/StreamVideo";
+import { getStreamThumbnailUrl } from "@/shared/lib/mediaUrl";
 
 export type SharedMediaTab = "media" | "docs" | "links";
 
@@ -284,19 +286,30 @@ function MediaTile({
   }
 
   if (item.kind === "video") {
+    const thumb = item.thumbnail_url || getStreamThumbnailUrl(item.url);
     return (
       <button
         type="button"
         onClick={openItem}
-        className="group relative flex aspect-square flex-col items-center justify-center rounded-lg bg-gray-900 text-white hover:bg-gray-800"
+        className="group relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-lg bg-gray-900 text-white hover:bg-gray-800"
         aria-label="Open video"
       >
-        <Video className="mb-1 h-10 w-10 opacity-90" />
-        <span className="line-clamp-2 px-1 text-center text-[10px] opacity-80">
-          Video
+        {thumb ? (
+          <img
+            src={thumb}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : null}
+        <span className="relative z-[1] flex flex-col items-center">
+          <Video className="mb-1 h-10 w-10 opacity-90 drop-shadow" />
+          <span className="line-clamp-2 px-1 text-center text-[10px] opacity-80 drop-shadow">
+            Video
+          </span>
         </span>
         <span
-          className="absolute right-1 top-1 inline-flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
+          className="absolute right-1 top-1 z-[1] inline-flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
           onClick={(e) => {
             e.stopPropagation();
             onInfo(item);
@@ -620,12 +633,25 @@ export default function ChatMediaGallery({
                       ) : selectedItem.kind === "video" ||
                         (selectedItem.mime_type || "").startsWith("video/") ? (
                         <div className="relative overflow-hidden rounded-lg bg-black/30">
-                          <video
-                            src={selectedItem.url}
-                            muted
-                            preload="metadata"
-                            className="max-h-56 w-full object-cover"
-                          />
+                          {getStreamThumbnailUrl(selectedItem.url) ||
+                          selectedItem.thumbnail_url ? (
+                            <img
+                              src={
+                                selectedItem.thumbnail_url ||
+                                getStreamThumbnailUrl(selectedItem.url)!
+                              }
+                              alt={selectedItem.file_name || "Video"}
+                              className="max-h-56 w-full object-cover"
+                            />
+                          ) : (
+                            <StreamVideo
+                              src={selectedItem.url}
+                              muted
+                              surface="chat"
+                              preload="metadata"
+                              className="max-h-56 w-full object-cover"
+                            />
+                          )}
                           <span className="absolute inset-0 flex items-center justify-center">
                             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white">
                               <Video className="h-5 w-5" />

@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { deleteFromBunny, fetchFromBunny } from '@/lib/bunny'
+import { deleteFromBunny, fetchFromBunny, fetchFromBunnyStream } from '@/lib/bunny'
 
 export const VIEW_ONCE_ALREADY_OPENED = 'VIEW_ONCE_ALREADY_OPENED'
 export const VIEW_ONCE_FORBIDDEN = 'VIEW_ONCE_FORBIDDEN'
@@ -125,7 +125,7 @@ export function verifyViewOnceToken(
 function viewOnceTypeFromName(name?: string | null): 'image' | 'video' | null {
   const n = (name || '').toLowerCase()
   if (/\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(n)) return 'image'
-  if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(n)) return 'video'
+  if (/\.(mp4|webm|mov|m4v|mkv|m3u8)$/i.test(n)) return 'video'
   return null
 }
 
@@ -225,5 +225,35 @@ export async function loadViewOnceAttachmentBytes(
     body: fetched.body,
     contentType: row.file_type || fetched.contentType || 'application/octet-stream',
     fileName: row.file_name || 'media',
+  }
+}
+
+/** Stream View Once media from Bunny (avoids buffering large videos in Node). */
+export async function loadViewOnceAttachmentStream(
+  serviceClient: SupabaseClient,
+  messageId: string,
+  attachmentId: string
+): Promise<{
+  body: ReadableStream<Uint8Array> | null
+  contentType: string
+  fileName: string
+  contentLength: string | null
+} | null> {
+  const { data: row } = await serviceClient
+    .from('message_attachments')
+    .select('id, file_url, file_type, file_name')
+    .eq('id', attachmentId)
+    .eq('message_id', messageId)
+    .maybeSingle()
+
+  const url = String(row?.file_url || '').trim()
+  if (!row || !url) return null
+
+  const fetched = await fetchFromBunnyStream(url)
+  return {
+    body: fetched.body,
+    contentType: row.file_type || fetched.contentType || 'application/octet-stream',
+    fileName: row.file_name || 'media',
+    contentLength: fetched.contentLength,
   }
 }

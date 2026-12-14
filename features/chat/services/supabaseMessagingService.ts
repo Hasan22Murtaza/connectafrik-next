@@ -1909,7 +1909,7 @@ export const supabaseMessagingService = {
         const mime = String(att.mimeType || '').toLowerCase()
         const name = String(att.name || '').toLowerCase()
         const type: ChatAttachment['type'] =
-          att.type === 'video' || mime.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)
+          att.type === 'video' || mime.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv|m3u8)$/i.test(name)
             ? 'video'
             : att.type === 'image' || mime.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(name)
               ? 'image'

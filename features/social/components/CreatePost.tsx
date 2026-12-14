@@ -20,6 +20,9 @@ import {
   postVisibilityFromProfileDefault,
 } from '@/shared/utils/visibilityUtils'
 import type { PostVisibility } from '@/shared/types'
+import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
+import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
 
 type MediaType = 'image' | 'video' | 'none'
 type Category = 'politics' | 'culture' | 'general'
@@ -96,7 +99,7 @@ const splitGroupPostBody = (text: string): { title: string; content: string } =>
   }
 }
 
-const VIDEO_REGEX = /\.(mp4|webm|ogg|mov)(\?|$)/i
+const isExistingVideoUrl = (url: string) => isBunnyStreamVideoUrl(url)
 const MAX_FILES = 4
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024
 const MAX_BACKGROUND_CHARACTERS = 250
@@ -168,6 +171,20 @@ const getPlaceTypeIcon = (types: string[]): string => {
 }
 
 const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''
+
+function StreamAwareVideoPreview({ src }: { src: string }) {
+  const videoRef = React.useRef<HTMLVideoElement>(null)
+  useCdnHlsVideo(videoRef, src, { autoPlay: false })
+  return (
+    <video
+      ref={videoRef}
+      src={isHlsUrl(src) ? undefined : src}
+      controls
+      playsInline
+      className="w-full max-h-56 object-contain"
+    />
+  )
+}
 
 const CreatePost: React.FC<CreatePostProps> = ({
   onSubmit,
@@ -244,8 +261,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const placesAttrRef = useRef<HTMLDivElement>(null)
   const locationSearchTimeout = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const existingImageUrls = existingMediaUrls.filter((u) => !VIDEO_REGEX.test(u))
-  const existingVideoUrls = existingMediaUrls.filter((u) => VIDEO_REGEX.test(u))
+  const existingImageUrls = existingMediaUrls.filter((u) => !isExistingVideoUrl(u))
+  const existingVideoUrls = existingMediaUrls.filter((u) => isExistingVideoUrl(u))
   const totalMediaCount = mediaFiles.length + existingImageUrls.length
   const hasMedia = totalMediaCount > 0 || !!videoUrl || existingVideoUrls.length > 0
   const hasLocation = !!selectedLocation
@@ -958,8 +975,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
             {existingVideoUrls.map((url) => (
               <div key={url} className="px-3 sm:px-4 mt-1">
-                <div className="relative rounded-lg overflow-hidden bg-black">
-                  <video src={url} controls className="w-full max-h-56 object-contain" />
+                <div className="relative rounded-lg overflow-hidden">
+                  <StreamAwareVideoPreview src={url} />
                   <RemovePill onClick={() => removeExistingMedia(url)} />
                 </div>
               </div>
@@ -1012,8 +1029,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
             {videoUrl && !showVideoUploader && (
               <div className="px-3 sm:px-4 mt-2">
-                <div className="relative rounded-lg overflow-hidden bg-black">
-                  <video src={videoUrl} controls className="w-full max-h-56 object-contain" />
+                <div className="relative rounded-lg overflow-hidden">
+                  <StreamAwareVideoPreview src={videoUrl} />
                   <RemovePill onClick={clearVideo} />
                 </div>
               </div>

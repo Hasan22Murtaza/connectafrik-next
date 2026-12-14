@@ -1,15 +1,20 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
+import {
+  isBunnyStreamVideoUrl,
+  isImageMediaUrl,
+  isVideoMediaUrl,
+} from '@/shared/lib/mediaUrl'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
-const IMAGE_RE = /\.(jpg|jpeg|png|gif|webp|bmp|svg|jfif|avif)(\?|#|$)/i
-const VIDEO_RE = /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)(\?|#|$)/i
-
 function getMediaType(url: string): 'image' | 'video' | null {
-  if (IMAGE_RE.test(url)) return 'image'
-  if (VIDEO_RE.test(url)) return 'video'
+  if (isVideoMediaUrl(url)) {
+    // Group media gallery: Stream videos only (images stay on Storage)
+    return isBunnyStreamVideoUrl(url) ? 'video' : null
+  }
+  if (isImageMediaUrl(url)) return 'image'
   return null
 }
 

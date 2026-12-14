@@ -34,9 +34,8 @@ import {
   type PostReportGroupDetail,
   type ReportProfile,
 } from '@/lib/reports/types'
-
-const IMAGE_RE = /\.(jpg|jpeg|png|gif|webp|bmp|svg|jfif|avif)(\?|#|$)/i
-const VIDEO_RE = /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)(\?|#|$)/i
+import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
+import { isImageMediaUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 
 function formatDate(dateString: string | null | undefined) {
   if (!dateString) return '—'
@@ -180,8 +179,8 @@ export default function AdminReportDetailPage() {
   }
 
   const mediaUrls = detail.post?.media_urls || []
-  const imageUrls = mediaUrls.filter((url) => IMAGE_RE.test(url))
-  const videoUrls = mediaUrls.filter((url) => VIDEO_RE.test(url))
+  const imageUrls = mediaUrls.filter((url) => isImageMediaUrl(url) && !isVideoMediaUrl(url))
+  const videoUrls = mediaUrls.filter((url) => isVideoMediaUrl(url))
   const breakdown = POST_REPORT_REASON_OPTIONS.filter(
     (opt) => (detail.reason_counts[opt.value] || 0) > 0
   ).map((opt) => ({ ...opt, count: detail.reason_counts[opt.value] || 0 }))
@@ -276,7 +275,14 @@ export default function AdminReportDetailPage() {
             {videoUrls.length > 0 && (
               <div className="mt-4 space-y-3">
                 {videoUrls.map((url) => (
-                  <video key={url} src={url} controls className="w-full rounded-xl bg-black max-h-80" />
+                  <CdnVideoPlayer
+                    key={url}
+                    src={url}
+                    controls
+                    surface="detail"
+                    className="w-full max-h-80 rounded-xl"
+                    style={{ maxHeight: 320, aspectRatio: '16 / 9' }}
+                  />
                 ))}
               </div>
             )}

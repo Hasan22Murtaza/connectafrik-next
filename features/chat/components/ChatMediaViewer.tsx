@@ -12,6 +12,12 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from 'react-hot-toast';
+import {
+  downloadCdnFile,
+  isDownloadCancelledError,
+} from '@/shared/lib/cdnDownload';
+import { retryVideoLoad } from '@/shared/lib/cdnVideo';
+import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer';
 
 export interface ChatMediaViewerItem {
   id: string;
@@ -40,8 +46,13 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const downloadAbortRef = useRef<AbortController | null>(null);
+  const videoRetryRef = useRef(0);
   const dragStartRef = useRef<{
     pointerId: number;
     clientX: number;
@@ -156,32 +167,50 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
     };
   }, [open, current]);
 
+  useEffect(() => {
+    return () => {
+      downloadAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    videoRetryRef.current = 0;
+  }, [current?.id]);
+
   if (!open || !current || typeof document === "undefined") return null;
 
   const handleDownload = async () => {
+    if (isDownloading) return;
+    downloadAbortRef.current?.abort();
+    const controller = new AbortController();
+    downloadAbortRef.current = controller;
+    setIsDownloading(true);
+    setDownloadPercent(0);
+    const toastId = toast.loading('Downloading…');
     try {
-      const response = await fetch(current.url);
-
-      if (!response.ok) {
-        throw new Error("Failed to download file");
-      }
-
-      const blob = await response.blob();
-
-      const blobUrl = URL.createObjectURL(blob);
-
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = current.name || "media";
-
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-
-      URL.revokeObjectURL(blobUrl);
+      await downloadCdnFile(current.url, {
+        fileName: current.name || 'media',
+        mimeType: current.mimeType,
+        signal: controller.signal,
+        onProgress: ({ percent }) => {
+          setDownloadPercent(percent);
+          toast.loading(`Downloading… ${percent}%`, { id: toastId });
+        },
+      });
+      toast.success('Download complete', { id: toastId });
     } catch (error) {
-      console.error("Download failed:", error);
-      toast.error("Could not download file");
+      if (isDownloadCancelledError(error)) {
+        toast.dismiss(toastId);
+      } else {
+        console.error('Download failed:', error);
+        toast.error('Could not download file', { id: toastId });
+      }
+    } finally {
+      setIsDownloading(false);
+      setDownloadPercent(null);
+      if (downloadAbortRef.current === controller) {
+        downloadAbortRef.current = null;
+      }
     }
   };
 
@@ -257,9 +286,19 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleDownload}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 sm:h-10 sm:w-10"
-                aria-label="Download"
+                onClick={() => void handleDownload()}
+                disabled={isDownloading}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10"
+                aria-label={
+                  isDownloading
+                    ? `Downloading${downloadPercent != null ? ` ${downloadPercent}%` : ''}`
+                    : 'Download'
+                }
+                title={
+                  isDownloading && downloadPercent != null
+                    ? `Downloading ${downloadPercent}%`
+                    : 'Download'
+                }
               >
                 <Download className="h-5 w-5" />
               </button>
@@ -296,16 +335,23 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
         ) : null}
 
         {current.type === "video" ? (
-          <video
+          <CdnVideoPlayer
             key={current.id}
+            ref={videoRef}
             src={current.url}
             controls
             autoPlay
-            playsInline
-            controlsList={restrictActions ? "nodownload noplaybackrate noremoteplayback" : undefined}
-            disablePictureInPicture={restrictActions}
-            onContextMenu={restrictActions ? (e) => e.preventDefault() : undefined}
-            className="max-h-full max-w-full rounded-lg object-contain shadow-2xl animate-[chatMediaIn_220ms_ease-out]"
+            fill
+            surface="chat"
+            restrictActions={restrictActions}
+            className="max-h-full max-w-full rounded-lg shadow-2xl animate-[chatMediaIn_220ms_ease-out]"
+            style={{ width: 'min(100%, 960px)', height: 'min(100%, 80dvh)', aspectRatio: 'auto' }}
+            onError={() => {
+              const video = videoRef.current
+              if (!video || videoRetryRef.current >= 2) return
+              videoRetryRef.current += 1
+              void retryVideoLoad(video, { maxAttempts: 1 })
+            }}
           />
         ) : (
           <img
