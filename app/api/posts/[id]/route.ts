@@ -9,6 +9,8 @@ import {
   sanitizeTaggedUserIds,
 } from '@/features/social/utils/postTaggedUsers'
 import { POST_SELECT, formatPostsForClient } from '../format-posts-response'
+import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -123,6 +125,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.feeling = sanitizePostFeeling(updates.feeling)
     }
 
+    if (updates.media_urls !== undefined) {
+      const incoming = Array.isArray(updates.media_urls) ? updates.media_urls : []
+      const filtered = filterToStreamVideosOnly(incoming)
+      if (
+        incoming.some(
+          (u: unknown) =>
+            typeof u === 'string' && isVideoMediaUrl(u) && !filtered.includes(u.trim())
+        )
+      ) {
+        return errorResponse(
+          'Videos must be uploaded to Bunny Stream (playlist.m3u8). Storage MP4 URLs are not allowed.',
+          400
+        )
+      }
+      updates.media_urls = filtered
+      if (updates.media_type === 'video' && !filtered.some(isVideoMediaUrl)) {
+        updates.media_type = filtered.length > 0 ? 'image' : 'none'
+      }
+    }
     const mergedUrls = updates.media_urls !== undefined ? updates.media_urls : (existing.media_urls || [])
     const mergedType = updates.media_type !== undefined ? updates.media_type : (existing.media_type || 'none')
     const effectiveHasMedia =

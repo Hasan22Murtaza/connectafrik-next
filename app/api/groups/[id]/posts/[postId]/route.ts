@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { sanitizePostBackgroundId } from '@/features/social/constants/postBackgrounds'
+import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 
 type RouteContext = { params: Promise<{ id: string; postId: string }> }
 
@@ -14,9 +16,23 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updates: Record<string, unknown> = {}
     if (body.title !== undefined) updates.title = body.title
     if (body.content !== undefined) updates.content = body.content
-    const hasMedia = Array.isArray(body.media_urls) && body.media_urls.length > 0
+    let hasMedia = Array.isArray(body.media_urls) && body.media_urls.length > 0
     if (Array.isArray(body.media_urls)) {
-      updates.media_urls = body.media_urls
+      const incoming = body.media_urls
+      const filtered = filterToStreamVideosOnly(incoming)
+      if (
+        incoming.some(
+          (u: unknown) =>
+            typeof u === 'string' && isVideoMediaUrl(u) && !filtered.includes(u.trim())
+        )
+      ) {
+        return errorResponse(
+          'Videos must be uploaded to Bunny Stream (playlist.m3u8). Storage MP4 URLs are not allowed.',
+          400
+        )
+      }
+      updates.media_urls = filtered
+      hasMedia = filtered.length > 0
     }
     if (body.background_id !== undefined) {
       // Decorative backgrounds only apply to text-only posts.

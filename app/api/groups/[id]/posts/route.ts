@@ -4,6 +4,8 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { sanitizePostBackgroundId } from '@/features/social/constants/postBackgrounds'
 import { canModerateGroupContent, isGroupStaffRole } from '@/lib/groups/roles'
 import { attachGroupPostShares } from '@/lib/groups/groupPostShares'
+import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -135,6 +137,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
         : []
       return {
         ...rest,
+        media_urls: filterToStreamVideosOnly(
+          Array.isArray(rest.media_urls) ? (rest.media_urls as string[]) : []
+        ),
         author: profileMap.get(post.author_id) ?? null,
         shared_post: post.shared_post,
         shared_group_post: post.shared_group_post,
@@ -261,7 +266,19 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const requiresApproval = Boolean(group?.require_post_approval) && !isStaff
     const moderationStatus = requiresApproval ? 'pending' : 'approved'
 
-    const normalizedMedia = Array.isArray(media_urls) ? media_urls : []
+    const incomingMedia = Array.isArray(media_urls) ? media_urls : []
+    const normalizedMedia = filterToStreamVideosOnly(incomingMedia)
+    if (
+      incomingMedia.some(
+        (u: unknown) =>
+          typeof u === 'string' && isVideoMediaUrl(u) && !normalizedMedia.includes(u.trim())
+      )
+    ) {
+      return errorResponse(
+        'Videos must be uploaded to Bunny Stream (playlist.m3u8). Storage MP4 URLs are not allowed.',
+        400
+      )
+    }
     // Decorative backgrounds only apply to text-only posts.
     const background_id =
       normalizedMedia.length > 0 ? null : sanitizePostBackgroundId(body.background_id)

@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient, getAccessTokenFromRequest } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
+import { applyStreamOnlyVideoFilter } from '@/lib/reels/listHelpers'
+import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 
 const REEL_SELECT = `
   id, author_id, title, description, video_url, thumbnail_url, duration, aspect_ratio,
@@ -105,12 +107,14 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      let fq = supabase
-        .from('reels')
-        .select(reelSelect, { count: 'exact' })
-        .eq('is_deleted', false)
-        .eq('is_public', true)
-        .in('author_id', followingIds)
+      let fq = applyStreamOnlyVideoFilter(
+        supabase
+          .from('reels')
+          .select(reelSelect, { count: 'exact' })
+          .eq('is_deleted', false)
+          .eq('is_public', true)
+          .in('author_id', followingIds)
+      )
 
       let allowedCategories: string[] | null = null
       if (userId) {
@@ -189,7 +193,9 @@ export async function GET(request: NextRequest) {
 
     const viewingOwnReels = !!(userId && author_id && author_id === userId)
 
-    let query = supabase.from('reels').select(reelSelect, { count: 'exact' }).eq('is_deleted', false)
+    let query = applyStreamOnlyVideoFilter(
+      supabase.from('reels').select(reelSelect, { count: 'exact' }).eq('is_deleted', false)
+    )
 
     if (!viewingOwnReels) {
       query = query.eq('is_public', true)
@@ -311,6 +317,12 @@ export async function POST(request: NextRequest) {
     }
     if (!video_url || typeof video_url !== 'string') {
       return errorResponse('video_url is required', 400)
+    }
+    if (!isBunnyStreamVideoUrl(video_url)) {
+      return errorResponse(
+        'video_url must be a Bunny Stream URL (upload via Stream / playlist.m3u8)',
+        400
+      )
     }
     if (duration == null || Number.isNaN(Number(duration)) || Number(duration) <= 0) {
       return errorResponse('duration must be a positive number', 400)

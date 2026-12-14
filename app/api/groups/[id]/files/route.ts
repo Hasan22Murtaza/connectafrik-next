@@ -1,11 +1,13 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
+import {
+  isBunnyStreamVideoUrl,
+  isImageMediaUrl,
+  isVideoMediaUrl,
+} from '@/shared/lib/mediaUrl'
 
 type RouteContext = { params: Promise<{ id: string }> }
-
-const IMAGE_RE = /\.(jpg|jpeg|png|gif|webp|bmp|svg|jfif|avif)(\?|#|$)/i
-const VIDEO_RE = /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)(\?|#|$)/i
 
 function getFileName(url: string): string {
   const cleanUrl = url.split('?')[0].split('#')[0]
@@ -19,7 +21,14 @@ function getExtension(fileName: string): string {
 }
 
 function isMediaUrl(url: string): boolean {
-  return IMAGE_RE.test(url) || VIDEO_RE.test(url)
+  // Images + Stream videos belong in media gallery; Storage videos are dropped (not listed as files).
+  if (isImageMediaUrl(url)) return true
+  if (isVideoMediaUrl(url)) return true
+  return false
+}
+
+function isDroppedStorageVideo(url: string): boolean {
+  return isVideoMediaUrl(url) && !isBunnyStreamVideoUrl(url)
 }
 
 export async function GET(request: NextRequest, context: RouteContext) {
@@ -55,7 +64,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const files = rows.flatMap((post: any) =>
       (post.media_urls || [])
         .map((url: string, index: number) => {
-          if (isMediaUrl(url)) return null
+          if (isMediaUrl(url) || isDroppedStorageVideo(url)) return null
           const name = getFileName(url)
           return {
             id: `${post.id}-${index}`,

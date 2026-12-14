@@ -9,9 +9,20 @@ import {
 import { getRelationships } from '@/lib/privacy/access'
 import { sanitizePostFeeling } from '@/features/social/utils/postFeeling'
 import { loadTaggedUsersByPostIds } from '@/features/social/utils/postTaggedUsers'
+import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 
 const LATEST_COMMENTS_PREVIEW = 3
 const MAX_REACTION_PREVIEW_USERS = 3
+
+function resolveMediaTypeAfterFilter(
+  urls: string[],
+  previousType: string | null | undefined
+): string {
+  if (urls.length === 0) return previousType === 'none' || !previousType ? 'none' : 'none'
+  if (urls.some((url) => isVideoMediaUrl(url))) return 'video'
+  return 'image'
+}
 
 const COMMENT_PREVIEW_SELECT = `
   id,
@@ -147,12 +158,15 @@ export type FormatPostsOptions = {
 }
 
 function mapEmbeddedRepostPost(row: any) {
+  const mediaUrls = filterToStreamVideosOnly(
+    Array.isArray(row.media_urls) ? row.media_urls : []
+  )
   return {
     id: row.id,
     content: row.content,
     category: row.category,
-    media_urls: row.media_urls,
-    media_type: row.media_type,
+    media_urls: mediaUrls,
+    media_type: resolveMediaTypeAfterFilter(mediaUrls, row.media_type),
     background_id: row.background_id ?? null,
     location: row.location,
     feeling: sanitizePostFeeling(row.feeling),
@@ -457,6 +471,10 @@ export async function formatPostsForClient(
       postVisibilityFromProfileDefault(post.author?.post_visibility ?? rel?.settings.post_visibility)
     )
 
+    const mediaUrls = filterToStreamVideosOnly(
+      Array.isArray(post.media_urls) ? post.media_urls : []
+    )
+
     return {
       id: post.id,
       author_id: post.author_id,
@@ -465,8 +483,8 @@ export async function formatPostsForClient(
       tags: post.tags,
       visibility,
       background_id: post.background_id ?? null,
-      media_urls: post.media_urls,
-      media_type: post.media_type,
+      media_urls: mediaUrls,
+      media_type: resolveMediaTypeAfterFilter(mediaUrls, post.media_type),
       likes_count: post.likes_count,
       comments_count: realCommentCount,
       comments: latestCommentsByPostId.get(post.id) ?? [],

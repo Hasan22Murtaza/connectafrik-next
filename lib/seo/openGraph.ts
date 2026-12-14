@@ -35,7 +35,7 @@ export function pickMediaImage(urls: string[] | null | undefined, mediaType?: st
   const first = urls[0]
   if (!first) return null
   const clean = first.split('?')[0].toLowerCase()
-  if (/\.(mp4|webm|mov|m4v)$/i.test(clean)) return null
+  if (/\.(mp4|webm|mov|m4v|m3u8)$/i.test(clean)) return null
   return { url: toAbsoluteUrl(first) }
 }
 

@@ -35,6 +35,7 @@ import { Reel, ReelCategory, ReelFeedType } from '@/shared/types/reels'
 import toast from 'react-hot-toast'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import { ReelsVerticalFeedShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import { prefetchCdnVideo } from '@/shared/lib/cdnVideo'
 
 type Props = {
   feed: ReelFeedType
@@ -138,6 +139,14 @@ export function ReelsVerticalFeed({
     const i = reels.findIndex((r) => r.id === activeReelId)
     return i >= 0 ? i : 0
   }, [reels, activeReelId])
+
+  // Warm CDN / browser cache for the next reel(s) so swipe-ahead starts instantly.
+  useEffect(() => {
+    for (let offset = 1; offset <= 2; offset++) {
+      const next = reels[activeIndex + offset]
+      if (next?.video_url) prefetchCdnVideo(next.video_url)
+    }
+  }, [reels, activeIndex])
 
   useEffect(() => {
     intersectionRatiosRef.current = new Map()

@@ -25,6 +25,13 @@ import { useReelInteractions } from '@/shared/hooks/useReels'
 import { Reel } from '@/shared/types/reels'
 import { trackEvent, VideoWatchTracker } from '@/features/social/services/engagementTracking'
 import { followUser, unfollowUser } from '@/features/social/services/followService'
+import { resolveVideoPreload, retryVideoLoad } from '@/shared/lib/cdnVideo'
+import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
+import {
+  getStreamThumbnailUrl,
+  isBunnyStreamVideoUrl,
+} from '@/shared/lib/mediaUrl'
 import toast from 'react-hot-toast'
 import { Hash, HeartIcon } from 'lucide-react'
 
@@ -117,6 +124,19 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
   const [showPlayIcon, setShowPlayIcon] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [isCaptionExpanded, setIsCaptionExpanded] = useState(false)
+  const mediaRetryRef = useRef(0)
+
+  const streamUrl = isBunnyStreamVideoUrl(reel.video_url) ? reel.video_url : null
+  const streamPoster =
+    reel.thumbnail_url ||
+    (streamUrl ? getStreamThumbnailUrl(streamUrl) : null) ||
+    undefined
+
+  useCdnHlsVideo(videoRef, loadMedia ? streamUrl : null, {
+    enabled: loadMedia && !mediaError && Boolean(streamUrl),
+    autoPlay: isActive,
+    onFatalError: () => setMediaError(true),
+  })
 
   const username = reel.profiles?.username || 'user'
   const displayName = reel.profiles?.full_name || username
@@ -134,6 +154,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
     setSharesCount(reel.shares_count ?? 0)
     setMediaError(false)
     setProgress(0)
+    mediaRetryRef.current = 0
     viewRecordedRef.current = Boolean(reel.is_viewed)
   }, [reel])
 
@@ -689,29 +710,39 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
             }}
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
           >
-            {loadMedia && !mediaError ? (
+            {loadMedia && !mediaError && streamUrl ? (
               <video
                 ref={videoRef}
-                src={reel.video_url}
-                poster={reel.thumbnail_url}
+                src={isHlsUrl(streamUrl) ? undefined : streamUrl}
+                poster={streamPoster}
                 className="h-full w-full object-contain"
                 loop
                 playsInline
-                preload={isActive ? 'auto' : 'metadata'}
+                preload={resolveVideoPreload('reel', { isActive })}
                 onLoadedMetadata={handleLoadedMetadata}
                 onTimeUpdate={handleTimeUpdate}
-                onError={() => setMediaError(true)}
+                onError={() => {
+                  const video = videoRef.current
+                  if (video && mediaRetryRef.current < 2) {
+                    mediaRetryRef.current += 1
+                    void retryVideoLoad(video, { maxAttempts: 1 }).then((ok) => {
+                      if (!ok) setMediaError(true)
+                    })
+                    return
+                  }
+                  setMediaError(true)
+                }}
               />
             ) : (
               <div
                 className="flex h-full w-full items-center justify-center bg-zinc-900 bg-cover bg-center"
                 style={
-                  !mediaError && reel.thumbnail_url
-                    ? { backgroundImage: `url(${reel.thumbnail_url})` }
+                  !mediaError && streamPoster
+                    ? { backgroundImage: `url(${streamPoster})` }
                     : undefined
                 }
               >
-                {mediaError && (
+                {(mediaError || (loadMedia && !streamUrl)) && (
                   <p className="px-6 text-center text-sm text-white/80">
                     This video is unavailable
                   </p>

@@ -14,6 +14,8 @@ import {
   postVisibilityFromProfileDefault,
 } from '@/shared/utils/visibilityUtils'
 import type { PostVisibility } from '@/shared/types'
+import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 
 const PAGE_SIZE = 10
 
@@ -113,8 +115,17 @@ export async function POST(request: NextRequest) {
       tagged_user_ids,
     } = body
 
-    const urls = Array.isArray(media_urls) ? media_urls : []
-    const mt = (media_type || (urls.length > 0 ? 'image' : 'none')) as string
+    const urls = filterToStreamVideosOnly(Array.isArray(media_urls) ? media_urls : [])
+    if (Array.isArray(media_urls) && media_urls.some((u) => typeof u === 'string' && isVideoMediaUrl(u) && !urls.includes(u.trim()))) {
+      return errorResponse(
+        'Videos must be uploaded to Bunny Stream (playlist.m3u8). Storage MP4 URLs are not allowed.',
+        400
+      )
+    }
+    const mt = (media_type || (urls.length > 0 ? (urls.some(isVideoMediaUrl) ? 'video' : 'image') : 'none')) as string
+    if (mt === 'video' && !urls.some(isVideoMediaUrl)) {
+      return errorResponse('video media_type requires a Bunny Stream video URL', 400)
+    }
     const trimmedContent = typeof content === 'string' ? content.trim() : ''
     const hasMediaPayload = urls.length > 0 || mt === 'image' || mt === 'video'
     const hasLocation =

@@ -7,6 +7,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import MessageStatusIndicator from "./MessageStatusIndicator";
+import {
+  getStreamThumbnailUrl,
+  isBunnyStreamVideoUrl,
+} from "@/shared/lib/mediaUrl";
 
 type ChatPostPreview = {
   id: string;
@@ -46,7 +50,7 @@ function isVideoPost(post: ChatPostPreview | null, mediaUrl: string | null): boo
   if (!mediaUrl) return false;
   const mediaType = (post?.media_type || "").toLowerCase();
   if (mediaType.includes("video")) return true;
-  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(mediaUrl);
+  return isBunnyStreamVideoUrl(mediaUrl);
 }
 
 const ChatPostCard: React.FC<ChatPostCardProps> = ({
@@ -228,11 +232,13 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#eee5e1]">
             {video ? (
               <>
-                <video
-                  src={mediaUrl}
-                  muted
-                  preload="metadata"
-                  className="block h-full w-full object-cover"
+                <Image
+                  src={getStreamThumbnailUrl(mediaUrl) || mediaUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(max-width: 640px) 100vw, 360px"
+                  className="h-full w-full object-cover"
                 />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/10">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#c2410c] shadow">

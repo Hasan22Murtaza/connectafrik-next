@@ -5,6 +5,7 @@ import {
   deleteFileFromBunny,
   type UploadProgress,
 } from '@/shared/lib/uploadClient'
+import { uploadVideoToBunnyStream } from '@/shared/lib/streamUploadClient'
 
 export interface FileUploadOptions {
   bucket: 'user-avatars' | 'post-images' | 'post-videos' | 'post-audio'
@@ -52,10 +53,22 @@ export const useFileUpload = () => {
 
       const folder = mapBucketToFolder(options.bucket)
 
-      const { publicUrl } = await uploadFileToBunny(fileToUpload, {
-        folder,
-        onProgress: options.onProgress,
-      })
+      // Reels / Stories / Feed videos → Bunny Stream (HLS ABR), like Castloom.
+      // Images & audio stay on Bunny Storage + Pull Zone.
+      const useStream =
+        options.bucket === 'post-videos' &&
+        (fileToUpload.type.startsWith('video/') ||
+          /\.(mp4|mov|webm|m4v|mkv)$/i.test(fileToUpload.name))
+
+      const { publicUrl } = useStream
+        ? await uploadVideoToBunnyStream(fileToUpload, {
+            onProgress: options.onProgress,
+            title: fileToUpload.name,
+          })
+        : await uploadFileToBunny(fileToUpload, {
+            folder,
+            onProgress: options.onProgress,
+          })
 
       return {
         url: publicUrl,

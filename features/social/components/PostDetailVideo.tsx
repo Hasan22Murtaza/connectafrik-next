@@ -1,7 +1,13 @@
 'use client'
 
-import React, { useCallback, useRef, useState } from 'react'
-import { Play } from '@/shared/icons'
+import React, { useRef, useState } from 'react'
+import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
+import { retryVideoLoad } from '@/shared/lib/cdnVideo'
+import {
+  getStreamMp4FallbackUrl,
+  getStreamThumbnailUrl,
+  isBunnyStreamVideoUrl,
+} from '@/shared/lib/mediaUrl'
 
 interface PostDetailVideoProps {
   src: string
@@ -10,58 +16,51 @@ interface PostDetailVideoProps {
   fill?: boolean
 }
 
-/** Inline video for the post-detail page: play overlay, then native controls, original aspect ratio. */
+/** Post-detail / theater video powered by the shared Video.js player. */
 export const PostDetailVideo: React.FC<PostDetailVideoProps> = ({ src, altIndex, fill = false }) => {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [hasStarted, setHasStarted] = useState(false)
+  const retryRef = useRef(0)
+  const streamSrc = isBunnyStreamVideoUrl(src) ? src : null
+  const [playbackSrc, setPlaybackSrc] = useState(streamSrc || src)
+  const poster = getStreamThumbnailUrl(streamSrc) || undefined
 
-  const startPlayback = useCallback((event: React.MouseEvent) => {
-    event.stopPropagation()
-    const video = videoRef.current
-    if (!video) return
-    setHasStarted(true)
-    void video.play().catch(() => {
-      // Autoplay policies can still block; controls remain available.
-    })
-  }, [])
-
-  return (
-    <div
-      className={fill ? 'relative h-full w-full bg-black' : 'relative w-full bg-black'}
-      onClick={(event) => event.stopPropagation()}
-    >
-      <video
-        ref={videoRef}
-        src={src}
-        playsInline
-        controls={hasStarted}
-        preload="metadata"
+  if (!streamSrc) {
+    return (
+      <div
         className={
           fill
-            ? 'h-full w-full object-contain bg-black'
-            : 'block h-auto w-full max-h-[min(80dvh,720px)] object-contain bg-black'
+            ? 'flex h-full w-full items-center justify-center text-sm text-neutral-500'
+            : 'flex min-h-[200px] w-full items-center justify-center rounded-lg text-sm text-neutral-500'
         }
-        aria-label={`Post video ${altIndex + 1}`}
-        onPlay={() => setHasStarted(true)}
-        onError={(event) => {
-          const target = event.target as HTMLVideoElement
-          target.style.display = 'none'
-        }}
+        aria-label={`Post video ${altIndex + 1} unavailable`}
       >
-        Your browser does not support the video tag.
-      </video>
-      {!hasStarted && (
-        <button
-          type="button"
-          onClick={startPlayback}
-          className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors hover:bg-black/30"
-          aria-label="Play video"
-        >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-sm sm:h-[4.5rem] sm:w-[4.5rem]">
-            <Play className="h-8 w-8 translate-x-0.5 sm:h-9 sm:w-9" aria-hidden />
-          </span>
-        </button>
-      )}
-    </div>
+        Video unavailable
+      </div>
+    )
+  }
+
+  return (
+    <CdnVideoPlayer
+      ref={videoRef}
+      src={playbackSrc}
+      poster={poster}
+      fill={fill}
+      controls
+      surface="detail"
+      aria-label={`Post video ${altIndex + 1}`}
+      onError={() => {
+        const target = videoRef.current
+        if (!target) return
+        if (retryRef.current < 2) {
+          retryRef.current += 1
+          void retryVideoLoad(target, { maxAttempts: 1 })
+          return
+        }
+        const mp4 = getStreamMp4FallbackUrl(src)
+        if (mp4 && playbackSrc !== mp4) {
+          setPlaybackSrc(mp4)
+        }
+      }}
+    />
   )
 }

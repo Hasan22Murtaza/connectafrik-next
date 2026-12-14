@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState, type Ref } from 'react'
 import Link from 'next/link'
 import { Eye, Heart, Video } from '@/shared/icons'
 import { Reel } from '@/shared/types/reels'
+import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
+import {
+  getStreamThumbnailUrl,
+  isBunnyStreamVideoUrl,
+} from '@/shared/lib/mediaUrl'
 
 /** Preview speed on explore/list grids (faster than real-time). */
 const PREVIEW_PLAYBACK_RATE = 1.75
@@ -37,7 +43,18 @@ export function ReelCard({ reel, index = 0, href, onClick, className = '' }: Pro
   const videoRef = useRef<HTMLVideoElement>(null)
   const [loadVideo, setLoadVideo] = useState(false)
   const [hovering, setHovering] = useState(false)
-  const hasVideo = Boolean(reel.video_url?.trim())
+  const streamUrl = isBunnyStreamVideoUrl(reel.video_url) ? reel.video_url : null
+  const hasVideo = Boolean(streamUrl)
+  const poster =
+    reel.thumbnail_url ||
+    (streamUrl ? getStreamThumbnailUrl(streamUrl) : null) ||
+    undefined
+
+  useCdnHlsVideo(videoRef, loadVideo ? streamUrl : null, {
+    enabled: loadVideo && Boolean(streamUrl),
+    autoPlay: hovering,
+  })
+
 
   // Prefetch video element when near viewport so hover can start quickly
   useEffect(() => {
@@ -97,7 +114,7 @@ export function ReelCard({ reel, index = 0, href, onClick, className = '' }: Pro
       v.removeEventListener('playing', applyRate)
       v.removeEventListener('ratechange', applyRate)
     }
-  }, [hovering, loadVideo, reel.video_url])
+  }, [hovering, loadVideo, streamUrl])
 
   const onEnter = useCallback(() => {
     if (!hasVideo) return
@@ -109,11 +126,11 @@ export function ReelCard({ reel, index = 0, href, onClick, className = '' }: Pro
     setHovering(false)
   }, [])
 
-  const media = hasVideo && loadVideo ? (
+  const media = hasVideo && loadVideo && streamUrl ? (
     <video
       ref={videoRef}
-      src={reel.video_url}
-      poster={reel.thumbnail_url || undefined}
+      src={isHlsUrl(streamUrl) ? undefined : streamUrl}
+      poster={poster}
       className="h-full w-full object-cover transition duration-300"
       muted
       loop
@@ -122,10 +139,10 @@ export function ReelCard({ reel, index = 0, href, onClick, className = '' }: Pro
       disablePictureInPicture
       disableRemotePlayback
     />
-  ) : reel.thumbnail_url ? (
-    // eslint-disable-next-line @next/next/no-img-element -- remote CDN thumbs
+  ) : poster ? (
+    // eslint-disable-next-line @next/next/no-img-element -- Stream / CDN thumbs
     <img
-      src={reel.thumbnail_url}
+      src={poster}
       alt=""
       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
       loading="lazy"

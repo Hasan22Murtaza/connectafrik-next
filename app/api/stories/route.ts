@@ -265,6 +265,15 @@ export async function POST(request: NextRequest) {
     if (!normalizedMediaType) {
       return errorResponse('media_type is required', 400)
     }
+    if (normalizedMediaType === 'video') {
+      const { isBunnyStreamVideoUrl } = await import('@/shared/lib/mediaUrl')
+      if (!sanitizedMediaUrl || !isBunnyStreamVideoUrl(sanitizedMediaUrl)) {
+        return errorResponse(
+          'Story videos must be Bunny Stream URLs (playlist.m3u8). Storage MP4 URLs are not allowed.',
+          400
+        )
+      }
+    }
 
     const sanitizedBackgroundColor =
       typeof background_color === 'string' && background_color.trim()

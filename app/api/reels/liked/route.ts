@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
+import { applyStreamOnlyVideoFilter } from '@/lib/reels/listHelpers'
 
 const REEL_SELECT = `
   *,
@@ -33,11 +34,9 @@ export async function GET(request: NextRequest) {
 
     const orderedIds = likesData.map((s) => s.reel_id as string)
 
-    const { data: reelsData, error: reelsError } = await supabase
-      .from('reels')
-      .select(REEL_SELECT)
-      .in('id', orderedIds)
-      .eq('is_deleted', false)
+    const { data: reelsData, error: reelsError } = await applyStreamOnlyVideoFilter(
+      supabase.from('reels').select(REEL_SELECT).in('id', orderedIds).eq('is_deleted', false)
+    )
 
     if (reelsError) throw reelsError
 

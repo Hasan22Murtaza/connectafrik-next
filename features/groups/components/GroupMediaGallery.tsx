@@ -1,7 +1,14 @@
 'use client'
 
 import React, { useState } from 'react'
+import toast from 'react-hot-toast'
 import { Images, Video, X, Download } from '@/shared/icons'
+import StreamVideo from '@/shared/components/ui/StreamVideo'
+import {
+  downloadCdnFile,
+  isDownloadCancelledError,
+} from '@/shared/lib/cdnDownload'
+import { getStreamThumbnailUrl } from '@/shared/lib/mediaUrl'
 
 interface GroupMediaGalleryProps {
   items: GroupMediaItem[]
@@ -38,6 +45,28 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
       if (previous.has(mediaId)) return previous
       return new Set(previous).add(mediaId)
     })
+  }
+
+  const handleDownload = async (item: GroupMediaItem, event: React.MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const toastId = toast.loading('Downloading…')
+    try {
+      await downloadCdnFile(item.url, {
+        fileName: item.type === 'video' ? 'group-video.mp4' : 'group-image.jpg',
+        onProgress: ({ percent }) => {
+          toast.loading(`Downloading… ${percent}%`, { id: toastId })
+        },
+      })
+      toast.success('Download complete', { id: toastId })
+    } catch (error) {
+      if (isDownloadCancelledError(error)) {
+        toast.dismiss(toastId)
+        return
+      }
+      console.error('Group media download failed:', error)
+      toast.error('Could not download file', { id: toastId })
+    }
   }
 
   if (loading) {
@@ -90,12 +119,23 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
               />
             ) : (
               <div className="w-full h-full bg-gray-900 rounded-lg flex items-center justify-center relative">
-                <video
-                  src={media.url}
-                  className="w-full h-full object-cover rounded-lg"
-                  muted
-                  onError={() => handleVideoError(media.id)}
-                />
+                {getStreamThumbnailUrl(media.url) ? (
+                  <img
+                    src={getStreamThumbnailUrl(media.url)!}
+                    alt=""
+                    className="w-full h-full object-cover rounded-lg"
+                    onError={() => handleVideoError(media.id)}
+                  />
+                ) : (
+                  <StreamVideo
+                    src={media.url}
+                    muted
+                    surface="preview"
+                    preload="metadata"
+                    className="w-full h-full object-cover rounded-lg"
+                    onError={() => handleVideoError(media.id)}
+                  />
+                )}
                 <div className="absolute inset-0 flex items-center justify-center">
                   <Video className="w-12 h-12 text-white opacity-80" />
                 </div>
@@ -141,10 +181,11 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (
-              <video
+              <StreamVideo
                 src={selectedMedia.url}
                 controls
                 autoPlay
+                surface="detail"
                 className="max-w-full max-h-full"
                 onClick={(e) => e.stopPropagation()}
                 onError={() => handleVideoError(selectedMedia.id)}
@@ -152,15 +193,14 @@ const GroupMediaGallery: React.FC<GroupMediaGalleryProps> = ({ items, loading })
             )}
 
             <div className="absolute bottom-4 left-4 right-4 bg-black/60 text-white p-4 rounded-lg">
-              <a
-                href={selectedMedia.url}
-                download
+              <button
+                type="button"
                 className="inline-flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => void handleDownload(selectedMedia, e)}
               >
                 <Download className="w-4 h-4" />
                 Download
-              </a>
+              </button>
             </div>
           </div>
         </div>

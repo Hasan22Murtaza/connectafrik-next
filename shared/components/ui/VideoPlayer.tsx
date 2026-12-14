@@ -1,5 +1,8 @@
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from '@/shared/icons'
 import React, { useEffect, useRef, useState } from 'react'
+import { resolveVideoPreload, retryVideoLoad, type CdnVideoPreload } from '@/shared/lib/cdnVideo'
+import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
 
 interface VideoPlayerProps {
   src: string
@@ -9,6 +12,7 @@ interface VideoPlayerProps {
   loop?: boolean
   muted?: boolean
   controls?: boolean
+  preload?: CdnVideoPreload
   onEnded?: () => void
   onPlay?: () => void
   onPause?: () => void
@@ -22,12 +26,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   loop = false,
   muted = false,
   controls = true,
+  preload,
   onEnded,
   onPlay,
   onPause,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const retryRef = useRef(0)
   const [isPlaying, setIsPlaying] = useState(autoPlay)
   const [isMuted, setIsMuted] = useState(muted)
   const [volume, setVolume] = useState(1)
@@ -36,6 +42,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [showControls, setShowControls] = useState(true)
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const resolvedPreload =
+    preload ?? resolveVideoPreload('detail', { isActive: autoPlay || isPlaying })
+
+  useCdnHlsVideo(videoRef, src, { autoPlay })
 
   useEffect(() => {
     const video = videoRef.current
@@ -162,14 +172,21 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     >
       <video
         ref={videoRef}
-        src={src}
+        src={isHlsUrl(src) ? undefined : src}
         poster={poster}
         className="w-full h-full object-contain"
         autoPlay={autoPlay}
         loop={loop}
         muted={muted}
         playsInline
+        preload={resolvedPreload}
         onClick={togglePlay}
+        onError={() => {
+          const video = videoRef.current
+          if (!video || retryRef.current >= 2) return
+          retryRef.current += 1
+          void retryVideoLoad(video, { maxAttempts: 1 })
+        }}
       />
 
       {/* Custom Controls */}

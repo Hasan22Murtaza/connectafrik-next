@@ -13,6 +13,8 @@ import {
   seoPaths,
   truncatePlainText,
 } from '@/lib/seo'
+import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
+import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 
 export const revalidate = 300
 
@@ -57,10 +59,15 @@ export default async function GroupPostPage({ params }: PageProps) {
       {media.length > 0 && (
         <div className="mt-6 space-y-4">
           {media.map((url) => {
-            const isVideo = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)
-            if (isVideo) {
+            if (isVideoMediaUrl(url)) {
               return (
-                <video key={url} src={url} controls className="w-full rounded-lg bg-black" />
+                <CdnVideoPlayer
+                  key={url}
+                  src={url}
+                  controls
+                  surface="detail"
+                  className="w-full rounded-lg"
+                />
               )
             }
             return (

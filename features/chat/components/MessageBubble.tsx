@@ -749,15 +749,32 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const handleSaveAs = () => {
     if (isViewOnceMessage(message) || !firstAttachment?.url) return;
-    const a = document.createElement("a");
-    a.href = firstAttachment.url;
-    a.download = firstAttachment.name || "file";
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
     setShowMenu(false);
+    const toastId = toast.loading("Downloading…");
+    void import("@/shared/lib/cdnDownload")
+      .then(({ downloadCdnFile, isDownloadCancelledError }) =>
+        downloadCdnFile(firstAttachment.url, {
+          fileName: firstAttachment.name || "file",
+          mimeType: firstAttachment.mimeType,
+          onProgress: ({ percent }) => {
+            toast.loading(`Downloading… ${percent}%`, { id: toastId });
+          },
+        }).then(
+          () => toast.success("Download complete", { id: toastId }),
+          (error) => {
+            if (isDownloadCancelledError(error)) {
+              toast.dismiss(toastId);
+              return;
+            }
+            console.error("Attachment download failed:", error);
+            toast.error("Could not download file", { id: toastId });
+          }
+        )
+      )
+      .catch((error) => {
+        console.error("Attachment download failed:", error);
+        toast.error("Could not download file", { id: toastId });
+      });
   };
 
   const handleOpenWith = () => {
@@ -824,7 +841,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         const mediaType: "image" | "video" | null =
           att.type === "image" || mime.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|bmp|avif)$/i.test(name)
             ? "image"
-            : att.type === "video" || mime.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv)$/i.test(name)
+            : att.type === "video" || mime.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv|m3u8)$/i.test(name)
               ? "video"
               : null;
         if (!mediaType) continue;

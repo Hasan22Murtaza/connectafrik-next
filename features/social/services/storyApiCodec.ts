@@ -1,4 +1,5 @@
 import type { Story } from '@/features/social/types/story'
+import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 
 export const parseTextOverlay = (overlay: unknown): Record<string, unknown> | null => {
   if (!overlay) return null
@@ -102,11 +103,18 @@ export type StoryGroupApi = {
   stories: Record<string, unknown>[]
 }
 
+function isStreamEligibleStory(story: Record<string, unknown>): boolean {
+  if (story.media_type !== 'video') return true
+  const url = typeof story.media_url === 'string' ? story.media_url : ''
+  return isBunnyStreamVideoUrl(url)
+}
+
 export function groupRawStoriesToApiGroups(stories: Record<string, unknown>[]): StoryGroupApi[] {
   const grouped = new Map<string, Record<string, unknown>[]>()
 
   stories.forEach((story) => {
     if (!story?.id || !story?.user_id) return
+    if (!isStreamEligibleStory(story)) return
     const uid = String(story.user_id)
     if (!grouped.has(uid)) grouped.set(uid, [])
     grouped.get(uid)!.push(story)

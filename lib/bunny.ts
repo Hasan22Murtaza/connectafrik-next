@@ -202,9 +202,10 @@ export async function uploadToBunny({
   return { url: getBunnyCdnUrl(storagePath), path: storagePath }
 }
 
-export async function fetchFromBunny(
-  urlOrPath: string
-): Promise<{ body: Buffer; contentType: string; path: string }> {
+async function openBunnyStorageGet(urlOrPath: string): Promise<{
+  response: Response
+  path: string
+}> {
   const { accessKey, storageZone, storageHost } = getBunnyConfig()
   const storagePath = extractBunnyPath(urlOrPath)
 
@@ -227,11 +228,34 @@ export async function fetchFromBunny(
     )
   }
 
+  return { response, path: storagePath }
+}
+
+/**
+ * Stream an object from Bunny Storage without buffering the full body in memory.
+ * Prefer this for large videos (e.g. View Once proxy).
+ */
+export async function fetchFromBunnyStream(
+  urlOrPath: string
+): Promise<{ body: ReadableStream<Uint8Array> | null; contentType: string; path: string; contentLength: string | null }> {
+  const { response, path } = await openBunnyStorageGet(urlOrPath)
+  return {
+    body: response.body,
+    contentType: response.headers.get('content-type') || 'application/octet-stream',
+    path,
+    contentLength: response.headers.get('content-length'),
+  }
+}
+
+export async function fetchFromBunny(
+  urlOrPath: string
+): Promise<{ body: Buffer; contentType: string; path: string }> {
+  const { response, path } = await openBunnyStorageGet(urlOrPath)
   const arrayBuffer = await response.arrayBuffer()
   return {
     body: Buffer.from(arrayBuffer),
     contentType: response.headers.get('content-type') || 'application/octet-stream',
-    path: storagePath,
+    path,
   }
 }
 

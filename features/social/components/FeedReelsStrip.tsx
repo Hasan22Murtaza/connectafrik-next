@@ -7,6 +7,12 @@ import { useReels } from '@/shared/hooks/useReels'
 import type { Reel } from '@/shared/types/reels'
 import { reelsFeedHref } from '@/lib/reels/feedHref'
 import { ReelsStripShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
+import {
+  getStreamThumbnailUrl,
+  isBunnyStreamVideoUrl,
+} from '@/shared/lib/mediaUrl'
 
 const THUMB_WIDTH = 'w-[118px] sm:w-[132px]'
 
@@ -14,7 +20,14 @@ function ReelThumb({ reel }: { reel: Reel; isFirst?: boolean }) {
   const href = reelsFeedHref({ start: reel.id, feed: 'explore' })
   const videoRef = useRef<HTMLVideoElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
-  const hasVideo = Boolean(reel.video_url?.trim())
+  const streamUrl = isBunnyStreamVideoUrl(reel.video_url) ? reel.video_url : null
+  const hasVideo = Boolean(streamUrl)
+  const poster =
+    reel.thumbnail_url ||
+    (streamUrl ? getStreamThumbnailUrl(streamUrl) : null) ||
+    undefined
+
+  useCdnHlsVideo(videoRef, streamUrl, { autoPlay: false })
 
   useEffect(() => {
     const v = videoRef.current
@@ -56,20 +69,20 @@ function ReelThumb({ reel }: { reel: Reel; isFirst?: boolean }) {
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
-      {hasVideo ? (
+      {hasVideo && streamUrl ? (
         <video
           ref={videoRef}
-          src={reel.video_url}
-          poster={reel.thumbnail_url || undefined}
+          src={isHlsUrl(streamUrl) ? undefined : streamUrl}
+          poster={poster}
           className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover/thumb:scale-[1.02]"
           muted
           loop
           playsInline
           preload="metadata"
         />
-      ) : reel.thumbnail_url ? (
+      ) : poster ? (
         <img
-          src={reel.thumbnail_url}
+          src={poster}
           alt=""
           className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover/thumb:scale-[1.02]"
         />
