@@ -12,8 +12,8 @@ import { CHAT_THREAD_MARKED_READ_EVENT } from "@/features/chat/threadReadEvents"
 import { CHAT_LOCK_CHANGED_EVENT } from "@/features/chat/chatLockEvents";
 import type { ChatParticipant } from "@/shared/types/chat";
 import { toast } from "react-hot-toast";
-import { ChatRichTextPreview } from "@/features/chat/richtext";
-import { extractCribsTalkPostId, extractStickerUrl } from "./messageMediaUtils";
+import { ChatRichTextPreview, stripMarkdown } from "@/features/chat/richtext";
+import { extractCribsTalkPostId, extractFirstUrl, extractStickerUrl } from "./messageMediaUtils";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
@@ -27,6 +27,14 @@ function getThreadPreview(content: string): string {
   if (extractCribsTalkPostId(content)) return "Shared post";
   if (extractStickerUrl(content)) return "Sticker";
   return content;
+}
+
+function ThreadPreview({ content }: { content: string }) {
+  const preview = getThreadPreview(content);
+  if (extractFirstUrl(preview)) {
+    return <span className="block truncate">{stripMarkdown(preview)}</span>;
+  }
+  return <ChatRichTextPreview content={preview} />;
 }
 
 function formatThreadListTime(iso: string | null | undefined): string {
@@ -1504,7 +1512,7 @@ export default function ChatSidebar({
                       
                         <p className="truncate text-sm text-content-secondary">
                           {sessionUnlocked && thread.last_message_preview ? (
-                            <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
+                            <ThreadPreview content={thread.last_message_preview} />
                           ) : (
                             "Locked chat"
                           )}
@@ -1670,7 +1678,7 @@ export default function ChatSidebar({
                         ) : (
                           <>
                             {thread.last_message_preview ? (
-                              <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
+                              <ThreadPreview content={thread.last_message_preview} />
                             ) : (
                               "Tap to open chat"
                             )}
@@ -1762,7 +1770,7 @@ export default function ChatSidebar({
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
                         ) : thread.last_message_preview ? (
-                          <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
+                          <ThreadPreview content={thread.last_message_preview} />
                         ) : (
                           "Tap to open chat"
                         )}
@@ -1861,7 +1869,7 @@ export default function ChatSidebar({
                           </div>
                           <p className="truncate text-sm text-content-secondary">
                             {thread.last_message_preview ? (
-                              <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
+                              <ThreadPreview content={thread.last_message_preview} />
                             ) : (
                               "Favourite chat"
                             )}
@@ -2001,7 +2009,7 @@ export default function ChatSidebar({
                           {activeCall ? (
                             `● ${activeCall.callType === 'video' ? 'Video' : 'Audio'} call · ${activeCall.participantCount} in call`
                           ) : thread.last_message_preview ? (
-                            <ChatRichTextPreview content={getThreadPreview(thread.last_message_preview)} />
+                            <ThreadPreview content={thread.last_message_preview} />
                           ) : (
                             "Tap to open chat"
                           )}

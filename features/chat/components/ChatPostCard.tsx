@@ -111,31 +111,13 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
   const cardClass =
     "mx-auto  w-[min(100%,400px)] overflow-hidden rounded-xl border border-[#f1d4c6] bg-white text-left text-[#202124] shadow-[0_1px_2px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface dark:text-content";
 
-  const header = (
-    <header className="flex items-center justify-between gap-2 border-b border-[#f3e5de] px-3 py-2 dark:border-border">
-      <span className="flex min-w-0 items-center gap-2">
-        <Image
-          src="/assets/logo.png"
-          alt=""
-          width={20}
-          height={20}
-          className="h-5 w-5 shrink-0 object-contain"
-          aria-hidden="true"
-        />
-        <span className="truncate text-xs font-semibold">CribsTalk</span>
-      </span>
-      <span className="shrink-0 rounded-full border border-[#f4d0bd] bg-[#fff7f2] px-2 py-0.5 text-[10px] font-medium text-[#c2410c] dark:border-orange-900 dark:bg-orange-950/30 dark:text-orange-300">
-        Shared Post
-      </span>
-    </header>
-  );
 
   const footer = (
     <footer className="flex items-center justify-between gap-2 border-t border-[#f3e5de] bg-[#fffaf7] px-3 py-2 dark:border-border dark:bg-surface-secondary">
       <button
         type="button"
         onClick={openPost}
-        className="flex min-w-0 items-center gap-1 text-xs font-medium text-[#c2410c] hover:underline dark:text-orange-300"
+        className="flex min-w-0 items-center gap-1 text-xs font-medium text-orange-500 hover:underline dark:text-orange-300"
       >
         <span className="truncate">View Original Post</span>
         <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
@@ -152,7 +134,6 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
   if (loading) {
     return (
       <article className={cardClass} aria-label="Loading shared post">
-        {header}
         <div className="space-y-2 p-2.5">
           <div className="h-3 w-24 animate-pulse rounded bg-surface-secondary" />
           <div className="h-3 w-full animate-pulse rounded bg-surface-secondary" />
@@ -166,7 +147,6 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
   if (failed || !post) {
     return (
       <article className={cardClass}>
-        {header}
         <button
           type="button"
           onClick={openPost}
@@ -191,7 +171,6 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
 
   return (
     <article className={cardClass} aria-label={`Shared post by ${authorName}`}>
-      {header}
       <button
         type="button"
         onClick={openPost}
