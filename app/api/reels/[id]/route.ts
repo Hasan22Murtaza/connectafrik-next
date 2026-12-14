@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { deleteFromBunny } from '@/lib/bunny'
+import { deleteFromBunnyStream, isBunnyStreamUrl } from '@/lib/bunny-stream'
 
 const REEL_SELECT = `
   id, author_id, title, description, video_url, thumbnail_url, duration, aspect_ratio,
@@ -39,7 +40,11 @@ async function safelyCleanupReelMedia(
     if ((videoRefs ?? 0) > 0 || (thumbRefs ?? 0) > 0) continue
 
     try {
-      await deleteFromBunny(url)
+      if (isBunnyStreamUrl(url)) {
+        await deleteFromBunnyStream(url)
+      } else {
+        await deleteFromBunny(url)
+      }
     } catch (err) {
       console.error('Failed to delete reel media from Bunny:', url, err)
     }

@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse } from '@/lib/api-utils'
+import { getBunnyStreamCdnHostname } from '@/shared/lib/mediaUrl'
 
 /** Lean feed payload — only fields needed to render a reel slide/card. */
 export const REEL_SELECT = `
@@ -71,13 +72,25 @@ export async function authorIdsMatchingCountry(
   return { ids: (data ?? []).map((r: { id: string }) => r.id), error: null }
 }
 
+/**
+ * Only return reels whose video_url is on Bunny Stream (vz-*.b-cdn.net / .m3u8).
+ * Storage Pull Zone MP4s are excluded from Explore / feeds.
+ */
+export function applyStreamOnlyVideoFilter(query: any) {
+  const host = getBunnyStreamCdnHostname().replace(/[%_,]/g, '')
+  // Prefer configured Stream CDN host; also accept any vz-* Stream pull zone + HLS.
+  return query.or(
+    `video_url.ilike.%${host}%,video_url.ilike.%.m3u8%,video_url.ilike.%vz-%.b-cdn.net%`
+  )
+}
+
 /** Apply shared filters to a reels query builder. */
 export function applyReelFilters(
   query: any,
   params: ReelListParams,
-  options?: { allowedCategories?: string[] | null }
+  options?: { allowedCategories?: string[] | null; streamOnly?: boolean }
 ) {
-  let q = query
+  let q = options?.streamOnly === false ? query : applyStreamOnlyVideoFilter(query)
   const allowed = options?.allowedCategories
   if (Array.isArray(allowed)) {
     if (allowed.length === 0) {

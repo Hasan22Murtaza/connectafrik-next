@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react'
 import { X } from '@/shared/icons'
+import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
 
 interface VideoViewerProps {
   src: string | null
@@ -10,7 +11,6 @@ interface VideoViewerProps {
 }
 
 const VideoViewer: React.FC<VideoViewerProps> = ({ src, isOpen, onClose }) => {
-  // Close on Escape
   useEffect(() => {
     if (!isOpen) return
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -20,7 +20,6 @@ const VideoViewer: React.FC<VideoViewerProps> = ({ src, isOpen, onClose }) => {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
 
-  // Lock body scroll when open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
@@ -36,13 +35,11 @@ const VideoViewer: React.FC<VideoViewerProps> = ({ src, isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-[9999] flex" onClick={(e) => e.stopPropagation()}>
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/95 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* Close button */}
       <button
         type="button"
         onClick={onClose}
@@ -53,19 +50,17 @@ const VideoViewer: React.FC<VideoViewerProps> = ({ src, isOpen, onClose }) => {
         <X className="w-6 h-6" />
       </button>
 
-      {/* Video Container */}
-      <div className="relative w-full h-full flex items-center justify-center p-4">
-        <video
+      <div className="relative flex h-full w-full items-center justify-center p-4">
+        <CdnVideoPlayer
           key={src}
           src={src}
           controls
           autoPlay
-          playsInline
-          className="max-w-[95vw] max-h-[90vh] rounded-lg bg-black shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          Your browser does not support the video tag.
-        </video>
+          fill
+          surface="detail"
+          className="max-h-[90vh] max-w-[95vw] rounded-lg shadow-2xl"
+          style={{ width: 'min(95vw, 960px)', height: 'min(90vh, 540px)', aspectRatio: '16 / 9' }}
+        />
       </div>
     </div>
   )

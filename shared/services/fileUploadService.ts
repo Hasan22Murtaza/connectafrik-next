@@ -3,6 +3,7 @@ import {
   uploadFileToBunny,
   type UploadProgress,
 } from '@/shared/lib/uploadClient'
+import { uploadVideoToBunnyStream } from '@/shared/lib/streamUploadClient'
 
 export type { UploadProgress }
 
@@ -77,18 +78,32 @@ export const fileUploadService = {
         continue
       }
 
-      // Attachments stay as plain uploads; chat text uses DB-only messageCodec encryption.
+      // Videos → Bunny Stream (HLS). Images/files stay on Storage.
+      // View Once / sealed blobs stay on Storage so the byte proxy can fetch them.
       const uploadFile = result.file
       const sealed = result.sealed
       const uploadedSize = result.size
+      const isVideo =
+        result.type === 'video' ||
+        uploadFile.type.startsWith('video/') ||
+        /\.(mp4|mov|webm|m4v|mkv)$/i.test(uploadFile.name)
+      const useStream = isVideo && !sealed
 
-      const { publicUrl } = await uploadFileToBunny(uploadFile, {
-        folder: 'chat-media',
-        signal: options?.signal,
-        onProgress: options?.onProgress
-          ? (progress) => options.onProgress!(result.id, progress)
-          : undefined,
-      })
+      const { publicUrl } = useStream
+        ? await uploadVideoToBunnyStream(uploadFile, {
+            signal: options?.signal,
+            onProgress: options?.onProgress
+              ? (progress) => options.onProgress!(result.id, progress)
+              : undefined,
+            title: uploadFile.name,
+          })
+        : await uploadFileToBunny(uploadFile, {
+            folder: 'chat-media',
+            signal: options?.signal,
+            onProgress: options?.onProgress
+              ? (progress) => options.onProgress!(result.id, progress)
+              : undefined,
+          })
 
       uploaded.push({
         ...result,

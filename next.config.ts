@@ -10,6 +10,17 @@ const bunnyCdnHost = (() => {
   }
 })()
 
+const bunnyStreamCdnHost = (() => {
+  try {
+    const raw =
+      process.env.NEXT_PUBLIC_BUNNY_STREAM_CDN_URL ||
+      'https://vz-7faea0db-ddc.b-cdn.net'
+    return new URL(raw).hostname
+  } catch {
+    return 'vz-7faea0db-ddc.b-cdn.net'
+  }
+})()
+
 const nextConfig: NextConfig = {
   reactStrictMode: false,
 
@@ -19,6 +30,7 @@ const nextConfig: NextConfig = {
       ...(bunnyCdnHost
         ? [{ protocol: 'https' as const, hostname: bunnyCdnHost }]
         : []),
+      { protocol: 'https', hostname: bunnyStreamCdnHost },
     ],
   },
 

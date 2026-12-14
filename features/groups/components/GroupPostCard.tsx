@@ -18,6 +18,21 @@ import { POST_REPORT_REASON_OPTIONS, type PostReportReason } from '@/lib/reports
 import { apiClient } from '@/lib/api-client'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
 import toast from 'react-hot-toast'
+import { isBunnyStreamVideoUrl, isImageMediaUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
+import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
+
+function GroupSharedVideo({ src }: { src: string }) {
+  return (
+    <CdnVideoPlayer
+      src={src}
+      controls
+      surface="detail"
+      preload="metadata"
+      className="max-h-[480px] w-full"
+      style={{ maxHeight: 480, aspectRatio: '16 / 9' }}
+    />
+  )
+}
 
 interface GroupPostCardProps {
   post: GroupPost
@@ -85,7 +100,6 @@ const GroupSharedPostPreview: React.FC<{
     content.author?.full_name?.trim() ||
     content.author?.username?.trim() ||
     'Unknown'
-  const mediaType = 'media_type' in content ? content.media_type : null
   const mediaUrls = content.media_urls ?? []
   const backgroundPreset =
     mediaUrls.length === 0 ? getPostBackgroundPreset(content.background_id) : null
@@ -149,17 +163,12 @@ const GroupSharedPostPreview: React.FC<{
         {mediaUrls.length > 0 && (
           <div className={`mt-2 grid gap-1.5 ${mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
             {mediaUrls.map((url, index) => {
-              const isVideo =
-                mediaType?.toLowerCase().includes('video') ||
-                /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url)
+              const isVideo = isBunnyStreamVideoUrl(url)
+              if (isVideoMediaUrl(url) && !isVideo) return null
               return isVideo ? (
-                <video
+                <GroupSharedVideo
                   key={`${url}-${index}`}
                   src={url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="max-h-[480px] w-full rounded-md bg-black object-contain"
                 />
               ) : (
                 <img
@@ -570,20 +579,27 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           </>
         )}
 
-        {/* Media */}
+        {/* Media — videos from Bunny Stream (HLS), images from Storage */}
         {post.media_urls && post.media_urls.length > 0 && (
           <div className={`grid gap-2 mb-4 ${
             post.media_urls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
           }`}>
-            {post.media_urls.map((url, index) => (
-              <img
-                key={index}
-                src={url}
-                alt={`Post media ${index + 1}`}
-                className="w-full max-h-[60vh] rounded-lg object-contain"
-                onError={handleMediaImageError}
-              />
-            ))}
+            {post.media_urls.map((url, index) => {
+              if (isBunnyStreamVideoUrl(url)) {
+                return <GroupSharedVideo key={index} src={url} />
+              }
+              if (isVideoMediaUrl(url)) return null
+              if (!isImageMediaUrl(url) && !url) return null
+              return (
+                <img
+                  key={index}
+                  src={url}
+                  alt={`Post media ${index + 1}`}
+                  className="w-full max-h-[60vh] rounded-lg object-contain"
+                  onError={handleMediaImageError}
+                />
+              )
+            })}
           </div>
         )}
       </>

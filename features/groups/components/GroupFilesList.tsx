@@ -33,7 +33,7 @@ const GroupFilesList: React.FC<GroupFilesListProps> = ({ files, loading }) => {
     if (type.match(/jpg|jpeg|png|gif|webp|svg/i)) {
       return <Image className="w-5 h-5 text-blue-500" />
     }
-    if (type.match(/mp4|webm|mov|avi/i)) {
+    if (type.match(/mp4|webm|mov|avi|m3u8|m4v|mkv/i)) {
       return <Video className="w-5 h-5 text-purple-500" />
     }
     if (type.match(/pdf/i)) {
@@ -44,7 +44,7 @@ const GroupFilesList: React.FC<GroupFilesListProps> = ({ files, loading }) => {
 
   const getFileTypeLabel = (type: string) => {
     if (type.match(/jpg|jpeg|png|gif|webp|svg/i)) return 'Image'
-    if (type.match(/mp4|webm|mov|avi/i)) return 'Video'
+    if (type.match(/mp4|webm|mov|avi|m3u8|m4v|mkv/i)) return 'Video'
     if (type.match(/pdf/i)) return 'PDF'
     if (type.match(/doc|docx/i)) return 'Word Document'
     if (type.match(/xls|xlsx/i)) return 'Excel Spreadsheet'

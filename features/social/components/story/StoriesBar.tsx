@@ -6,6 +6,8 @@ import { getStoryRecommendations, getUserStories, Story } from '@/features/socia
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
+import StreamVideo from '@/shared/components/ui/StreamVideo'
+import { getStreamThumbnailUrl } from '@/shared/lib/mediaUrl'
 import StoryViewer from './StoryViewer'
 import CreateStoryModal from './CreateStoryModal'
 import { ListFilter } from 'lucide-react'
@@ -90,19 +92,28 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
             )}
           </div>
         ) : isVideo && story.media_url ? (
-          <video
-            ref={videoRef}
-            src={story.media_url}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            onLoadedData={(e) => {
-              const video = e.currentTarget
-              video.currentTime = 0.5
-            }}
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+          getStreamThumbnailUrl(story.media_url) ? (
+            <img
+              src={getStreamThumbnailUrl(story.media_url)!}
+              alt={displayName}
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+            />
+          ) : (
+            <StreamVideo
+              ref={videoRef}
+              src={story.media_url}
+              muted
+              loop
+              surface="preview"
+              preload="metadata"
+              onLoadedData={(e) => {
+                const video = e.currentTarget
+                video.currentTime = 0.5
+              }}
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+          )
         ) : story.media_url ? (
           <img
             src={story.media_url}
@@ -214,19 +225,28 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
                 )}
               </div>
             ) : isVideo && latestStory.media_url ? (
-              <video
-                ref={videoRef}
-                src={latestStory.media_url}
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                onLoadedData={(e) => {
-                  const video = e.currentTarget
-                  video.currentTime = 0.5
-                }}
-                className="w-full h-full object-cover"
-              />
+              getStreamThumbnailUrl(latestStory.media_url) ? (
+                <img
+                  src={getStreamThumbnailUrl(latestStory.media_url)!}
+                  alt="Your story"
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <StreamVideo
+                  ref={videoRef}
+                  src={latestStory.media_url}
+                  muted
+                  loop
+                  surface="preview"
+                  preload="metadata"
+                  onLoadedData={(e) => {
+                    const video = e.currentTarget
+                    video.currentTime = 0.5
+                  }}
+                  className="w-full h-full object-cover"
+                />
+              )
             ) : latestStory.media_url ? (
               <img src={latestStory.media_url} alt="Your story" className="w-full h-full object-cover" loading="lazy" />
             ) : (

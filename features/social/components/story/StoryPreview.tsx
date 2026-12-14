@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import StreamVideo from '@/shared/components/ui/StreamVideo'
 import { formatStoryRelativeTime } from './storyRelativeTime'
 
 interface TextOverlayData {
@@ -87,7 +88,15 @@ const StoryPreview: React.FC<StoryPreviewProps> = ({
                 mediaType === 'image' ? (
                   <img src={mediaUrl} alt="Story" className="w-full h-full object-cover" />
                 ) : (
-                  <video src={mediaUrl} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+                  <StreamVideo
+                    src={mediaUrl}
+                    skipHls={mediaUrl.startsWith('blob:') || mediaUrl.startsWith('data:')}
+                    className="w-full h-full object-cover"
+                    autoPlay
+                    muted
+                    loop
+                    surface="preview"
+                  />
                 )
               )}
 

@@ -6,7 +6,7 @@ import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import {
   VIEW_ONCE_ALREADY_OPENED,
   VIEW_ONCE_FORBIDDEN,
-  loadViewOnceAttachmentBytes,
+  loadViewOnceAttachmentStream,
   verifyViewOnceToken,
 } from '@/lib/chat/chatViewOnce'
 
@@ -67,22 +67,29 @@ export async function GET(request: NextRequest, context: RouteContext) {
       })
     }
 
-    const media = await loadViewOnceAttachmentBytes(serviceClient, messageId, attachmentId)
-    if (!media) {
+    const media = await loadViewOnceAttachmentStream(serviceClient, messageId, attachmentId)
+    if (!media || !media.body) {
       return errorResponse('This View Once message is no longer available', 410, {
         code: VIEW_ONCE_ALREADY_OPENED,
       })
     }
 
-    return new NextResponse(new Uint8Array(media.body), {
+    const headers: Record<string, string> = {
+      'Content-Type': media.contentType,
+      'Content-Disposition': `inline; filename="${encodeURIComponent(media.fileName)}"`,
+      'Cache-Control': 'no-store, no-cache, private, max-age=0',
+      Pragma: 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      // Allow the browser media element to seek via Range against this proxy when possible.
+      'Accept-Ranges': 'bytes',
+    }
+    if (media.contentLength) {
+      headers['Content-Length'] = media.contentLength
+    }
+
+    return new NextResponse(media.body, {
       status: 200,
-      headers: {
-        'Content-Type': media.contentType,
-        'Content-Disposition': `inline; filename="${encodeURIComponent(media.fileName)}"`,
-        'Cache-Control': 'no-store, no-cache, private, max-age=0',
-        Pragma: 'no-cache',
-        'X-Content-Type-Options': 'nosniff',
-      },
+      headers,
     })
   } catch (error: any) {
     if (error.message === 'Unauthorized' || error.message === 'Missing Authorization header') {

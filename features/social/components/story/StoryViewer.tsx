@@ -37,6 +37,10 @@ import { apiClient } from '@/lib/api-client'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
 import { useFloatingEmojiReactions } from '@/shared/hooks/useFloatingEmojiReactions'
 import StoryLinkCard from './StoryLinkCard'
+import { prefetchCdnVideo, resolveVideoPreload, retryVideoLoad } from '@/shared/lib/cdnVideo'
+import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
+import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 import {
   extractStoryLink,
   isLightStoryBackground,
@@ -106,6 +110,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const showViewers = activeSheet === 'viewers'
 
   const videoRef = useRef<HTMLVideoElement>(null)
+  const videoRetryRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement>(null)
   const storyReactionContainerRef = useRef<HTMLDivElement>(null)
   const floatingReactions = useFloatingEmojiReactions(storyReactionContainerRef)
@@ -153,6 +158,27 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       onClose()
     }
   }, [currentIndex, stories.length, onClose])
+
+  useEffect(() => {
+    videoRetryRef.current = 0
+    const next = stories[currentIndex + 1]
+    if (
+      next?.media_type === 'video' &&
+      next.media_url &&
+      isBunnyStreamVideoUrl(next.media_url)
+    ) {
+      prefetchCdnVideo(next.media_url)
+    }
+  }, [stories, currentIndex])
+
+  const currentStreamUrl =
+    currentStory?.media_type === 'video' &&
+    currentStory.media_url &&
+    isBunnyStreamVideoUrl(currentStory.media_url)
+      ? currentStory.media_url
+      : null
+
+  useCdnHlsVideo(videoRef, currentStreamUrl, { autoPlay: true })
 
   const goToPrev = useCallback(() => {
     if (currentIndex > 0) {
@@ -539,15 +565,16 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   </div>
                 )}
               </div>
-            ) : currentStory.media_type === 'video' ? (
+            ) : currentStory.media_type === 'video' && currentStreamUrl ? (
               <video
                 ref={videoRef}
-                src={currentStory.media_url ?? undefined}
+                src={isHlsUrl(currentStreamUrl) ? undefined : currentStreamUrl}
                 className="absolute inset-0 w-full h-full object-contain"
                 autoPlay
                 loop
                 muted={isMuted}
                 playsInline
+                preload={resolveVideoPreload('story', { isActive: true })}
                 onLoadedMetadata={(event) => {
                   const duration = event.currentTarget.duration
                   if (!Number.isFinite(duration) || duration <= 0) return
@@ -555,7 +582,17 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   storyDuration.current = durationMs
                   progressStartedAtRef.current = Date.now() - (progressRef.current / 100) * durationMs
                 }}
+                onError={() => {
+                  const video = videoRef.current
+                  if (!video || videoRetryRef.current >= 2) return
+                  videoRetryRef.current += 1
+                  void retryVideoLoad(video, { maxAttempts: 1 })
+                }}
               />
+            ) : currentStory.media_type === 'video' ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-black text-sm text-white/70">
+                Video unavailable
+              </div>
             ) : (
               <img
                 src={currentStory.media_url ?? undefined}

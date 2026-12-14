@@ -4,11 +4,12 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2 } from '@/shared/icons'
 import { PostDetailVideo } from '@/features/social/components/PostDetailVideo'
 
-const isImageFile = (url: string) =>
-  /\.(jpg|jpeg|png|gif|webp|bmp|svg|jfif|avif)(\?|#|$)/i.test(url)
+import { isBunnyStreamVideoUrl, isImageMediaUrl } from '@/shared/lib/mediaUrl'
 
-const isVideoFile = (url: string) =>
-  /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)(\?|#|$)/i.test(url)
+const isImageFile = (url: string) =>
+  isImageMediaUrl(url) && !isBunnyStreamVideoUrl(url)
+
+const isVideoFile = (url: string) => isBunnyStreamVideoUrl(url)
 
 interface PostTheaterMediaProps {
   urls: string[]

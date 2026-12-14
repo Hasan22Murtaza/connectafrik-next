@@ -10,7 +10,6 @@ import {
   BookmarkX,
   Repeat2,
   Globe,
-  Play,
   Flag,
   EyeOff,
 } from '@/shared/icons';
@@ -38,6 +37,11 @@ import { PostDetailVideo } from "@/features/social/components/PostDetailVideo";
 import { PostLocationCheckIn } from "@/features/social/components/PostLocationCheckIn";
 import { parsePostLocation } from "@/features/social/utils/postLocation";
 import { sanitizePostFeeling } from "@/features/social/utils/postFeeling";
+import {
+  isBunnyStreamVideoUrl,
+  isImageMediaUrl,
+  isVideoMediaUrl,
+} from "@/shared/lib/mediaUrl";
 interface Post {
   id: string;
   content: string;
@@ -581,13 +585,10 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
     setImageViewerOpen(true);
   };
 
-  const isImageFile = (url: string): boolean => {
-    return /\.(jpg|jpeg|png|gif|webp|bmp|svg|jfif|avif)(\?|#|$)/i.test(url);
-  };
+  const isImageFile = (url: string): boolean =>
+    isImageMediaUrl(url) && !isBunnyStreamVideoUrl(url);
 
-  const isVideoFile = (url: string): boolean => {
-    return /\.(mp4|webm|ogg|avi|mov|wmv|flv|mkv)(\?|#|$)/i.test(url);
-  };
+  const isVideoFile = (url: string): boolean => isBunnyStreamVideoUrl(url);
 
   const imageUrls = (post.media_urls || []).filter(isImageFile);
 
@@ -695,63 +696,14 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
       if (isDetail && layout === "single") {
         return <PostDetailVideo src={url} altIndex={index} />;
       }
-      if (feedVideoAutoplay) {
-        return (
-          <FeedPostVideo
-            id={`${post.id}-${index}`}
-            src={url}
-            layout={layout}
-            altIndex={index}
-          />
-        );
-      }
-      if (layout === "grid") {
-        return (
-          <div className="relative h-full w-full min-h-0 bg-black cursor-pointer group">
-            <video
-              src={url}
-              muted
-              playsInline
-              className="absolute inset-0 h-full w-full object-cover pointer-events-none"
-              preload="metadata"
-              onError={(e) => {
-                const target = e.target as HTMLVideoElement;
-                target.style.display = "none";
-              }}
-            >
-              Your browser does not support the video tag.
-            </video>
-            <div className="absolute inset-0 flex items-center justify-center transition-colors group-hover:bg-black/20">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
-                <Play className="h-6 w-6 translate-x-0.5" aria-hidden />
-              </span>
-            </div>
-          </div>
-        );
-      }
+      // FeedPostVideo uses the shared Video.js player (HLS via @videojs/hlsjs-video).
       return (
-        <div className="relative w-full bg-black cursor-pointer group">
-          <video
-            src={url}
-            muted
-            playsInline
-            className={`block w-full h-auto bg-black pointer-events-none ${
-              isDetail ? "max-h-[min(80dvh,720px)]" : "max-h-[min(70dvh,560px)]"
-            }`}
-            preload="metadata"
-            onError={(e) => {
-              const target = e.target as HTMLVideoElement;
-              target.style.display = "none";
-            }}
-          >
-            Your browser does not support the video tag.
-          </video>
-          <div className="absolute inset-0 flex items-center justify-center transition-colors group-hover:bg-black/20">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
-              <Play className="h-7 w-7 translate-x-0.5" aria-hidden />
-            </span>
-          </div>
-        </div>
+        <FeedPostVideo
+          id={`${post.id}-${index}`}
+          src={url}
+          layout={layout}
+          altIndex={index}
+        />
       );
     }
 
