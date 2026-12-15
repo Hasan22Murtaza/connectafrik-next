@@ -26,6 +26,7 @@ import toast from "react-hot-toast";
 import dynamic from "next/dynamic";
 import { apiClient, ApiError } from "@/lib/api-client";
 import ImageViewer from "@/shared/components/ui/ImageViewer";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 import CommentsSection from "./CommentsSection";
 import ChatRichTextRenderer from "@/features/chat/richtext/ChatRichTextRenderer";
 import PostEngagement from "@/shared/components/PostEngagement";
@@ -801,31 +802,16 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         <div className="flex items-center space-x-3 flex-1 min-w-0">
           <button
             onClick={handleUserProfileClick}
-            className="flex items-start space-x-3 flex-1 min-w-0 !no-underline"
+            className="flex space-x-2 flex-1 min-w-0 !no-underline items-center"
             style={{ textDecoration: 'none' }}
           >
-            {post.author.avatar_url ? (
-              <img
-                src={post.author.avatar_url}
-                alt={`${post.author.full_name}'s avatar`}
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover flex-shrink-0"
-                loading="lazy"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = "none";
-                  target.nextElementSibling?.classList.remove("hidden");
-                }}
-              />
-            ) : null}
-            <div
-              className={`w-8 h-8 sm:w-10 sm:h-10 bg-surface-tertiary rounded-full flex items-center justify-center flex-shrink-0 ${
-                post.author.avatar_url ? "hidden" : ""
-              }`}
-            >
-              <span className="text-content-secondary font-medium text-xs sm:text-sm">
-                {post.author.full_name.charAt(0).toUpperCase()}
-              </span>
-            </div>
+            <UserAvatar
+              name={post.author.full_name}
+              imageUrl={post.author.avatar_url}
+              alt={`${post.author.full_name}'s avatar`}
+              className="h-8 w-8 sm:h-10 sm:w-10 text-xs sm:text-sm"
+              textClassName="text-content-secondary font-medium"
+            />
             
             <div>
               {showLocationCheckIn && parsedLocation ? (
@@ -1302,25 +1288,13 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             >
               {post.reposted_post.author ? (
                 <div className="flex items-center gap-2 mb-2 min-w-0">
-                      <img
-                        src={post.reposted_post?.author?.avatar_url || ""}
-                        alt={post.reposted_post?.author?.full_name || "User"}
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          e.currentTarget.nextElementSibling?.classList.remove("hidden");
-                        }}
-                        className={`h-8 w-8 rounded-full object-cover ${
-                          post.reposted_post?.author?.avatar_url ? "" : "hidden"
-                        }`}
-                      />
-
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full bg-surface-tertiary text-xs font-medium text-content-secondary ${
-                          post.reposted_post?.author?.avatar_url ? "hidden" : ""
-                        }`}
-                      >
-                        {post.reposted_post?.author?.full_name?.charAt(0)?.toUpperCase() || "U"}
-                      </div>
+                  <UserAvatar
+                    name={post.reposted_post.author.full_name}
+                    imageUrl={post.reposted_post.author.avatar_url}
+                    alt={`${post.reposted_post.author.full_name}'s avatar`}
+                    className="h-8 w-8 text-xs"
+                    textClassName="text-content-secondary font-medium"
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-content">
                       {post.reposted_post.author.full_name}
@@ -1340,14 +1314,21 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
               ) : null}
               {post.reposted_post.media_urls &&
                 post.reposted_post.media_urls.length > 0 &&
-                isImageFile(post.reposted_post.media_urls[0]) && (
+                (isImageFile(post.reposted_post.media_urls[0]) ? (
                   <img
                     src={post.reposted_post.media_urls[0]}
                     alt=""
-                    className="mt-2 max-h-48 w-full rounded-lg object-cover"
+                    className="mt-2 block h-auto max-h-[560px] w-full rounded-lg object-contain"
                     loading="lazy"
                   />
-                )}
+                ) : isVideoFile(post.reposted_post.media_urls[0]) ? (
+                  <div
+                    className="mt-2"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {renderMedia(post.reposted_post.media_urls[0], 0, "single")}
+                  </div>
+                ) : null)}
             </div>
           ) : post.repost_of_id ? (
             <p className="mb-3 text-sm text-content-secondary italic">

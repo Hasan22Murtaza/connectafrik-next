@@ -564,7 +564,7 @@
 }
 .chat-rt-hashtag {
   font-weight: 600;
-  color: #2563eb;
+  color: var(--primary-600);
 }
 .dark .chat-rt-hashtag {
   color: #93c5fd;

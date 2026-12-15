@@ -4,6 +4,8 @@ import { formatDistanceToNow } from 'date-fns'
 import { Send, Trash2, Flag, Smile, Edit2, Check, X, Loader2, CheckCircle } from '@/shared/icons'
 import { useComments, Comment, CommentAttachment, CommentAttachmentInput, UpdateCommentPayload } from '@/shared/hooks/useComments'
 import { useAuth } from '@/contexts/AuthContext'
+import { useProfile } from '@/shared/hooks/useProfile'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 import EmojiPicker from '@/shared/components/ui/EmojiPicker'
 import TextFieldSelectionToolbar from '@/features/chat/richtext/TextFieldSelectionToolbar'
 import ChatRichTextRenderer from '@/features/chat/richtext/ChatRichTextRenderer'
@@ -78,11 +80,6 @@ const getUserDisplayName = (user: User | null): string => {
   return 'CribsTalk member'
 }
 
-const getUserInitial = (user: User | null): string => {
-  const displayName = getUserDisplayName(user)
-  return displayName.charAt(0).toUpperCase() || 'C'
-}
-
 const CommentsSection: React.FC<CommentsSectionProps> = ({
   postId,
   isOpen,
@@ -96,6 +93,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
   onCommentCountChange,
 }) => {
   const { user } = useAuth()
+  const { profile } = useProfile()
   const {
     comments,
     loading,
@@ -122,15 +120,14 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
   const newCommentInputRef = useRef<HTMLTextAreaElement | null>(null)
   const draftAttachmentsRef = useRef<ComposerAttachment[]>([])
 
-  const commenterInitial = useMemo(() => getUserInitial(user), [user])
   const commenterAvatarUrl = useMemo(() => {
     const meta = user?.user_metadata as Record<string, unknown> | undefined
     const fromMeta =
       (typeof meta?.avatar_url === 'string' && meta.avatar_url) ||
       (typeof meta?.picture === 'string' && meta.picture) ||
       null
-    return fromMeta
-  }, [user])
+    return profile?.avatar_url || fromMeta
+  }, [profile?.avatar_url, user])
 
   const composerHasContent = newComment.trim().length > 0 || draftAttachments.length > 0
 
@@ -390,18 +387,11 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
           }`}
         >
           {/* Avatar */}
-          {commenterAvatarUrl ? (
-            <img
-              src={commenterAvatarUrl}
-              alt=""
-              className="h-8 w-8 rounded-full object-cover flex-shrink-0"
-              onError={handleProfileImageError}
-            />
-          ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600 flex-shrink-0">
-              {commenterInitial}
-            </div>
-          )}
+          <UserAvatar
+            name={profile?.full_name || getUserDisplayName(user)}
+            imageUrl={commenterAvatarUrl}
+            className="h-8 w-8 text-xs"
+          />
 
           {/* Input bubble */}
           <form onSubmit={handleSubmitComment} className="relative flex flex-1 items-center">
