@@ -31,7 +31,7 @@ export type KrispNoiseCancellationState = {
 type UseKrispNoiseCancellationOptions = {
   /** When false, skip attach/cleanup work (e.g. modal closed). */
   active?: boolean;
-  /** Mic publish state — filter pauses while muted to save CPU. */
+  /** Mic publish state - filter pauses while muted to save CPU. */
   microphoneEnabled?: boolean;
   /** Default preference when supported. */
   defaultEnabled?: boolean;
@@ -73,7 +73,7 @@ export function useKrispNoiseCancellation(
   microphoneEnabledRef.current = microphoneEnabled;
   const supportStatusRef = useRef(supportStatus);
   supportStatusRef.current = supportStatus;
-  /** Bumped only for attach/detach cancellation — not for mute sync. */
+  /** Bumped only for attach/detach cancellation - not for mute sync. */
   const attachEpochRef = useRef(0);
   const supportCheckedRef = useRef(false);
   const syncInFlightRef = useRef(false);
@@ -109,7 +109,7 @@ export function useKrispNoiseCancellation(
     async (track: LocalAudioTrack) => {
       if (!active || supportStatusRef.current === 'unsupported') return;
 
-      // Already attached to this track instance — only refresh enable state.
+      // Already attached to this track instance - only refresh enable state.
       if (attachedTrackRef.current === track && processorRef.current) {
         await applyEnabledState();
         return;

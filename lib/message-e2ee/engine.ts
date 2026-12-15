@@ -23,7 +23,7 @@ export type EncryptResult =
   | { mode: 'fallback'; reason: string }
   | {
       mode: 'signal'
-      /** Raw Signal body only — never a JSON pack. */
+      /** Raw Signal body only - never a JSON pack. */
       ciphertext: string
       senderDeviceId: string
       e2eeVersion: typeof SIGNAL_E2EE_VERSION
@@ -284,7 +284,7 @@ async function accountUserId(): Promise<string> {
 }
 
 export async function decryptStoredMessage(message: ChatMessage): Promise<ChatMessage> {
-  // Legacy Megolm / inactive Signal: keep stored content (DB codec) — never a lock placeholder.
+  // Legacy Megolm / inactive Signal: keep stored content (DB codec) - never a lock placeholder.
   if (message.e2ee_version === LEGACY_MEGOLM_VERSION) {
     return { ...message, e2ee_locked: false }
   }
@@ -386,7 +386,7 @@ export async function decryptStoredMessage(message: ChatMessage): Promise<ChatMe
       messageId: message.id,
       reason: error instanceof Error ? error.name : 'error',
     })
-    // Fall back to DB-stored content (messageCodec) — do not show a lock placeholder.
+    // Fall back to DB-stored content (messageCodec) - do not show a lock placeholder.
     return { ...message, e2ee_locked: false }
   }
 }

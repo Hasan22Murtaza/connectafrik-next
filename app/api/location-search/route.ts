@@ -43,8 +43,8 @@ type GeocodeResponse = {
 }
 
 /**
- * GET /api/location-search?q=&sessionToken= — Place Autocomplete (legacy JSON).
- * GET /api/location-search?placeId=&sessionToken= — Place Details → structured location.
+ * GET /api/location-search?q=&sessionToken= - Place Autocomplete (legacy JSON).
+ * GET /api/location-search?placeId=&sessionToken= - Place Details → structured location.
  */
 export async function GET(request: NextRequest) {
   try {

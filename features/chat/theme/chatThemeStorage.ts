@@ -2,7 +2,7 @@
  * Device-local chat theme persistence.
  *
  * CribsTalk runs as Next.js + Capacitor (web), so preferences use
- * `localStorage` — the browser equivalent of React Native AsyncStorage.
+ * `localStorage` - the browser equivalent of React Native AsyncStorage.
  * Values never sync to Supabase / account / other devices.
  */
 
@@ -94,7 +94,7 @@ export function saveChatThemePreferences(prefs: ChatThemePreferences): void {
       JSON.stringify(sanitizeChatThemePreferences(prefs))
     );
   } catch {
-    // Quota / private mode — try again without custom wallpaper payload.
+    // Quota / private mode - try again without custom wallpaper payload.
     try {
       const slim = sanitizeChatThemePreferences({
         ...prefs,

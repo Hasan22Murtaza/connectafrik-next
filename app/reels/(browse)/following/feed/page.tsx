@@ -18,7 +18,7 @@ function toQuery(searchParams: Record<string, string | string[] | undefined>) {
   return `?${p.toString()}`
 }
 
-/** Legacy URL — redirects to the shared watch feed */
+/** Legacy URL - redirects to the shared watch feed */
 export default async function FollowingFeedRedirect({ searchParams }: Props) {
   const sp = await searchParams
   redirect(`/reels/feed${toQuery(sp)}`)

@@ -67,7 +67,7 @@ export default function GschDetailHeader({
   badges?: React.ReactNode
   subtitle?: React.ReactNode
   meta?: React.ReactNode
-  /** Page actions — shown in a ⋯ list menu at the top right */
+  /** Page actions - shown in a ⋯ list menu at the top right */
   menuItems?: GschDetailMenuItem[]
   /** Optional body content rendered inside the same header card */
   children?: React.ReactNode

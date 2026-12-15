@@ -45,7 +45,7 @@ function DetailRow({
 }
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return '—'
+  if (!dateString) return '-'
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -364,7 +364,7 @@ export default function AdminFeedbackDetailPage() {
               User information
             </h2>
             <DetailRow label="Name" value={displayName} />
-            <DetailRow label="Email" value={feedback.email || '—'} />
+            <DetailRow label="Email" value={feedback.email || '-'} />
             <DetailRow
               label="Account"
               value={

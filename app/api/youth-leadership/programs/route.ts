@@ -12,7 +12,7 @@ import {
 } from '@/lib/youth-leadership/auth'
 import { DEFAULT_APPLICATION_QUESTIONS } from '@/shared/types/youthLeadership'
 
-/** List/card fields only — detail route keeps full program rows. */
+/** List/card fields only - detail route keeps full program rows. */
 const PROGRAM_LIST_SELECT = `
   id, title, description, status, format, country, location_region,
   application_deadline, minimum_age, maximum_age, required_skills,

@@ -8,7 +8,7 @@ export interface NetworkQualityIndicatorProps {
   quality?: ConnectionQuality;
   size?: 'sm' | 'md';
   showLabel?: boolean;
-  /** Skip the extra dark pill — use inside an already-tinted chip. */
+  /** Skip the extra dark pill - use inside an already-tinted chip. */
   embedded?: boolean;
   /** Bar colors for a light/white surface instead of the dark tile chip. */
   tone?: 'onDark' | 'onLight';

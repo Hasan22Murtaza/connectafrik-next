@@ -11,7 +11,7 @@ import {
   emptyReelPage,
 } from '@/lib/reels/listHelpers'
 
-/** GET /api/reels/following — reels from creators the viewer follows */
+/** GET /api/reels/following - reels from creators the viewer follows */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)

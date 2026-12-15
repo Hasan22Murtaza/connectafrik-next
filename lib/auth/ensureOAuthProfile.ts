@@ -188,7 +188,7 @@ export async function ensureOAuthProfile(
   })
 
   if (insertError) {
-    // Concurrent OAuth callback — treat unique/duplicate as already created.
+    // Concurrent OAuth callback - treat unique/duplicate as already created.
     if (insertError.code === '23505') {
       return { created: false, profileId: user.id }
     }

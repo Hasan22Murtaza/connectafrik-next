@@ -21,7 +21,7 @@ import type {
 } from "../services/monitoringService";
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -31,7 +31,7 @@ function formatDate(dateString: string | null | undefined) {
 }
 
 function formatDuration(seconds: number | null | undefined) {
-  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "—";
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "-";
   if (seconds < 60) return `${Math.round(seconds)}s`;
   const mins = seconds / 60;
   if (mins < 60) return `${mins.toFixed(1)} min`;
@@ -122,7 +122,7 @@ export function AdminRecentCallsCard({ calls }: { calls: MonitoringCallRow[] }) 
                         {call.initiator_name || call.initiator_username || "User"}
                       </Link>
                     ) : (
-                      "—"
+                      "-"
                     )}
                   </AdminTableCell>
                   <AdminTableCell className="capitalize text-gray-600">
@@ -187,7 +187,7 @@ export function AdminRecentContentCard({
                     </span>
                   </AdminTableCell>
                   <AdminTableCell className="text-gray-600">
-                    {item.creator_name || item.creator_username || "—"}
+                    {item.creator_name || item.creator_username || "-"}
                   </AdminTableCell>
                   <AdminTableCell className="capitalize text-gray-600">
                     {item.content_type}
@@ -202,7 +202,7 @@ export function AdminRecentContentCard({
                         {item.reports > 0 ? "Review" : "View"}
                       </Link>
                     ) : (
-                      <span className="text-sm text-gray-400">—</span>
+                      <span className="text-sm text-gray-400">-</span>
                     )}
                   </AdminTableCell>
                 </AdminTableRow>

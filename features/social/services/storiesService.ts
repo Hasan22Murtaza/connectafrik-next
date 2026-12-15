@@ -7,7 +7,7 @@ import type { Story } from '@/features/social/types/story'
 
 export type { Story } from '@/features/social/types/story'
 
-/** POST /api/stories — prefer same field names as GET/POST story response */
+/** POST /api/stories - prefer same field names as GET/POST story response */
 export interface CreateStoryData {
   caption?: string
   text_color?: string
@@ -256,7 +256,7 @@ export async function getStoryAnalytics(_userId: string): Promise<{
 }
 
 export async function cleanupExpiredStories(): Promise<void> {
-  // This is an admin operation — keep it server-side only.
+  // This is an admin operation - keep it server-side only.
   // Call via a cron job or admin endpoint, not from the client.
   console.warn('cleanupExpiredStories should be called from server-side only')
 }

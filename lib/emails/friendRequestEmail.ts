@@ -1,12 +1,11 @@
 import {
-  emailAccentBoxHtml,
-  emailBoxBodyHtml,
   emailButtonHtml,
   emailHeadlineHtml,
   emailHelpHtml,
   emailLeadHtml,
   emailSignOffHtml,
 } from './emailTheme'
+import { NotificationContent } from './NotificationContent'
 import { getAppBaseUrl } from './utils'
 import { getEmailCopy, t } from './content'
 
@@ -14,6 +13,8 @@ export type FriendRequestEmailDetails = {
   recipientName: string
   actorName: string
   actorId?: string
+  actorUsername?: string
+  profileImageUrl?: string
 }
 
 export function getFriendRequestReceivedEmailHtml(details: FriendRequestEmailDetails): string {
@@ -24,10 +25,11 @@ export function getFriendRequestReceivedEmailHtml(details: FriendRequestEmailDet
   return `
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
     ${emailLeadHtml(t(copy.lead, vars, true))}
-    ${emailAccentBoxHtml({
-      variant: 'info',
-      eyebrow: t(copy.eyebrow),
-      bodyHtml: emailBoxBodyHtml(t(copy.boxBody, vars, true)),
+    ${NotificationContent({
+      actorName: details.actorName,
+      actorUsername: details.actorUsername,
+      profileImageUrl: details.profileImageUrl,
+      messageHtml: t(copy.boxBody, vars, true),
     })}
     ${emailButtonHtml(url, t(copy.buttonLabel, vars, true))}
     ${emailHelpHtml()}
@@ -54,10 +56,11 @@ export function getFriendRequestAcceptedEmailHtml(details: FriendRequestEmailDet
   return `
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
     ${emailLeadHtml(t(copy.lead, vars, true))}
-    ${emailAccentBoxHtml({
-      variant: 'success',
-      eyebrow: t(copy.eyebrow),
-      bodyHtml: emailBoxBodyHtml(t(copy.boxBody, vars, true)),
+    ${NotificationContent({
+      actorName: details.actorName,
+      actorUsername: details.actorUsername,
+      profileImageUrl: details.profileImageUrl,
+      messageHtml: t(copy.boxBody, vars, true),
     })}
     ${emailButtonHtml(url, t(copy.buttonLabel, vars, true))}
     ${emailHelpHtml()}

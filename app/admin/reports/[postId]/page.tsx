@@ -38,7 +38,7 @@ import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
 import { isImageMediaUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return '—'
+  if (!dateString) return '-'
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -226,7 +226,7 @@ export default function AdminReportDetailPage() {
       </div>
 
       <AdminPageHeader
-        title={`Post #${shortId(detail.post_id)} — ${detail.report_count} Report${detail.report_count === 1 ? '' : 's'}`}
+        title={`Post #${shortId(detail.post_id)} - ${detail.report_count} Report${detail.report_count === 1 ? '' : 's'}`}
         icon={Flag}
         description={`Last reported ${formatDate(detail.last_reported_at)}`}
         action={
@@ -374,7 +374,7 @@ export default function AdminReportDetailPage() {
             <DetailRow label="Name" value={profileName(detail.post?.author)} />
             <DetailRow
               label="Username"
-              value={detail.post?.author?.username ? `@${detail.post.author.username}` : '—'}
+              value={detail.post?.author?.username ? `@${detail.post.author.username}` : '-'}
             />
             {detail.post?.author?.id && (
               <Link
@@ -392,7 +392,7 @@ export default function AdminReportDetailPage() {
             <DetailRow
               label="Username"
               value={
-                detail.latest_reporter?.username ? `@${detail.latest_reporter.username}` : '—'
+                detail.latest_reporter?.username ? `@${detail.latest_reporter.username}` : '-'
               }
             />
             <DetailRow label="First reported" value={formatDate(detail.first_reported_at)} />

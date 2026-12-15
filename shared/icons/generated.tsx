@@ -1,4 +1,4 @@
-/* Auto-generated from shared/icons/svg — do not edit by hand */
+/* Auto-generated from shared/icons/svg - do not edit by hand */
 import { createIcon } from "./createIcon";
 
 export const Activity = createIcon(

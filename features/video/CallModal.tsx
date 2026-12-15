@@ -1,5 +1,5 @@
 ﻿/**
- * Call entry surface — orchestrates pre-call (token, ringtone) and in-call (provider runtime).
+ * Call entry surface - orchestrates pre-call (token, ringtone) and in-call (provider runtime).
  *
  * Lives at the feature root (not in context/core/providers) because it is the top-level UI
  * shell that wraps provider SDKs (MeetingProvider / LiveKitRoom) before handing off to
@@ -85,7 +85,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
 
   /** Local participant's own name/avatar: callee uses recipient*, caller uses caller*.
    *  Computed here (not just at render time) so getToken() can stamp them onto
-   *  the LiveKit participant at token-mint time — without this, LiveKit's
+   *  the LiveKit participant at token-mint time - without this, LiveKit's
    *  AccessToken has no name/avatar to fall back to except the raw user id. */
   const localDisplayName = isIncoming
     ? decodedRecipientName && decodedRecipientName !== 'Unknown'
@@ -101,7 +101,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
 
   // ── Pre-call state ──────────────────────────────────────────────────────────
   const [token, setToken] = useState<string | null>(null);
-  /** Same as Supabase `profiles.id` / `call_sessions.participants` — VideoSDK `participantId`. */
+  /** Same as Supabase `profiles.id` / `call_sessions.participants` - VideoSDK `participantId`. */
   const [sdkParticipantUserId, setSdkParticipantUserId] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(
     roomIdHint ?? null,
@@ -121,7 +121,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
   const [resolvedE2ee, setResolvedE2ee] = useState(false);
   const [callMediaKey, setCallMediaKey] = useState<string | undefined>();
   const [sealedCall, setSealedCall] = useState(false);
-  // Only claim E2EE when the sealed (server-blind) path is active — not for
+  // Only claim E2EE when the sealed (server-blind) path is active - not for
   // the legacy shared metadata.e2eeKey that the server can also read.
   const endToEndEncrypted = sealedCall || e2eeSealedHint;
 
@@ -177,7 +177,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
 
   // ── Token fetcher ───────────────────────────────────────────────────────────
   // Identity is derived server-side from the Authorization bearer; do not send
-  // userId / displayName / avatarUrl — the token route ignores them.
+  // userId / displayName / avatarUrl - the token route ignores them.
   const getToken = useCallback(
     async (
       rid: string,
@@ -442,7 +442,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
   // ── Prewarm: do the join round-trip WHILE the phone is still ringing ───────
   // Ringing is 5-15s of otherwise idle time. Moving the token fetch (and its
   // getSession() round-trip) off the critical path after Accept is the bulk of
-  // the "receiver has to say hello three times" connect-latency complaint —
+  // the "receiver has to say hello three times" connect-latency complaint -
   // the outgoing path already does the equivalent (tokenHint/roomIdHint from
   // the caller's own bootstrap), this closes the gap for the callee.
   useEffect(() => {
@@ -452,13 +452,13 @@ const CallModal: React.FC<CallModalProps> = (props) => {
     pending.catch(() => {}); // handleAccept re-awaits and handles the real error
     prewarmRef.current = pending;
     return () => {
-      // Ring ended without Accept (declined/missed/closed) — drop it so a stale
+      // Ring ended without Accept (declined/missed/closed) - drop it so a stale
       // token from a prior ring is never reused for a later Accept.
       prewarmRef.current = null;
     };
   }, [isOpen, isIncoming, token, meetingId, getToken]);
 
-  // Acquire the microphone during ringing too — otherwise device wake-up (and
+  // Acquire the microphone during ringing too - otherwise device wake-up (and
   // on mobile, possibly a permission prompt) is serialized AFTER the token
   // fetch inside handleAccept instead of overlapping it.
   useEffect(() => {
@@ -475,7 +475,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
         prewarmStreamRef.current = stream;
       })
       .catch(() => {
-        // Denied or unavailable — the SDK will surface it normally on join.
+        // Denied or unavailable - the SDK will surface it normally on join.
       });
     return () => {
       cancelled = true;
@@ -546,7 +546,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
     };
   }, [isOpen, token, mediaProvider, wsUrl, callType, e2eeKeyHint, e2eeSealedHint, threadId, callIdHint]);
 
-  // ── Accept handler (incoming ring phase) — fetches token then shows meeting ─
+  // ── Accept handler (incoming ring phase) - fetches token then shows meeting ─
   const handleAccept = useCallback(async () => {
     if (isAcceptingCall || !meetingId) return;
     setIsAcceptingCall(true);
@@ -584,7 +584,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
         // Usually already settled by the time the user taps Accept -> ~0ms.
         resolved = prewarmRef.current ? await prewarmRef.current : await getToken(meetingId);
       } catch {
-        // Prewarm failed (e.g. session refreshed mid-ring) — retry inline so a
+        // Prewarm failed (e.g. session refreshed mid-ring) - retry inline so a
         // failed optimization can never break Accept itself.
         resolved = await getToken(meetingId);
       }
@@ -609,7 +609,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
     background: '#0b0b0b',
   } as const;
 
-  // ── Pre-call: incoming — keep this SAME shell through Answer until media
+  // ── Pre-call: incoming - keep this SAME shell through Answer until media
   //     is ready. Swapping to a second person/"Connecting…" tree after Accept
   //     looked like a second incoming call on the receiver.
   const incomingWaitingForMedia =
@@ -649,7 +649,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
     );
   }
 
-  // ── Pre-call: outgoing — connecting / error screen ─────────────────────────
+  // ── Pre-call: outgoing - connecting / error screen ─────────────────────────
   if (!token || !meetingId) {
     return (
       <div
@@ -776,7 +776,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
             // LiveKitMeetingContainer's own room-event listeners (Reconnecting/
             // Reconnected/Disconnected) own recovery for the established call;
             // surface this one visibly instead of silently dropping it.
-            toast.error(err?.message || 'Call connection issue — trying to recover');
+            toast.error(err?.message || 'Call connection issue - trying to recover');
           }}
         >
           <LiveKitMeetingContainer

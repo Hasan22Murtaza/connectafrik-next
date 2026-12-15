@@ -67,7 +67,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (message.view_once_opened) {
       const sameViewer = message.view_once_opened_by === user.id
-      // Reclaim while Bunny storage still exists — a failed media load must not
+      // Reclaim while Bunny storage still exists - a failed media load must not
       // permanently burn the one view. Once complete() clears file_url, this fails.
       if (!sameViewer || !hasStoredMedia) {
         return errorResponse('This View Once message is no longer available', 409, {

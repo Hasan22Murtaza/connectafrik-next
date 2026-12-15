@@ -415,7 +415,7 @@ const StoriesBar: React.FC = () => {
     })))
   }, [normalizeStory, profile?.full_name, profile?.avatar_url, user?.user_metadata?.full_name, user?.user_metadata?.avatar_url])
 
-  // Initial load — shows skeleton only the first time
+  // Initial load - shows skeleton only the first time
   const loadStories = useCallback(async () => {
     if (!user?.id) return
 
@@ -436,7 +436,7 @@ const StoriesBar: React.FC = () => {
     }
   }, [user?.id, processStoryData])
 
-  // Silent background refresh — no skeleton, no flash
+  // Silent background refresh - no skeleton, no flash
   const refreshStories = useCallback(async () => {
     if (!user?.id) return
     try {
@@ -454,7 +454,7 @@ const StoriesBar: React.FC = () => {
     loadStories()
   }, [loadStories])
 
-  // Listen for new story created from the create page — push optimistically
+  // Listen for new story created from the create page - push optimistically
   useEffect(() => {
     const handleStoryCreated = (e: CustomEvent<Story>) => {
       const newStory = e.detail

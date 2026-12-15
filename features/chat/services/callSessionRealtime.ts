@@ -291,7 +291,7 @@ export function callSessionUpdateToChatMessage(
  * Used by both providers' "last participant left" / "media disconnected"
  * paths: a local view of zero remote participants can be OUR transport dying
  * (network blip, SDK error) rather than the call actually being over. Checking
- * the server's row — which every other participant is still updating — before
+ * the server's row - which every other participant is still updating - before
  * ending distinguishes "I fell off a call that's still live for everyone else"
  * from "the call is genuinely over", and is what should trigger a rejoin
  * attempt instead of an immediate end.

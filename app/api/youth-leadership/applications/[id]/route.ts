@@ -208,6 +208,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         data: {
           program_id: program.id,
           application_id: id,
+          program_name: program.title,
+          status: 'accepted',
           href: `/youth-leadership/programs/${program.id}`,
         },
       })
@@ -221,6 +223,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           program_id: program.id,
           application_id: id,
           status: nextStatus,
+          program_name: program.title,
           href: '/youth-leadership?tab=applications',
         },
       })

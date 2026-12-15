@@ -1,5 +1,5 @@
 /** Reserved tag prefixes for TradeHub listing metadata (stored in products.tags).
- *  Subcategory is stored on products.subcategory — not in tags.
+ *  Subcategory is stored on products.subcategory - not in tags.
  */
 
 export const URGENT_TAG = "urgent:true";
@@ -62,7 +62,7 @@ export type ListingMetaTagsInput = {
   userTags?: string[];
 };
 
-/** Build tags for create/update (fulfillment / contact / urgent only — not subcategory). */
+/** Build tags for create/update (fulfillment / contact / urgent only - not subcategory). */
 export function buildListingTags(input: ListingMetaTagsInput): string[] {
   const tags = stripReservedListingTags(
     (input.userTags || []).map((t) => t.trim()).filter(Boolean)

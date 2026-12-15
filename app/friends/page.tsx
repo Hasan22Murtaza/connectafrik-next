@@ -842,7 +842,7 @@ const FriendsPageContent: React.FC = () => {
           </div>
           {activeSection === "home" ? (
             <div className="space-y-8">
-              {/* Friend Requests Section — only shown when loading or there are requests */}
+              {/* Friend Requests Section - only shown when loading or there are requests */}
               {(loading || sentLoading || requests.length > 0 || sentRequests.length > 0) && (
                 <div>
                   <div className="flex items-center justify-between mb-2">

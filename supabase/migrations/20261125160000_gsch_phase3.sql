@@ -1,4 +1,4 @@
--- Global Sister Cities Partnership Hub (GSCH) — Phase 3
+-- Global Sister Cities Partnership Hub (GSCH) - Phase 3
 -- Additive only. Investment marketplace + business connection centre.
 -- Reuses set_updated_at, gsch_is_platform_admin, gsch_is_org_member.
 
@@ -96,7 +96,7 @@ CREATE INDEX IF NOT EXISTS idx_gsch_project_saves_project
   ON public.gsch_project_saves (project_id);
 
 -- ---------------------------------------------------------------------------
--- Project applications (express interest / request info — NOT payments)
+-- Project applications (express interest / request info - NOT payments)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.gsch_project_applications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

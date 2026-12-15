@@ -1,11 +1,13 @@
 {
   "shared": {
     "brand": "CribsTalk",
-    "tagline": "Home for Every Voice",
+    "tagline": "Where Every Voice Finds a Home",
     "teamName": "The CribsTalk team",
     "defaultHeaderTitle": "CribsTalk",
     "defaultHeaderSubtitle": "Where Every Voice Finds a Home",
     "copyright": "© {{year}} CribsTalk. All rights reserved.",
+    "copyrightCompany": "© {{year}} {{companyName}}. All rights reserved.",
+    "companyName": "Allora Digital Group LLC",
     "automatedNote": "This is an automated email. Please do not reply to this message.",
     "needHelp": "Need help?",
     "visitHelpCenter": "Visit our help center",
@@ -13,7 +15,7 @@
     "questionsVisitPrefix": "Questions? Visit our",
     "helpCenterLabel": "help center",
     "or": "or",
-    "textTeamSignOff": "— The CribsTalk team"
+    "textTeamSignOff": "The CribsTalk team"
   },
   "labels": {
     "device": "Device",
@@ -48,7 +50,7 @@
       "headerSubtitle": "Your journey with communities worldwide starts here",
       "preheader": "Your account is ready. Open the app to finish your profile and explore the feed.",
       "headline": "Welcome, {{userName}}",
-      "lead": "Thanks for joining CribsTalk. Your profile is live — here are a few quick wins to explore the community.",
+      "lead": "Thanks for joining CribsTalk. Your profile is live — here are a few quiet first steps to settle in.",
       "buttonLabel": "Go to your feed",
       "secondaryLinkLabel": "Edit your profile",
       "signOff": "Glad you’re here.",
@@ -64,15 +66,15 @@
           "description": "See posts from people and groups you care about."
         },
         {
-          "title": "Discover the marketplace",
-          "description": "Shop and sell products and services from creators and businesses worldwide."
+          "title": "Discover TradeHub",
+          "description": "Browse products and services from creators and businesses worldwide."
         },
         {
           "title": "Join a group",
           "description": "Find communities around culture, business, and shared interests."
         }
       ],
-      "text": "Welcome to CribsTalk, {{userName}}!\n\nThanks for signing up. Your account is ready. Here’s what to try first:\n\n• Finish your profile — photo and bio help people find you.\n• Open your feed — see posts from your network.\n• Explore the marketplace — buy and sell with the community.\n• Join a group — connect around shared interests.\n\nGo to your feed: {{feedUrl}}\nEdit profile: {{profileUrl}}\n\n{{helpLine}}— The CribsTalk team\n",
+      "text": "Welcome to CribsTalk, {{userName}}!\n\nThanks for signing up. Your account is ready. Here’s what to try first:\n\n• Finish your profile: photo and bio help people find you.\n• Open your feed: see posts from your network.\n• Explore the marketplace: buy and sell with the community.\n• Join a group: connect around shared interests.\n\nGo to your feed: {{feedUrl}}\nEdit profile: {{profileUrl}}\n\n{{helpLine}}The CribsTalk team\n",
       "badge": "Welcome"
     },
     "verifyEmail": {
@@ -84,7 +86,7 @@
       "lead": "Click the button below to verify your email address and activate your account:",
       "buttonLabel": "Verify your email",
       "footerFallbackLink": "If the button doesn't work, copy and paste this link into your browser:",
-      "text": "Verify your email\n\nClick the link below to verify your email address and activate your CribsTalk account:\n\n{{confirmationUrl}}\n\nCribsTalk — Home for Every Voice\n\nThis is an automated email. Please do not reply to this message.",
+      "text": "Verify your email\n\nClick the link below to verify your email address and activate your CribsTalk account:\n\n{{confirmationUrl}}\n\nCribsTalk: Where Every Voice Finds a Home\n\nThis is an automated email. Please do not reply to this message.",
       "badge": "Verify"
     },
     "otp": {
@@ -96,7 +98,7 @@
         "headerSubtitle": "One step left to activate your account",
         "codeHint": "Use the verification code below. It expires in 10 minutes.",
         "ignoreHint": "If you did not request this code, you can safely ignore this email.",
-        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nCribsTalk — Home for Every Voice",
+        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nCribsTalk: Where Every Voice Finds a Home",
         "badge": "Verify"
       },
       "login": {
@@ -107,7 +109,7 @@
         "headerSubtitle": "Confirm it’s you to continue",
         "codeHint": "Use the verification code below. It expires in 10 minutes.",
         "ignoreHint": "If you did not request this code, you can safely ignore this email.",
-        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nCribsTalk — Home for Every Voice",
+        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nCribsTalk: Where Every Voice Finds a Home",
         "badge": "Sign in"
       },
       "two_factor": {
@@ -118,7 +120,7 @@
         "headerSubtitle": "A second step to protect your account",
         "codeHint": "Use the verification code below. It expires in 10 minutes.",
         "ignoreHint": "If you did not try to sign in, change your password and review active sessions.",
-        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not try to sign in, change your password and review active sessions.\n\nCribsTalk — Home for Every Voice",
+        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not try to sign in, change your password and review active sessions.\n\nCribsTalk: Where Every Voice Finds a Home",
         "badge": "Security"
       },
       "recovery": {
@@ -129,7 +131,7 @@
         "headerSubtitle": "Use this code to choose a new password",
         "codeHint": "Use the verification code below. It expires in 10 minutes.",
         "ignoreHint": "If you did not request this code, you can safely ignore this email.",
-        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nCribsTalk — Home for Every Voice",
+        "text": "{{headline}}\n\nYour verification code is: {{code}}\n\nThis code expires in 10 minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nCribsTalk: Where Every Voice Finds a Home",
         "badge": "Security"
       }
     },
@@ -139,12 +141,12 @@
       "headerSubtitle": "A security update for your account",
       "preheader": "This is a security notice that your CribsTalk password was updated.",
       "headline": "Your password was changed",
-      "lead": "Hi {{userName}} — this is a confirmation that the password on your CribsTalk account was just updated.",
+      "lead": "Hi {{userName}}, this is a confirmation that the password on your CribsTalk account was just updated.",
       "eyebrow": "Didn’t make this change?",
       "boxBody": "If this wasn’t you, reset your password immediately and contact support. Someone else may have access to your account.",
       "buttonLabel": "Review account security",
       "signOff": "Stay safe,",
-      "text": "Your password was changed\n\nHi {{userName}},\n\nThis is a confirmation that the password on your CribsTalk account was just updated.\n\nIf you did not make this change, reset your password immediately and contact support.\n\nAccount settings: {{settingsUrl}}\n\n— The CribsTalk team\n",
+      "text": "Your password was changed\n\nHi {{userName}},\n\nThis is a confirmation that the password on your CribsTalk account was just updated.\n\nIf you did not make this change, reset your password immediately and contact support.\n\nAccount settings: {{settingsUrl}}\n\nThe CribsTalk team\n",
       "badge": "Security"
     },
     "newLoginAlert": {
@@ -153,12 +155,12 @@
       "headerSubtitle": "We noticed a new sign-in",
       "preheader": "New sign-in from {{deviceLabel}}. If this wasn’t you, secure your account.",
       "headline": "New sign-in to your account",
-      "lead": "Hi {{userName}} — we noticed a new sign-in on your CribsTalk account.",
+      "lead": "Hi {{userName}}, we noticed a new sign-in on your CribsTalk account.",
       "eyebrow": "Wasn’t you?",
       "boxBody": "Change your password and review active sessions. If this was you, you can ignore this email.",
       "buttonLabel": "Review sessions",
       "signOff": "Stay safe,",
-      "text": "New sign-in to your account\n\nHi {{userName}},\n\nWe noticed a new sign-in on your CribsTalk account.\n\nDevice: {{deviceLabel}}\n{{ipLine}}When: {{timeLabel}}\n\nIf this wasn’t you, change your password and review active sessions: {{settingsUrl}}\n\n— The CribsTalk team\n",
+      "text": "New sign-in to your account\n\nHi {{userName}},\n\nWe noticed a new sign-in on your CribsTalk account.\n\nDevice: {{deviceLabel}}\n{{ipLine}}When: {{timeLabel}}\n\nIf this wasn’t you, change your password and review active sessions: {{settingsUrl}}\n\nThe CribsTalk team\n",
       "badge": "Security"
     },
     "friendRequestReceived": {
@@ -167,12 +169,12 @@
       "headerSubtitle": "{{actorName}} wants to connect",
       "preheader": "Accept or decline {{actorName}}’s request on CribsTalk.",
       "headline": "{{actorName}} sent you a friend request",
-      "lead": "Hi {{recipientName}} — {{actorName}} wants to connect with you on CribsTalk.",
+      "lead": "Hi {{recipientName}}, {{actorName}} wants to connect with you on CribsTalk.",
       "eyebrow": "Next step",
       "boxBody": "Open your requests to accept or decline. You choose who joins your network.",
       "buttonLabel": "View friend request",
       "signOff": "See you in the community,",
-      "text": "Friend request from {{actorName}}\n\nHi {{recipientName}},\n\n{{actorName}} sent you a friend request on CribsTalk.\n\nView request: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Friend request from {{actorName}}\n\nHi {{recipientName}},\n\n{{actorName}} sent you a friend request on CribsTalk.\n\nView request: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Friends"
     },
     "friendRequestAccepted": {
@@ -181,12 +183,12 @@
       "headerSubtitle": "{{actorName}} accepted your request",
       "preheader": "You’re now connected with {{actorName}} on CribsTalk.",
       "headline": "{{actorName}} accepted your request",
-      "lead": "Hi {{recipientName}} — you’re now connected with {{actorName}} on CribsTalk.",
+      "lead": "Hi {{recipientName}}, you’re now connected with {{actorName}} on CribsTalk.",
       "eyebrow": "You’re connected",
       "boxBody": "Say hello, follow their posts, or share an update with your network.",
       "buttonLabel": "View {{actorName}}'s profile",
       "signOff": "Glad you’re connecting,",
-      "text": "Friend request accepted\n\nHi {{recipientName}},\n\n{{actorName}} accepted your friend request on CribsTalk. You’re now connected.\n\nView profile: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Friend request accepted\n\nHi {{recipientName}},\n\n{{actorName}} accepted your friend request on CribsTalk. You’re now connected.\n\nView profile: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Connected"
     },
     "familyChildTurned16": {
@@ -195,12 +197,12 @@
       "headerSubtitle": "{{childName}} turned 16",
       "preheader": "{{childName}} is 16 or older. You can change their status from Child to Teen.",
       "headline": "{{childName}} is now 16+",
-      "lead": "Hi {{parentName}} — {{childName}} has reached age 16. You can change their family status from Child to Teen if you want.",
+      "lead": "Hi {{parentName}}, {{childName}} has reached age 16. You can change their family status from Child to Teen if you want.",
       "eyebrow": "Optional next step",
       "boxBody": "Teen status keeps them in your family without parental monitoring unless they choose to allow it.",
       "buttonLabel": "Open Family Circle",
       "signOff": "Looking after families,",
-      "text": "{{childName}} is now 16+\n\nHi {{parentName}},\n\n{{childName}} has reached age 16 on CribsTalk. You can change their family status from Child to Teen if you want.\n\nOpen Family Circle: {{url}}\n\n— The CribsTalk team\n",
+      "text": "{{childName}} is now 16+\n\nHi {{parentName}},\n\n{{childName}} has reached age 16 on CribsTalk. You can change their family status from Child to Teen if you want.\n\nOpen Family Circle: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Family"
     },
     "familyParentVerification": {
@@ -209,12 +211,12 @@
       "headerSubtitle": "Action needed",
       "preheader": "Please verify a family request for {{childName}}.",
       "headline": "Please verify this family request",
-      "lead": "Hi {{parentName}} — you need to {{actionLabel}} for {{childName}}.",
+      "lead": "Hi {{parentName}}, you need to {{actionLabel}} for {{childName}}.",
       "eyebrow": "Secure confirmation",
       "boxBody": "This link expires in 48 hours. If you did not expect this request, you can ignore the email.",
       "buttonLabel": "Verify request",
       "signOff": "Keeping families safe,",
-      "text": "Family verification\n\nHi {{parentName}},\n\nPlease {{actionLabel}} for {{childName}} on CribsTalk.\n\nVerify: {{url}}\n\nThis link expires in 48 hours.\n\n— The CribsTalk team\n",
+      "text": "Family verification\n\nHi {{parentName}},\n\nPlease {{actionLabel}} for {{childName}} on CribsTalk.\n\nVerify: {{url}}\n\nThis link expires in 48 hours.\n\nThe CribsTalk team\n",
       "badge": "Family"
     },
     "groupInvite": {
@@ -228,7 +230,7 @@
       "buttonLabel": "Accept invitation",
       "hint": "Open the group to accept the invitation and see posts, members, and upcoming events.",
       "signOff": "See you in the group,",
-      "text": "You're invited to {{groupName}}\n\n{{inviterName}} invited you to join {{groupName}} on CribsTalk.\n{{messageBlock}}\nAccept the invitation: {{groupUrl}}\n{{supportLine}}\n— The CribsTalk team\n",
+      "text": "You're invited to {{groupName}}\n\n{{inviterName}} invited you to join {{groupName}} on CribsTalk.\n{{messageBlock}}\nAccept the invitation: {{groupUrl}}\n{{supportLine}}\nThe CribsTalk team\n",
       "badge": "Invite"
     },
     "groupJoinRequest": {
@@ -237,12 +239,12 @@
       "headerSubtitle": "{{groupName}}",
       "preheader": "Review the request to join {{groupName}}.",
       "headline": "New group join request",
-      "lead": "Hi {{recipientName}} — {{actorName}} requested to join {{groupName}}.",
+      "lead": "Hi {{recipientName}}, {{actorName}} requested to join {{groupName}}.",
       "eyebrow": "Action needed",
       "boxBody": "Review the request and approve or decline membership for this group.",
       "buttonLabel": "Review join request",
       "signOff": "Thanks for looking after your group,",
-      "text": "Group join request\n\nHi {{recipientName}},\n\n{{actorName}} requested to join {{groupName}} on CribsTalk.\n\nReview request: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Group join request\n\nHi {{recipientName}},\n\n{{actorName}} requested to join {{groupName}} on CribsTalk.\n\nReview request: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Group"
     },
     "groupRequestApproved": {
@@ -251,12 +253,12 @@
       "headerSubtitle": "{{groupName}}",
       "preheader": "Your request to join {{groupName}} was approved.",
       "headline": "You’re in {{groupName}}",
-      "lead": "Hi {{recipientName}} — your request to join {{groupName}} was approved.",
+      "lead": "Hi {{recipientName}}, your request to join {{groupName}} was approved.",
       "eyebrow": "Welcome",
       "boxBody": "Open the group to see posts, members, and conversation.",
       "buttonLabel": "Open group",
       "signOff": "See you in the group,",
-      "text": "Group request approved\n\nHi {{recipientName}},\n\nYour request to join {{groupName}} was approved.\n\nOpen the group: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Group request approved\n\nHi {{recipientName}},\n\nYour request to join {{groupName}} was approved.\n\nOpen the group: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Approved"
     },
     "groupRequestRejected": {
@@ -265,12 +267,12 @@
       "headerSubtitle": "{{groupName}}",
       "preheader": "Your request to join {{groupName}} was not approved.",
       "headline": "Join request not approved",
-      "lead": "Hi {{recipientName}} — your request to join {{groupName}} was declined.",
+      "lead": "Hi {{recipientName}}, your request to join {{groupName}} was declined.",
       "eyebrow": "What this means",
       "boxBody": "You can browse other groups or request again later if the group allows it.",
       "buttonLabel": "View group",
       "signOff": "Thanks for understanding,",
-      "text": "Group request declined\n\nHi {{recipientName}},\n\nYour request to join {{groupName}} was declined. You can request again later if the group allows it.\n\nView group: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Group request declined\n\nHi {{recipientName}},\n\nYour request to join {{groupName}} was declined. You can request again later if the group allows it.\n\nView group: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Update"
     },
     "reportReceived": {
@@ -279,12 +281,12 @@
       "headerSubtitle": "A post needs moderation review",
       "preheader": "A post was reported for {{reasonLabel}}.",
       "headline": "A new report needs review",
-      "lead": "Hi {{adminName}} — a post was reported on CribsTalk and is waiting in the moderation queue.",
+      "lead": "Hi {{adminName}}, a post was reported on CribsTalk and is waiting in the moderation queue.",
       "eyebrow": "Please review",
       "boxBody": "Open the report to keep, remove, or take action on the account.",
       "buttonLabel": "Open report",
       "signOff": "Thank you,",
-      "text": "New report received\n\nHi {{adminName}},\n\nA post was reported on CribsTalk.\n\nReason: {{reasonLabel}}\n{{reporterLine}}Post ID: {{postId}}\n\nOpen report: {{url}}\n\n— The CribsTalk team\n",
+      "text": "New report received\n\nHi {{adminName}},\n\nA post was reported on CribsTalk.\n\nReason: {{reasonLabel}}\n{{reporterLine}}Post ID: {{postId}}\n\nOpen report: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Moderation"
     },
     "accountSuspended": {
@@ -293,13 +295,13 @@
       "headerSubtitle": "Access to CribsTalk is currently restricted",
       "preheader": "Your account is restricted. Contact support if you need help.",
       "headline": "Your account has been suspended",
-      "lead": "Hi {{userName}} — your CribsTalk account has been suspended and you cannot sign in right now.",
+      "lead": "Hi {{userName}}, your CribsTalk account has been suspended and you cannot sign in right now.",
       "eyebrow": "Reason",
       "fallbackEyebrow": "Account restricted",
       "fallbackBoxBody": "Your account does not currently follow CribsTalk community guidelines. You won’t be able to sign in until a moderator restores access.",
       "buttonLabel": "Contact support",
       "signOff": "If you have questions,",
-      "text": "Account suspended\n\nHi {{userName}},\n\nYour CribsTalk account has been suspended and you cannot sign in right now.\n{{reasonLine}}\nIf you believe this is a mistake, contact support: {{supportUrl}}\n\n— The CribsTalk team\n",
+      "text": "Account suspended\n\nHi {{userName}},\n\nYour CribsTalk account has been suspended and you cannot sign in right now.\n{{reasonLine}}\nIf you believe this is a mistake, contact support: {{supportUrl}}\n\nThe CribsTalk team\n",
       "badge": "Account"
     },
     "accountReactivated": {
@@ -308,12 +310,12 @@
       "headerSubtitle": "Welcome back to CribsTalk",
       "preheader": "Your account is active again. You can sign in as usual.",
       "headline": "Your account is active again",
-      "lead": "Hi {{userName}} — your CribsTalk account has been restored. You can sign in and use the community as usual.",
+      "lead": "Hi {{userName}}, your CribsTalk account has been restored. You can sign in and use the community as usual.",
       "eyebrow": "You’re back",
       "boxBody": "Please continue to follow community guidelines so your account stays in good standing.",
       "buttonLabel": "Sign in",
       "signOff": "Welcome back,",
-      "text": "Account reactivated\n\nHi {{userName}},\n\nYour CribsTalk account has been restored. You can sign in again.\n\nSign in: {{signinUrl}}\n\n— The CribsTalk team\n",
+      "text": "Account reactivated\n\nHi {{userName}},\n\nYour CribsTalk account has been restored. You can sign in again.\n\nSign in: {{signinUrl}}\n\nThe CribsTalk team\n",
       "badge": "Welcome back"
     },
     "orderConfirmation": {
@@ -321,17 +323,17 @@
       "headerTitle": "Payment Received!",
       "headerSubtitle": "Thank you for your purchase",
       "preheader": "We’ve got your order {{orderNumber}}. The seller has been notified.",
-      "headline": "Thanks, {{buyerName}} — you’re all set",
+      "headline": "Thanks, {{buyerName}}, you’re all set",
       "leadHtml": "We’ve received your payment for order <strong>{{orderNumber}}</strong>. The seller has been notified and will work on fulfilling it.",
       "summaryLabel": "Order summary",
       "quantityLabel": "Quantity: {{quantity}}",
       "statusLabel": "Paid",
       "eyebrow": "What happens next",
-      "boxBody": "The seller will prepare your package. When it ships, you’ll see updates here — and you can always check status in My orders.",
+      "boxBody": "The seller will prepare your package. When it ships, you’ll see updates here, and you can always check status in My orders.",
       "buttonLabel": "View order details",
       "recordsNote": "Save this email for your records.",
       "signOff": "With gratitude,",
-      "text": "Payment received — order {{orderNumber}}\n\nHi {{buyerName}},\n\nThanks for your purchase. We’ve received your payment and shared the details with the seller.\n\nWhat you ordered\n• {{productTitle}} × {{quantity}}\n\nPaid\n• {{amount}} — successful\n\nWhat happens next\n• The seller prepares your order\n• You’ll get tracking or updates when it ships\n• Track everything in My Orders: {{ordersUrl}}\n\n{{helpLine}}Thank you for supporting sellers on CribsTalk.\n\n— The CribsTalk team\n",
+      "text": "Payment received · order {{orderNumber}}\n\nHi {{buyerName}},\n\nThanks for your purchase. We’ve received your payment and shared the details with the seller.\n\nWhat you ordered\n• {{productTitle}} × {{quantity}}\n\nPaid\n• {{amount}}, successful\n\nWhat happens next\n• The seller prepares your order\n• You’ll get tracking or updates when it ships\n• Track everything in My Orders: {{ordersUrl}}\n\n{{helpLine}}Thank you for supporting sellers on CribsTalk.\n\nThe CribsTalk team\n",
       "badge": "Paid"
     },
     "orderReceived": {
@@ -340,7 +342,7 @@
       "headerSubtitle": "A new order is waiting for you",
       "preheader": "{{buyerName}} purchased {{productTitle}}. Open your dashboard to fulfill it.",
       "headline": "You’ve got a new order, {{sellerName}}",
-      "lead": "Nice work — someone just bought from your shop. Here’s what you need at a glance.",
+      "lead": "Nice work. Someone just bought from your shop. Here’s what you need at a glance.",
       "saleLabel": "Sale",
       "itemLabel": "Item",
       "quantityField": "Quantity",
@@ -350,13 +352,13 @@
       "buttonLabel": "Open order in dashboard",
       "signOff": "Keep selling,",
       "automatedSellerNote": "This is an automated message about activity on your seller account.",
-      "text": "New order — {{orderNumber}}\n\nHi {{sellerName}},\n\nYou have a new sale on CribsTalk.\n\n{{productTitle}} × {{quantity}}\nBuyer: {{buyerName}}\nTotal: {{amount}}\n\nNext steps: confirm details if needed, ship the order, and update the status in your dashboard.\n\nView order: {{ordersUrl}}\n{{supportLine}}\n— The CribsTalk team\n",
+      "text": "New order · {{orderNumber}}\n\nHi {{sellerName}},\n\nYou have a new sale on CribsTalk.\n\n{{productTitle}} × {{quantity}}\nBuyer: {{buyerName}}\nTotal: {{amount}}\n\nNext steps: confirm details if needed, ship the order, and update the status in your dashboard.\n\nView order: {{ordersUrl}}\n{{supportLine}}\nThe CribsTalk team\n",
       "badge": "New sale"
     },
     "orderStatus": {
       "buttonLabel": "View order",
       "signOff": "Thank you for shopping with CribsTalk,",
-      "textTitle": "Order update — {{orderNumber}}",
+      "textTitle": "Order update · {{orderNumber}}",
       "confirmed": {
         "subject": "Order {{orderNumber}} confirmed",
         "headerTitle": "Order confirmed",
@@ -534,12 +536,12 @@
       "headerSubtitle": "We’re processing your refund",
       "preheader": "A refund for order {{orderNumber}} has been started.",
       "headline": "Your refund has been started",
-      "leadHtml": "Hi {{buyerName}} — we’ve started a refund of {{amount}} for order <strong>{{orderNumber}}</strong>.",
+      "leadHtml": "Hi {{buyerName}}, we’ve started a refund of {{amount}} for order <strong>{{orderNumber}}</strong>.",
       "eyebrow": "What’s next",
       "boxBody": "You’ll get another email when the refund is completed. Timing then depends on your bank or payment provider.",
       "buttonLabel": "View order",
       "signOff": "Thank you,",
-      "text": "Refund initiated — order {{orderNumber}}\n\nHi {{buyerName}},\n\nWe’ve started a refund of {{amount}} for order {{orderNumber}} ({{productTitle}}).\n{{reasonLine}}\nYou’ll get another email when the refund is completed.\n\nView order: {{ordersUrl}}\n\n— The CribsTalk team\n",
+      "text": "Refund initiated · order {{orderNumber}}\n\nHi {{buyerName}},\n\nWe’ve started a refund of {{amount}} for order {{orderNumber}} ({{productTitle}}).\n{{reasonLine}}\nYou’ll get another email when the refund is completed.\n\nView order: {{ordersUrl}}\n\nThe CribsTalk team\n",
       "badge": "Refund"
     },
     "refundCompleted": {
@@ -548,13 +550,13 @@
       "headerSubtitle": "The money is on the way back",
       "preheader": "Your refund for order {{orderNumber}} is complete.",
       "headline": "Your refund is complete",
-      "leadHtml": "Hi {{buyerName}} — {{amount}} has been refunded for order <strong>{{orderNumber}}</strong>.",
+      "leadHtml": "Hi {{buyerName}}, {{amount}} has been refunded for order <strong>{{orderNumber}}</strong>.",
       "eyebrow": "When you’ll see it",
       "boxBody": "The refund has been sent to your original payment method. It can take a few business days to appear, depending on your bank.",
       "buttonLabel": "View order",
       "signOff": "Thank you,",
       "statusLabel": "Completed",
-      "text": "Refund completed — order {{orderNumber}}\n\nHi {{buyerName}},\n\n{{amount}} has been refunded for order {{orderNumber}} ({{productTitle}}).\n\nThe refund was sent to your original payment method and can take a few business days to appear.\n\nView order: {{ordersUrl}}\n\n— The CribsTalk team\n",
+      "text": "Refund completed · order {{orderNumber}}\n\nHi {{buyerName}},\n\n{{amount}} has been refunded for order {{orderNumber}} ({{productTitle}}).\n\nThe refund was sent to your original payment method and can take a few business days to appear.\n\nView order: {{ordersUrl}}\n\nThe CribsTalk team\n",
       "badge": "Refunded"
     },
     "sellerPayout": {
@@ -563,13 +565,13 @@
       "headerSubtitle": "Funds are on the way",
       "preheader": "Your CribsTalk payout is on the way to your account.",
       "headline": "Your payout has been processed",
-      "lead": "Hi {{sellerName}} — {{amount}} is on the way to your connected payout account.",
+      "lead": "Hi {{sellerName}}, {{amount}} is on the way to your connected payout account.",
       "eyebrow": "What’s next",
       "boxBody": "Bank timing varies. Check your Stripe or payout account if the funds have not arrived after a few business days.",
       "buttonLabel": "View payout settings",
       "signOff": "Keep selling,",
       "statusLabel": "Processed",
-      "text": "Seller payout processed\n\nHi {{sellerName}},\n\n{{amount}} has been sent to your connected payout account.\n{{orderLine}}{{referenceLine}}\nPayout settings: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Seller payout processed\n\nHi {{sellerName}},\n\n{{amount}} has been sent to your connected payout account.\n{{orderLine}}{{referenceLine}}\nPayout settings: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Payout"
     },
     "sellerPayoutFailed": {
@@ -578,13 +580,13 @@
       "headerSubtitle": "Action needed on your seller account",
       "preheader": "We could not complete your payout. Please check your payout settings.",
       "headline": "Your payout could not be completed",
-      "lead": "Hi {{sellerName}} — we could not send {{amount}} to your payout account.",
+      "lead": "Hi {{sellerName}}, we could not send {{amount}} to your payout account.",
       "eyebrow": "What happened",
       "buttonLabel": "Fix payout settings",
       "signOff": "We’re here to help,",
       "statusLabel": "Failed",
       "defaultFailureReason": "The payout transfer could not be completed.",
-      "text": "Seller payout failed\n\nHi {{sellerName}},\n\nWe could not send {{amount}} to your payout account.\n{{orderLine}}\nReason: {{failureReason}}\n\nFix payout settings: {{url}}\n\n— The CribsTalk team\n",
+      "text": "Seller payout failed\n\nHi {{sellerName}},\n\nWe could not send {{amount}} to your payout account.\n{{orderLine}}\nReason: {{failureReason}}\n\nFix payout settings: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Action needed"
     },
     "newReviewReceived": {
@@ -593,11 +595,11 @@
       "headerSubtitle": "{{productTitle}}",
       "preheader": "{{reviewerName}} reviewed {{productTitle}}.",
       "headline": "You received a new review",
-      "lead": "Hi {{sellerName}} — {{reviewerName}} reviewed {{productTitle}}.",
+      "lead": "Hi {{sellerName}}, {{reviewerName}} reviewed {{productTitle}}.",
       "eyebrow": "Review",
       "buttonLabel": "View review",
       "signOff": "Keep up the great work,",
-      "text": "New review received\n\nHi {{sellerName}},\n\n{{reviewerName}} reviewed {{productTitle}}.\nRating: {{ratingLabel}}\n{{reviewBlock}}\nView review: {{url}}\n\n— The CribsTalk team\n",
+      "text": "New review received\n\nHi {{sellerName}},\n\n{{reviewerName}} reviewed {{productTitle}}.\nRating: {{ratingLabel}}\n{{reviewBlock}}\nView review: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Review"
     },
     "orderReviewRequest": {
@@ -606,21 +608,21 @@
       "headerSubtitle": "Your review helps other buyers",
       "preheader": "Share a short review of {{productTitle}}.",
       "headline": "How was your order?",
-      "lead": "Hi {{buyerName}} — if everything arrived as expected, a short review helps other buyers and the seller.",
+      "lead": "Hi {{buyerName}}, if everything arrived as expected, a short review helps other buyers and the seller.",
       "eyebrow": "Takes a minute",
-      "boxBody": "Rate the product and share what you liked — or what could be better.",
+      "boxBody": "Rate the product and share what you liked, or what could be better.",
       "buttonLabel": "Leave a review",
       "signOff": "Thank you for shopping with CribsTalk,",
-      "text": "How was your order?\n\nHi {{buyerName}},\n\nIf everything arrived as expected, a short review of {{productTitle}} (order {{orderNumber}}) helps other buyers and the seller.\n\nLeave a review: {{url}}\n\n— The CribsTalk team\n",
+      "text": "How was your order?\n\nHi {{buyerName}},\n\nIf everything arrived as expected, a short review of {{productTitle}} (order {{orderNumber}}) helps other buyers and the seller.\n\nLeave a review: {{url}}\n\nThe CribsTalk team\n",
       "badge": "Review"
     },
     "announcement": {
       "headerTitle": "CribsTalk update",
       "headerSubtitle": "An announcement from the team",
-      "lead": "Hi {{recipientName}} — an important update from CribsTalk.",
+      "lead": "Hi {{recipientName}}, an important update from CribsTalk.",
       "defaultCtaLabel": "Open CribsTalk",
       "signOff": "Thanks for reading,",
-      "text": "{{title}}\n\nHi {{recipientName}},\n\n{{body}}\n\n{{ctaLabel}}: {{ctaUrl}}\n\n— The CribsTalk team\n",
+      "text": "{{title}}\n\nHi {{recipientName}},\n\n{{body}}\n\n{{ctaLabel}}: {{ctaUrl}}\n\nThe CribsTalk team\n",
       "badge": "Update"
     },
     "postCreated": {
@@ -635,7 +637,7 @@
         "buttonLabel": "View on CribsTalk",
         "hint": "Share the link, or keep the conversation going in the comments.",
         "signOff": "Keep posting,",
-        "text": "Your post is live on CribsTalk\n\nHi {{authorName}},\n\nYour post is now visible on your profile and in feeds. Preview:\n\n{{postPreview}}\n\nView it here: {{postUrl}}\n{{supportLine}}\n— The CribsTalk team\n",
+        "text": "Your post is live on CribsTalk\n\nHi {{authorName}},\n\nYour post is now visible on your profile and in feeds. Preview:\n\n{{postPreview}}\n\nView it here: {{postUrl}}\n{{supportLine}}\nThe CribsTalk team\n",
         "badge": "Live now",
         "statusTitle": "Published to your profile",
         "statusSubtitle": "Posted by {{authorName}} · just now",
@@ -651,8 +653,152 @@
         "fromEyebrow": "From {{authorName}}",
         "buttonLabel": "View post",
         "signOff": "See you in the feed,",
-        "text": "New post from {{authorName}}\n\n{{authorName}} shared an update you might want to see:\n\n{{postPreview}}\n\nRead it here: {{postUrl}}\n{{supportLine}}\n— The CribsTalk team\n",
+        "text": "New post from {{authorName}}\n\n{{authorName}} shared an update you might want to see:\n\n{{postPreview}}\n\nRead it here: {{postUrl}}\n{{supportLine}}\nThe CribsTalk team\n",
         "badge": "New post"
+      }
+    },
+    "youth": {
+      "welcome": {
+        "subject": "Welcome to {{programName}}",
+        "headerTitle": "Youth Leadership",
+        "headerSubtitle": "Your journey starts here",
+        "preheader": "Welcome to {{programName}}. Explore workshops, mentors, and community projects.",
+        "headline": "Welcome to {{programName}}",
+        "lead": "Hi {{recipientName}}, we’re glad you’re here. Your journey with mentorship, workshops, and community projects starts now.",
+        "eyebrow": "Next step",
+        "boxBody": "Complete your profile and explore upcoming workshops designed for young leaders.",
+        "buttonLabel": "Open Youth Leadership",
+        "signOff": "Proud to support you,",
+        "text": "Welcome to {{programName}}\n\nHi {{recipientName}},\n\nWe’re glad you’re here. Your journey with mentorship, workshops, and community projects starts now.\n\nOpen Youth Leadership: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Youth"
+      },
+      "applicationReceived": {
+        "subject": "We received your Youth Leadership application",
+        "headerTitle": "Application received",
+        "headerSubtitle": "{{programName}}",
+        "preheader": "Your application for {{programName}} is in review.",
+        "headline": "Application received",
+        "lead": "Hi {{recipientName}}, we received your Youth Leadership application for {{programName}} and will review it shortly.",
+        "eyebrow": "Status",
+        "boxBody": "You’ll get an email when a decision is ready. No further action is needed right now.",
+        "buttonLabel": "View application",
+        "signOff": "Thank you for applying,",
+        "text": "Application received\n\nHi {{recipientName}},\n\nWe received your Youth Leadership application for {{programName}} and will review it shortly.\n\nView application: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Youth"
+      },
+      "applicationApproved": {
+        "subject": "You’re in — {{programName}}",
+        "headerTitle": "Application approved",
+        "headerSubtitle": "{{programName}}",
+        "preheader": "Your Youth Leadership application for {{programName}} was approved.",
+        "headline": "You’re in",
+        "lead": "Hi {{recipientName}}, your Youth Leadership application for {{programName}} was approved.",
+        "eyebrow": "Approved",
+        "boxBody": "Open the program hub to meet mentors and see upcoming workshops.",
+        "buttonLabel": "Enter the program",
+        "signOff": "Excited to have you,",
+        "text": "You’re in — {{programName}}\n\nHi {{recipientName}},\n\nYour Youth Leadership application for {{programName}} was approved.\n\nEnter the program: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Approved"
+      },
+      "applicationRejected": {
+        "subject": "Update on your {{programName}} application",
+        "headerTitle": "Application update",
+        "headerSubtitle": "{{programName}}",
+        "preheader": "An update on your Youth Leadership application for {{programName}}.",
+        "headline": "Application update",
+        "lead": "Hi {{recipientName}}, thank you for applying to {{programName}}. We can’t offer a place this round.",
+        "eyebrow": "Not this time",
+        "boxBody": "You’re welcome to apply again for a future cohort.",
+        "buttonLabel": "Explore Youth Leadership",
+        "signOff": "Keep growing,",
+        "text": "Application update — {{programName}}\n\nHi {{recipientName}},\n\nThank you for applying to {{programName}}. We can’t offer a place this round. You’re welcome to apply again for a future cohort.\n\nExplore Youth Leadership: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Youth"
+      },
+      "mentorshipRequest": {
+        "subject": "New mentorship request — Youth Leadership",
+        "headerTitle": "Mentorship request",
+        "headerSubtitle": "Youth Leadership",
+        "preheader": "A participant requested mentorship from you on Youth Leadership.",
+        "headline": "New mentorship request",
+        "lead": "Hi {{recipientName}}, a participant requested mentorship from you.",
+        "eyebrow": "Action needed",
+        "boxBody": "Open Youth Leadership to review the request and respond.",
+        "buttonLabel": "View mentorship",
+        "signOff": "Thank you for mentoring,",
+        "text": "New mentorship request\n\nHi {{recipientName}},\n\nA participant requested mentorship from you.\n\nView mentorship: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Mentorship"
+      },
+      "mentorship": {
+        "subject": "Mentorship update — Youth Leadership",
+        "headerTitle": "Mentorship update",
+        "headerSubtitle": "Youth Leadership",
+        "preheader": "There’s a mentorship update waiting for you in Youth Leadership.",
+        "headline": "Mentorship update",
+        "lead": "Hi {{recipientName}}, {{mentorName}} is ready to support you.",
+        "eyebrow": "Mentorship",
+        "boxBody": "Open Youth Leadership to review details and send a hello.",
+        "buttonLabel": "View mentorship",
+        "signOff": "Here for you,",
+        "text": "Mentorship update\n\nHi {{recipientName}},\n\n{{mentorName}} is ready to support you.\n\nView mentorship: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Mentorship"
+      }
+    },
+    "globalPartnership": {
+      "connection": {
+        "subject": "New connection on Global Partnership",
+        "headerTitle": "Global Partnership",
+        "headerSubtitle": "A new connection request",
+        "preheader": "{{organizationName}} wants to connect with you on Global Partnership.",
+        "headline": "New business connection",
+        "lead": "Hi {{recipientName}}, {{organizationName}} wants to connect with you on Global Partnership.",
+        "eyebrow": "Connection",
+        "boxBody": "Review the invitation and choose whether to accept.",
+        "buttonLabel": "Review connection",
+        "signOff": "Building together,",
+        "text": "New business connection\n\nHi {{recipientName}},\n\n{{organizationName}} wants to connect with you on Global Partnership.\n\n{{summary}}\n\nReview connection: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Partnership"
+      },
+      "announcement": {
+        "subject": "{{updateTitle}}",
+        "headerTitle": "Global Partnership",
+        "headerSubtitle": "An update for your organization",
+        "preheader": "{{updateTitle}} — open Global Partnership for details.",
+        "headline": "{{updateTitle}}",
+        "lead": "Hi {{recipientName}}, there’s a new update from Global Partnership.",
+        "eyebrow": "Announcement",
+        "boxBody": "Open Global Partnership for the full details.",
+        "buttonLabel": "Open Global Partnership",
+        "signOff": "From the Global Partnership team,",
+        "text": "{{updateTitle}}\n\nHi {{recipientName}},\n\n{{summary}}\n\nOpen Global Partnership: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Partnership"
+      },
+      "profileApproved": {
+        "subject": "Your organization is verified on Global Partnership",
+        "headerTitle": "Profile approved",
+        "headerSubtitle": "Global Partnership",
+        "preheader": "Your business profile is live on Global Partnership.",
+        "headline": "Business profile approved",
+        "lead": "Hi {{recipientName}}, your business profile is live on Global Partnership.",
+        "eyebrow": "Approved",
+        "boxBody": "Share your profile with partners and start building connections.",
+        "buttonLabel": "View profile",
+        "signOff": "Partnering with you,",
+        "text": "Business profile approved\n\nHi {{recipientName}},\n\nYour business profile is live on Global Partnership.\n\nView profile: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Approved"
+      },
+      "profileNeedsChanges": {
+        "subject": "Action needed on your Global Partnership profile",
+        "headerTitle": "Profile needs changes",
+        "headerSubtitle": "Global Partnership",
+        "preheader": "Your business profile needs a few updates before it can go live.",
+        "headline": "Business profile needs changes",
+        "lead": "Hi {{recipientName}}, your business profile needs a few updates before it can go live.",
+        "eyebrow": "Action needed",
+        "boxBody": "Open your profile to review feedback and resubmit.",
+        "buttonLabel": "Update profile",
+        "signOff": "Partnering with you,",
+        "text": "Business profile needs changes\n\nHi {{recipientName}},\n\nYour business profile needs a few updates before it can go live.\n\n{{summary}}\n\nUpdate profile: {{url}}\n\nThe CribsTalk team\n",
+        "badge": "Action needed"
       }
     }
   }

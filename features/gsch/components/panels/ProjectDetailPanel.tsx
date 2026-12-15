@@ -189,7 +189,7 @@ export default function ProjectDetailPanel({ id }: { id: string }) {
             <dd className="text-content">
               {item.estimated_value_amount != null
                 ? `${item.estimated_value_currency || 'USD'} ${item.estimated_value_amount}`
-                : '—'}
+                : '-'}
             </dd>
           </div>
           <div>
@@ -197,18 +197,18 @@ export default function ProjectDetailPanel({ id }: { id: string }) {
             <dd className="text-content">
               {item.funding_required_amount != null
                 ? `${item.funding_required_currency || 'USD'} ${item.funding_required_amount}`
-                : '—'}
+                : '-'}
             </dd>
           </div>
           <div>
             <dt className="text-content-tertiary">Structure</dt>
-            <dd className="text-content">{item.investment_structure || '—'}</dd>
+            <dd className="text-content">{item.investment_structure || '-'}</dd>
           </div>
           <div>
             <dt className="text-content-tertiary">Contact</dt>
             <dd className="text-content">
               {[item.contact_name, item.contact_email].filter(Boolean).join(' · ') ||
-                '—'}
+                '-'}
             </dd>
           </div>
         </dl>

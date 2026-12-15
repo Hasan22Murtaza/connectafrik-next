@@ -4,7 +4,7 @@ import { generateCallRoomId } from './room-id';
 
 // LiveKit validates this token only at connect and at resume-after-blip,
 // never to bound call length. A 10-minute TTL therefore did not "expire
-// the call" — it expired the credential mid-call, so the next network
+// the call" - it expired the credential mid-call, so the next network
 // blip could not resume and the client fell back to a full rejoin (a new
 // participant id, i.e. "the other person vanished"). A long TTL is the
 // norm; the room grant, not the token clock, controls access.

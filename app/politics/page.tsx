@@ -107,21 +107,21 @@ const PoliticsPage: React.FC = () => {
             <div className="bg-surface rounded-2xl shadow-card p-2 sm:p-4  text-center">
               <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-red-600 mx-auto mb-2" />
               <div className="text-xl sm:text-2xl font-bold text-content">
-                {statsLoading ? '—' : formatStat(totalPosts)}
+                {statsLoading ? '-' : formatStat(totalPosts)}
               </div>
               <div className="text-sm text-content-secondary">Active Discussions</div>
             </div>
             <div className="bg-surface rounded-2xl shadow-card p-2 sm:p-4  text-center">
               <Users className="w-6 h-6 sm:w-8 sm:h-8 text-red-600 mx-auto mb-2" />
               <div className="text-xl sm:text-2xl font-bold text-content">
-                {statsLoading ? '—' : formatStat(enthusiastsCount)}
+                {statsLoading ? '-' : formatStat(enthusiastsCount)}
               </div>
               <div className="text-sm text-content-secondary">Political Enthusiasts</div>
             </div>
             <div className="bg-surface rounded-2xl shadow-card p-2 sm:p-4  text-center">
               <Globe className="w-6 h-6 sm:w-8 sm:h-8 text-red-600 mx-auto mb-2" />
               <div className="text-xl sm:text-2xl font-bold text-content">
-                {statsLoading ? '—' : countriesRepresented}
+                {statsLoading ? '-' : countriesRepresented}
               </div>
               <div className="text-sm text-content-secondary">Countries Represented</div>
             </div>

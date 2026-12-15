@@ -62,7 +62,7 @@ export default function OpenClient({
       return
     }
 
-    // Desktop: nothing to "open" — continue on the web.
+    // Desktop: nothing to "open" - continue on the web.
     if (p === 'desktop') {
       window.location.replace(universalLink)
       return

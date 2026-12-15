@@ -1,14 +1,12 @@
 import {
-  emailAccentBoxHtml,
-  emailBoxBodyHtml,
   emailButtonHtml,
   emailDetailRowHtml,
-  emailDetailTableHtml,
   emailHeadlineHtml,
   emailHelpHtml,
   emailLeadHtml,
   emailSignOffHtml,
 } from './emailTheme'
+import { SecurityAlertCard } from './SecurityAlertCard'
 import { escapeHtml, getAppBaseUrl } from './utils'
 import { getEmailCopy, getLabels, t } from './content'
 
@@ -29,15 +27,16 @@ export function getNewLoginAlertEmailHtml(details: NewLoginAlertDetails): string
   return `
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
     ${emailLeadHtml(t(copy.lead, vars, true))}
-    ${emailDetailTableHtml(
-      emailDetailRowHtml(labels.device, escapeHtml(deviceLabel)) +
-        (ip ? emailDetailRowHtml(labels.ip, escapeHtml(ip)) : '') +
-        emailDetailRowHtml(labels.when, escapeHtml(when), true)
-    )}
-    ${emailAccentBoxHtml({
+    ${SecurityAlertCard({
+      title: 'New sign-in detected',
+      subtitle: escapeHtml(deviceLabel),
       variant: 'warn',
-      eyebrow: t(copy.eyebrow),
-      bodyHtml: emailBoxBodyHtml(t(copy.boxBody, vars, true)),
+      detailsHtml:
+        emailDetailRowHtml(labels.device, escapeHtml(deviceLabel)) +
+        (ip ? emailDetailRowHtml(labels.ip, escapeHtml(ip)) : '') +
+        emailDetailRowHtml(labels.when, escapeHtml(when), true),
+      warnEyebrow: t(copy.eyebrow),
+      warnBody: t(copy.boxBody, vars, true),
     })}
     ${emailButtonHtml(`${getAppBaseUrl()}/settings`, t(copy.buttonLabel))}
     ${emailHelpHtml()}

@@ -5,7 +5,7 @@ import {
   getSupabaseAuthCookieNames,
 } from '@/lib/auth/supabaseAuthCookies'
 
-/** Exact path or nested under route — avoids `/feed` matching `/feedback`. */
+/** Exact path or nested under route - avoids `/feed` matching `/feedback`. */
 function matchesRoute(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`)
 }
@@ -102,7 +102,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.rewrite(url)
   }
 
-  // OAuth callback exchanges the PKCE code — skip session refresh so verifier cookies stay intact.
+  // OAuth callback exchanges the PKCE code - skip session refresh so verifier cookies stay intact.
   if (pathname === '/auth/callback' || pathname === '/api/auth/callback') {
     return NextResponse.next()
   }

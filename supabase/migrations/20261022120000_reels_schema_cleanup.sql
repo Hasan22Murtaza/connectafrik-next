@@ -135,7 +135,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- 4) Uniques (keep / ensure) — one like/save/reaction/comment-like per user
+-- 4) Uniques (keep / ensure) - one like/save/reaction/comment-like per user
 -- ---------------------------------------------------------------------------
 DO $$
 BEGIN
@@ -186,7 +186,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- 5) Trigger cleanup — single counter path, single engagement recalc
+-- 5) Trigger cleanup - single counter path, single engagement recalc
 --    Drop known legacy triggers (and any other non-internal triggers on
 --    engagement tables) then install one consolidated set.
 -- ---------------------------------------------------------------------------
@@ -584,7 +584,7 @@ CREATE INDEX IF NOT EXISTS reel_comment_likes_comment_idx
 DROP FUNCTION IF EXISTS public._reels_drop_check_constraints(regclass);
 
 -- ---------------------------------------------------------------------------
--- 7) RLS — own-row interactions; creators manage own reels; counters protected
+-- 7) RLS - own-row interactions; creators manage own reels; counters protected
 --    (API service_role bypasses RLS; this hardens direct client access.)
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.reels ENABLE ROW LEVEL SECURITY;

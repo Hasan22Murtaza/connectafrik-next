@@ -47,7 +47,7 @@ function DetailRow({
 }
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -113,7 +113,7 @@ export default function AdminUserDetailPage() {
       setConfirmAction(null);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "Action failed — check admin permissions";
+        err instanceof Error ? err.message : "Action failed - check admin permissions";
       toast.error(message);
     } finally {
       setActionLoading(false);
@@ -200,7 +200,7 @@ export default function AdminUserDetailPage() {
               </div>
             )}
 
-            <h2 className="text-lg font-bold text-gray-900">{user.full_name || "—"}</h2>
+            <h2 className="text-lg font-bold text-gray-900">{user.full_name || "-"}</h2>
             <p className="text-sm text-gray-500 mb-3">@{user.username}</p>
 
             <div className="flex flex-wrap items-center justify-center gap-2 mb-4">

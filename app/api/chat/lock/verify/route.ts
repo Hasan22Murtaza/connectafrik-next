@@ -4,7 +4,7 @@ import { errorResponse, jsonResponse, unauthorizedResponse } from '@/lib/api-uti
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { authenticateUserChatLock, createChatLockToken } from '@/lib/chat/chatLock'
 
-/** POST /api/chat/lock/verify — unlock locked chats for this session. */
+/** POST /api/chat/lock/verify - unlock locked chats for this session. */
 export async function POST(request: NextRequest) {
   try {
     const { user } = await getAuthenticatedUser(request)

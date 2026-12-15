@@ -195,7 +195,7 @@ export default function VerificationPanel() {
       <div className={`${GSCH_CARD} space-y-4 border-amber-500/20 bg-amber-500/5`}>
         <p className={GSCH_MUTED}>
           Verification is reviewed by CribsTalk platform admins. Organizations are never
-          auto-verified — including municipalities. Upload supporting documents and wait for
+          auto-verified - including municipalities. Upload supporting documents and wait for
           a human decision.
         </p>
         {orgs.length > 0 ? (
@@ -205,7 +205,7 @@ export default function VerificationPanel() {
               {selectedOrg ? (
                 <span className="normal-case text-content-secondary">
                   {' '}
-                  — {selectedOrg.name}
+                  - {selectedOrg.name}
                 </span>
               ) : null}
             </p>
@@ -351,7 +351,7 @@ export default function VerificationPanel() {
                     </GschTableCell>
                     <GschTableCell className="max-w-[240px]">
                       <p className="line-clamp-2 text-sm text-content-secondary">
-                        {item.admin_notes || '—'}
+                        {item.admin_notes || '-'}
                       </p>
                     </GschTableCell>
                     <GschTableCell>
@@ -364,7 +364,7 @@ export default function VerificationPanel() {
                           editLabel={busy ? '…' : 'Submit'}
                         />
                       ) : (
-                        <span className="text-xs text-content-tertiary">—</span>
+                        <span className="text-xs text-content-tertiary">-</span>
                       )}
                     </GschTableCell>
                   </GschTableRow>

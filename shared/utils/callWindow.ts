@@ -136,7 +136,7 @@ export function buildCallUrl(params: CallWindowParams): string {
 
 /**
  * Opens a new window for video/audio calls (like Facebook calls).
- * Identity (names/avatars) is not passed on the URL — the call page hydrates
+ * Identity (names/avatars) is not passed on the URL - the call page hydrates
  * from `/api/chat/threads/.../call-sessions` and thread data.
  */
 export function openCallWindow(params: CallWindowParams) {

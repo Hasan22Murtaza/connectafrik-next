@@ -37,7 +37,7 @@ const FILTERS = [
 ] as const;
 
 function formatPrice(price: number | null, currency: string | null) {
-  if (price == null) return "—";
+  if (price == null) return "-";
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -189,7 +189,7 @@ export default function AdminMarketplacePage() {
                             {formatAdminProfile(item.seller)}
                           </Link>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </AdminTableCell>
                       <AdminTableCell className="tabular-nums text-gray-700">

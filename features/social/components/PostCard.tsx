@@ -1230,7 +1230,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         <PostLocationCheckIn location={parsedLocation} />
       )}
 
-      {/* Edit post — CreatePost renders Facebook-style modal shell */}
+      {/* Edit post - CreatePost renders Facebook-style modal shell */}
       {isEditing && (
         <CreatePost
           editData={{

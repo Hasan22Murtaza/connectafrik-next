@@ -115,7 +115,7 @@ export const GSCH_NAV_GROUPS: GschNavGroup[] = [
   },
 ]
 
-/** Flat list derived from groups — keeps existing consumers working. */
+/** Flat list derived from groups - keeps existing consumers working. */
 export const GSCH_NAV_ITEMS: GschNavItem[] = GSCH_NAV_GROUPS.flatMap(
   (group) => group.items
 )

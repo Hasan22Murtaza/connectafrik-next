@@ -29,12 +29,12 @@ function provider(row: SessionRow): string {
 }
 
 /**
- * Ends `active` calls whose heartbeat went quiet — but asks LiveKit first.
+ * Ends `active` calls whose heartbeat went quiet - but asks LiveKit first.
  *
  * Phones can stop heartbeating while a call is perfectly healthy (screen locked, app in the
  * background, a slow network). The SQL reaper used to end every such call 90 s after the last
  * beat, cutting off two people who were still talking. CastLooms had the same bug and fixed it
- * this way: if LiveKit still has two or more people in the room, the call is alive — refresh
+ * this way: if LiveKit still has two or more people in the room, the call is alive - refresh
  * its heartbeat. Only a room with fewer than two people is ended (and closed).
  *
  * A session LiveKit cannot be asked about (other provider, LiveKit unreachable) is left alone;

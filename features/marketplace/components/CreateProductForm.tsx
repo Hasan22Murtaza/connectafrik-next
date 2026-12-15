@@ -635,7 +635,7 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
           <div>
             <label className={labelClassName}>Country</label>
             <div className="px-4 py-3 bg-transparent border border-gray-200 rounded-lg text-sm text-content">
-              {profile?.country || "—"}
+              {profile?.country || "-"}
             </div>
           </div>
         </div>

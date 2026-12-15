@@ -1,5 +1,5 @@
 /**
- * CribsTalk icon set — Lucide-compatible API.
+ * CribsTalk icon set - Lucide-compatible API.
  * Mapped icons come from shared/icons/svg; remaining names re-export lucide-react.
  */
 export type { Icon as AppIcon, IconProps } from "./createIcon";
@@ -222,7 +222,7 @@ export const CheckCircle = CircleCheckIcon;
 export const CheckCircle2 = CircleCheckIcon;
 export const Globe = World;
 
-// --- No equivalent in the new set — keep lucide-react ---
+// --- No equivalent in the new set - keep lucide-react ---
 export {
   AlertCircle,
   AlertTriangle,

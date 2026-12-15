@@ -19,7 +19,7 @@ const FeedLayout = ({ children }) => {
 
     const loadSidebarData = async () => {
       try {
-        // Friends only — suggestions are fetched by PeopleYouMayKnow on the feed.
+        // Friends only - suggestions are fetched by PeopleYouMayKnow on the feed.
         const friendsList = await friendRequestService.getFriends()
 
         if (!isMounted) return
@@ -80,7 +80,7 @@ const FeedLayout = ({ children }) => {
 
   return (
     <div className="flex min-h-screen px-1 sm:px-2 2xl:px-6 ">
-      {/* Main Content — global LeftSidebar is provided by ConditionalAppSidebar */}
+      {/* Main Content - global LeftSidebar is provided by ConditionalAppSidebar */}
       <main className="flex-1 md:max-w-lg lg:max-w-3xl overflow-x-auto lg:mx-auto py-2 sm:py-4  px-2 sm:px-2 lg:px-4">
         {children}
       </main>

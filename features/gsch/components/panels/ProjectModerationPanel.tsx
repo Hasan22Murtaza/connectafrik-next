@@ -173,7 +173,7 @@ export default function ProjectModerationPanel() {
                   <p className="mt-0.5 text-xs text-content-tertiary">
                     {[project.organization?.name, project.country]
                       .filter(Boolean)
-                      .join(' · ') || '—'}
+                      .join(' · ') || '-'}
                   </p>
                 </GschTableCell>
                 <GschTableCell className="capitalize">

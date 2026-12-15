@@ -1,5 +1,5 @@
 ﻿/**
- * MeetingContainer — core call experience powered by VideoSDK React SDK.
+ * MeetingContainer - core call experience powered by VideoSDK React SDK.
  *
  * Architecture:
  *   CallModal (MeetingProvider joinWithoutUserInteraction) → MeetingContainer (useMeeting)
@@ -139,7 +139,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
     return id ? { device_session_id: id } : {};
   }, [session?.access_token]);
 
-  // Keep latest isIncoming on a ref — VideoSDK may invoke useMeeting callbacks with
+  // Keep latest isIncoming on a ref - VideoSDK may invoke useMeeting callbacks with
   // stale closures; reading this ref avoids the caller being treated like a callee
   // (which would jump straight to "connected" / in-call UI).
   const isIncomingRef = useRef(!!isIncoming);
@@ -164,7 +164,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
   const [groupPage, setGroupPage] = useState(0);
   const mediaDevices = useCallMediaDevices(isOpen);
   const [presenterName, setPresenterName] = useState('');
-  /** Runtime call type — can switch audio ↔ video mid-call. */
+  /** Runtime call type - can switch audio ↔ video mid-call. */
   const [effectiveCallType, setEffectiveCallType] = useState<'audio' | 'video'>(callType);
   /** Incoming video upgrade request from remote participant (1:1). */
   const [pendingVideoRequest, setPendingVideoRequest] = useState<{ fromUserId: string } | null>(null);
@@ -182,7 +182,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
   }, [callType]);
 
   // --------------------------------------------------------------------------
-  // Refs — give async callbacks access to the latest values without stale closures
+  // Refs - give async callbacks access to the latest values without stale closures
   // --------------------------------------------------------------------------
   const isMountedRef = useRef(true);
   const callStatusRef = useRef<CallStatus>('connecting');
@@ -218,7 +218,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
     threadId,
     callId: callIdHint || '',
     // Previously gated on connected/connecting_media only, which switched the
-    // heartbeat off in exactly the states where the call is struggling — right
+    // heartbeat off in exactly the states where the call is struggling - right
     // when the server's 90s reaper most needs to be held back. Beat whenever
     // the call surface is open and not terminal.
     enabled: isOpen && !!threadId && !!(callIdHint || '').trim() && callStatus !== 'ended',
@@ -245,7 +245,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
     callStatusRef.current = next;
     if (isMountedRef.current) setCallStatus(next);
     // Tell the parent/opener the call is truly live (remote answered + media path).
-    // Do not broadcast on outgoing "ringing" — only when we reach connected.
+    // Do not broadcast on outgoing "ringing" - only when we reach connected.
     if (next === 'connected' && prev !== 'connected' && threadId) {
       broadcastCallUiStatus('active', threadId);
     }
@@ -361,7 +361,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
   }, [callIdHint, currentUserId, onClose, setCallStatusSafe, threadId]);
 
   // --------------------------------------------------------------------------
-  // useMeeting — central react-sdk hook
+  // useMeeting - central react-sdk hook
   // NOTE: meeting auto-joins via joinWithoutUserInteraction={true} on MeetingProvider.
   // NOTE: `participants` contains ONLY remote participants (excluding local).
   // --------------------------------------------------------------------------
@@ -398,7 +398,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
       }
 
       if (isIncomingRef.current) {
-        // Callee joined VideoSDK — show in-call UI (caller may join a moment later)
+        // Callee joined VideoSDK - show in-call UI (caller may join a moment later)
         setCallStatusSafe('connected');
         onAccept?.();
         const joinedCallId = callIdRef.current || callIdHint || '';
@@ -410,7 +410,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
           });
         }
       } else {
-        // Caller joined — stay on ringing until a remote participant appears
+        // Caller joined - stay on ringing until a remote participant appears
         setCallStatusSafe('ringing');
         playRingbackTone().then((r) => {
           if (isMountedRef.current) ringbackRef.current = r;
@@ -540,7 +540,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
       }
     },
 
-    // Active speaker changed — ParticipantTile reads `isActiveSpeaker` directly
+    // Active speaker changed - ParticipantTile reads `isActiveSpeaker` directly
     onSpeakerChanged: () => {},
 
     onError: (err: any) => {
@@ -692,7 +692,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
   useEffect(() => {
     const t = setTimeout(() => {
       if (isMountedRef.current && callStatusRef.current === 'connecting') {
-        console.warn('[MeetingContainer] Meeting join timed out — closing.');
+        console.warn('[MeetingContainer] Meeting join timed out - closing.');
         setCallStatusSafe('ended');
         setTimeout(() => { if (isMountedRef.current) onClose(); }, 1500);
       }
@@ -805,7 +805,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
         toast.error('Video request declined');
         return;
       }
-      // Participant joined/left/declined/missed — refresh profiles; never end group call
+      // Participant joined/left/declined/missed - refresh profiles; never end group call
       if (
         statusType === 'participant_joined' ||
         statusType === 'participant_left' ||
@@ -894,14 +894,14 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
         }
       } catch { /* ignore */ }
     };
-    // Pre-answer only — stops once connected/connecting_media. Realtime is primary.
+    // Pre-answer only - stops once connected/connecting_media. Realtime is primary.
     const interval = setInterval(poll, 12_000);
     const initial = setTimeout(poll, 5_000);
     return () => { cancelled = true; clearInterval(interval); clearTimeout(initial); };
   }, [isOpen, threadId, callStatus, shouldHandleSignal, closeCall, callIdHint]);
 
   // --------------------------------------------------------------------------
-  // Add people — WhatsApp-style friends list (search filters friends only)
+  // Add people - WhatsApp-style friends list (search filters friends only)
   // --------------------------------------------------------------------------
   useEffect(() => {
     if (!showAddPeople) return;
@@ -1181,7 +1181,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
   // --------------------------------------------------------------------------
   // Derived participant state
   //
-  // Docs say `useMeeting().participants` excludes local — in practice the map can
+  // Docs say `useMeeting().participants` excludes local - in practice the map can
   // still contain `localParticipant.id` (e.g. timing/relay edge cases). If we don't
   // filter, `gridLayout` treats it as an extra remote and builds
   // [...remotes, localId] → duplicate local tiles + wrong "3 participants" in 1:1.
@@ -1660,7 +1660,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
           </div>
         )}
 
-        {/* ── Local video PiP (1-on-1 video, no screen share) — draggable ─ */}
+        {/* ── Local video PiP (1-on-1 video, no screen share) - draggable ─ */}
         {localId &&
           effectiveCallType === 'video' &&
           !gridLayout &&
@@ -1670,7 +1670,7 @@ const MeetingContainer: React.FC<MeetingContainerProps> = ({
             <div
               ref={pipWrapRef}
               role="region"
-              aria-label="Your camera preview — drag to move on screen"
+              aria-label="Your camera preview - drag to move on screen"
               title="Drag to move"
               className={`absolute top-16 right-3 z-20 h-28 w-20 touch-none select-none rounded-xl border border-white/20 shadow-2xl ring-1 ring-black/40 sm:top-[4.5rem] sm:h-32 sm:w-24 md:h-44 md:w-32 ${
                 pipDragging

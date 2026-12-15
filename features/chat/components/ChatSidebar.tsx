@@ -376,7 +376,7 @@ export default function ChatSidebar({
       if (!tid) return;
       const known = threads.some((t) => t.id === tid) || mpThreads.some((t) => t.id === tid);
       if (known) return;
-      // Unknown thread opened — refresh the list(s) that are actually in use.
+      // Unknown thread opened - refresh the list(s) that are actually in use.
       void loadGeneral();
       if (view === "marketplace" || mpLoaded) void loadMarketplace();
     };

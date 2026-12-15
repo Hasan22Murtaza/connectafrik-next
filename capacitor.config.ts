@@ -32,7 +32,7 @@ type CapacitorConfig = {
  *
  * Capacitor only stores ONE `appId` (used when scaffolding). We default it to
  * the iOS bundle. Because Android differs, set the Android `applicationId` in
- * android/app/build.gradle to NEXT_PUBLIC_ANDROID_PACKAGE — see
+ * android/app/build.gradle to NEXT_PUBLIC_ANDROID_PACKAGE - see
  * docs/deep-linking/android/build.gradle.snippet.gradle.
  */
 const config: CapacitorConfig = {

@@ -351,7 +351,7 @@ export function ChatThemeScreen({ isOpen, onClose }: ChatThemeScreenProps) {
           {view === "themes" ? (
             <div className="p-4">
               <p className="mb-3 text-[12px] text-content-secondary">
-                Pick a look — bubble color and wallpaper update together.
+                Pick a look - bubble color and wallpaper update together.
               </p>
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {CHAT_THEMES.map((theme) => (

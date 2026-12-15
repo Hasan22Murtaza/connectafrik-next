@@ -19,7 +19,7 @@ function VerifyInner() {
     let cancelled = false
     ;(async () => {
       try {
-        // Public token endpoint — no auth required (email links may open logged out).
+        // Public token endpoint - no auth required (email links may open logged out).
         const response = await fetch('/api/family/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

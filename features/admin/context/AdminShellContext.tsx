@@ -20,7 +20,7 @@ interface AdminShellContextValue {
   toggleMobileNav: () => void;
   sidebarMode: AdminSidebarMode;
   setSidebarMode: (mode: AdminSidebarMode) => void;
-  /** @deprecated Prefer sidebarMode — true when rail is icon-only */
+  /** @deprecated Prefer sidebarMode - true when rail is icon-only */
   sidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;

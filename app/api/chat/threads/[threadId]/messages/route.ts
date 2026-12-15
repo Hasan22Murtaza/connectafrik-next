@@ -24,7 +24,7 @@ import {
 import { isEncodedMessage } from '@/lib/chat/messageCodec'
 import { isMessageE2eeEnabledForUser } from '@/lib/message-e2ee/flag'
 
-/** Explicit columns for list/send responses — avoids select * (ciphertext still included for E2EE). */
+/** Explicit columns for list/send responses - avoids select * (ciphertext still included for E2EE). */
 const MESSAGE_SELECT = `
   id,
   thread_id,
@@ -77,7 +77,7 @@ const isValidIsoTimestamp = (value: string): boolean => {
 const isValidUuid = (value: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 
-/** Same rule as media gallery — avoid brittle PostgREST uuid[] `cs` filters. */
+/** Same rule as media gallery - avoid brittle PostgREST uuid[] `cs` filters. */
 const isDeletedForUser = (deletedFor: unknown, userId: string): boolean =>
   Array.isArray(deletedFor) && deletedFor.includes(userId)
 
@@ -739,7 +739,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     try {
       await recordActivityEvent(serviceClient, user.id, 'message_sent', 1, { thread_id: threadId })
     } catch {
-      // non-fatal — do not affect messaging
+      // non-fatal - do not affect messaging
     }
 
     return jsonResponse({ data: result }, 201)

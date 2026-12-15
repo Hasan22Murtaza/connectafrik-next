@@ -128,7 +128,7 @@ export default function SectorDetailPanel({
             {activeSub.description ? (
               <span className="text-content-secondary">
                 {' '}
-                — {activeSub.description}
+                - {activeSub.description}
               </span>
             ) : null}
           </p>

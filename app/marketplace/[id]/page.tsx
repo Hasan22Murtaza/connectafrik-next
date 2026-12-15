@@ -509,7 +509,7 @@ const ProductDetailPage: React.FC = () => {
                 <img
                   key={selectedImage}
                   src={images[selectedImage]}
-                  alt={`${product.title} — image ${selectedImage + 1}`}
+                  alt={`${product.title} - image ${selectedImage + 1}`}
                   className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
                   loading={selectedImage === 0 ? "eager" : "lazy"}
                   onError={handleProductImageError}
@@ -1094,7 +1094,7 @@ const ProductDetailPage: React.FC = () => {
           >
             <img
               src={images[selectedImage]}
-              alt={`${product.title} — fullscreen ${selectedImage + 1}`}
+              alt={`${product.title} - fullscreen ${selectedImage + 1}`}
               className="max-w-full max-h-full object-contain select-none transition-transform duration-200"
               style={{
                 transform: `scale(${lightboxZoom})`,

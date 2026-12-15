@@ -417,7 +417,7 @@ interface MessageBubbleProps {
   isUploading?: boolean;
   uploadProgressById?: Record<string, number>;
   onCancelUpload?: () => void;
-  /** First bubble in a consecutive same-sender cluster — shows the WhatsApp tail */
+  /** First bubble in a consecutive same-sender cluster - shows the WhatsApp tail */
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
@@ -474,7 +474,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onViewScheduledCall,
   onRecallCall,
 }) => {
-  // Declare early — handlers below must not hit TDZ on `isDeleted`.
+  // Declare early - handlers below must not hit TDZ on `isDeleted`.
   const isDeleted = Boolean(message.is_deleted);
   const isDeletedForMe = message.deleted_for?.includes(currentUserId) ?? false;
 
@@ -697,7 +697,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const hasAttachments = Boolean(message.attachments && message.attachments.length > 0);
   const isViewOnce = isViewOnceMessage(message);
   // Sender: reflect claim/opened from server. Recipient: only mark opened after a
-  // successful view (close) or a definitive "gone" response — so failed loads stay tappable.
+  // successful view (close) or a definitive "gone" response - so failed loads stay tappable.
   const viewOnceOpened = isOwnMessage
     ? Boolean(message.view_once_opened) || viewOnceOpenedLocal
     : viewOnceOpenedLocal;
@@ -876,7 +876,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         });
       }
       if (!items.length) {
-        // Do not call completeViewOnce here — that would delete storage after a type/fetch glitch.
+        // Do not call completeViewOnce here - that would delete storage after a type/fetch glitch.
         toast.error("Could not load View Once media. Tap to try again.");
         return;
       }
@@ -1255,7 +1255,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         : null)
       : null;
 
-  /** Outgoing / incoming bubble fill — WhatsApp-inspired, tokenized for themes */
+  /** Outgoing / incoming bubble fill - WhatsApp-inspired, tokenized for themes */
   const bubbleBg = isOwnMessage ? "chat-bubble-own" : "chat-bubble-in";
   const bubbleShape = isOwnMessage
     ? "rounded-[18px] rounded-tr-none border"

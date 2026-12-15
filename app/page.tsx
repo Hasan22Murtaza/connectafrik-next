@@ -21,7 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SEO_SITE_TAGLINE, SEO_SITE_TAGLINE_SHORT } from "@/lib/seo/config";
 
 /* ------------------------------------------------------------------ */
-/*  Preview content (visual only — no API calls)                       */
+/*  Preview content (visual only - no API calls)                       */
 /* ------------------------------------------------------------------ */
 
 const LP = "/assets/images/landing";
@@ -134,7 +134,7 @@ const marketplaceListings = [
     avatar: avatars.marcus,
   },
   {
-    title: "Road bike — lightly used",
+    title: "Road bike - lightly used",
     price: "$220",
     location: "Denver",
     category: "Sports",
@@ -407,7 +407,7 @@ const Home: React.FC = () => {
               </Reveal>
             </div>
 
-            {/* Social composition — denser, fills banner */}
+            {/* Social composition - denser, fills banner */}
             <Reveal delay={2} className="relative z-10 mx-auto mt-2 w-full max-w-[520px] sm:mt-4 lg:mt-0 lg:max-w-none">
               <div className="relative mx-auto aspect-[4/5] w-full max-w-[480px] sm:aspect-[5/6] lg:aspect-auto lg:min-h-[560px] lg:max-w-none">
                 {/* Curved glass plate behind cards */}
@@ -441,7 +441,7 @@ const Home: React.FC = () => {
                     <MoreHorizontal className="h-4 w-4 text-[#9CA3AF] dark:text-slate-400" />
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-[#374151] dark:text-slate-200">
-                    Weekend hike with friends — some places become memories.
+                    Weekend hike with friends - some places become memories.
                   </p>
                   <div className="mt-3 overflow-hidden rounded-xl">
                     <img
@@ -718,7 +718,7 @@ const Home: React.FC = () => {
 
                   <div className="flex-1 space-y-3 bg-[#FAFAF9]/60 px-4 py-5 sm:px-5 dark:bg-slate-900/80">
                     <div className="max-w-[80%] rounded-2xl rounded-tl-md bg-white px-4 py-3 text-sm text-[#374151] shadow-sm dark:bg-slate-700 dark:text-slate-200">
-                      The group call yesterday was great — we should do that
+                      The group call yesterday was great - we should do that
                       again.
                     </div>
                     <div className="ml-auto max-w-[80%] rounded-2xl rounded-tr-md bg-[#F97316] px-4 py-3 text-sm text-white shadow-sm">
@@ -843,7 +843,7 @@ const Home: React.FC = () => {
                     </p>
                     <p className="mt-1 text-sm text-[#4B5563] dark:text-slate-300">
                       Built something new this week and shared it with the
-                      community — the feedback already feels like friends.
+                      community - the feedback already feels like friends.
                     </p>
                   </div>
                 </div>
@@ -861,7 +861,7 @@ const Home: React.FC = () => {
               <SectionHeading
                 align="left"
                 title="CribsTalk goes wherever you go."
-                description="Your feed, profile, messages, and communities — ready whenever you are."
+                description="Your feed, profile, messages, and communities - ready whenever you are."
               />
               <ul className="mt-8 space-y-3">
                 {[
@@ -887,7 +887,7 @@ const Home: React.FC = () => {
               delay={2}
               className="relative mx-auto flex w-full max-w-lg justify-center gap-3 sm:gap-5"
             >
-              {/* Phone — feed */}
+              {/* Phone - feed */}
               <div className="relative w-[42%] max-w-[180px] rounded-[2rem] border-[6px] border-[#111827] bg-white shadow-2xl">
                 <div className="absolute left-1/2 top-2 h-1.5 w-16 -translate-x-1/2 rounded-full bg-[#111827]/80" />
                 <div className="space-y-2.5 overflow-hidden rounded-[1.55rem] bg-[#FBF6EF] p-2.5 pt-6">
@@ -921,7 +921,7 @@ const Home: React.FC = () => {
                 </div>
               </div>
 
-              {/* Phone — messages / community */}
+              {/* Phone - messages / community */}
               <div className="relative mt-8 w-[42%] max-w-[180px] rounded-[2rem] border-[6px] border-[#111827] bg-white shadow-2xl sm:mt-10">
                 <div className="absolute left-1/2 top-2 h-1.5 w-16 -translate-x-1/2 rounded-full bg-[#111827]/80" />
                 <div className="space-y-2 overflow-hidden rounded-[1.55rem] bg-white p-2.5 pt-6">
@@ -937,7 +937,7 @@ const Home: React.FC = () => {
                     Free later for a quick call?
                   </div>
                   <div className="ml-auto max-w-[90%] rounded-2xl rounded-tr-md bg-[#F97316] px-2 py-1.5 text-[10px] text-white">
-                    Yes — sending invite.
+                    Yes - sending invite.
                   </div>
                   <div className="mt-3 rounded-xl bg-[#FBF6EF] p-2">
                     <p className="text-[10px] font-semibold text-[#111827]">

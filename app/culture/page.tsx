@@ -100,21 +100,21 @@ const CulturePage: React.FC = () => {
             <div className="bg-surface rounded-2xl shadow-card p-4 text-center">
               <Heart className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 mx-auto mb-2" />
               <div className="sm:text-2xl text-lg font-bold text-content">
-                {statsLoading ? '—' : formatStat(totalPosts)}
+                {statsLoading ? '-' : formatStat(totalPosts)}
               </div>
               <div className="text-sm text-content-secondary">Cultural Shares</div>
             </div>
             <div className="bg-surface rounded-2xl shadow-card p-4 text-center">
               <Users className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 mx-auto mb-2" />
               <div className="sm:text-2xl text-lg font-bold text-content">
-                {statsLoading ? '—' : formatStat(enthusiastsCount)}
+                {statsLoading ? '-' : formatStat(enthusiastsCount)}
               </div>
               <div className="text-sm text-content-secondary">Culture Enthusiasts</div>
             </div>
             <div className="bg-surface rounded-2xl shadow-card p-4 text-center">
               <Globe className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 mx-auto mb-2" />
               <div className="sm:text-2xl text-lg font-bold text-content">
-                {statsLoading ? '—' : (totalPosts >= 1000 ? '1000+' : formatStat(totalPosts))}
+                {statsLoading ? '-' : (totalPosts >= 1000 ? '1000+' : formatStat(totalPosts))}
               </div>
               <div className="text-sm text-content-secondary">Traditions Shared</div>
             </div>

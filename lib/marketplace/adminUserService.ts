@@ -45,7 +45,7 @@ export interface AdminUserDetail extends AdminUserListItem {
   last_seen: string | null
 }
 
-/** Columns required for list + filter + sort — avoid optional/missing profile fields. */
+/** Columns required for list + filter + sort - avoid optional/missing profile fields. */
 const PROFILE_LIST_COLUMNS =
   'id, username, full_name, avatar_url, is_verified, created_at, last_seen, last_active_at'
 

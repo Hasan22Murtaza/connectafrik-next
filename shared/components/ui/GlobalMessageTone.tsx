@@ -34,7 +34,7 @@ export default function GlobalMessageTone() {
         .toLowerCase()
       if (type !== 'chat_message' && type !== 'message') return
 
-      // Skip while the document is hidden — the OS/notification sound covers that case.
+      // Skip while the document is hidden - the OS/notification sound covers that case.
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
 
       const threadId = String(data.thread_id || data.threadId || '').trim()

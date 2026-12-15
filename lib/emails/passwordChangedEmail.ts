@@ -1,12 +1,11 @@
 import {
-  emailAccentBoxHtml,
-  emailBoxBodyHtml,
   emailButtonHtml,
   emailHeadlineHtml,
   emailHelpHtml,
   emailLeadHtml,
   emailSignOffHtml,
 } from './emailTheme'
+import { SecurityNoticeHtml } from './SecurityAlertCard'
 import { getAppBaseUrl } from './utils'
 import { getEmailCopy, t } from './content'
 
@@ -18,10 +17,10 @@ export function getPasswordChangedEmailHtml(userName: string): string {
   return `
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
     ${emailLeadHtml(t(copy.lead, vars, true))}
-    ${emailAccentBoxHtml({
-      variant: 'warn',
+    ${SecurityNoticeHtml({
       eyebrow: t(copy.eyebrow),
-      bodyHtml: emailBoxBodyHtml(t(copy.boxBody, vars, true)),
+      body: t(copy.boxBody, vars, true),
+      variant: 'warn',
     })}
     ${emailButtonHtml(settingsUrl, t(copy.buttonLabel))}
     ${emailHelpHtml()}

@@ -224,7 +224,7 @@ self.addEventListener('push', (event) => {
       { action: 'decline', title: 'Decline' }
     ];
   } else if (isMissedType(typeNorm)) {
-    // Missed call: NO action buttons — just a clean static notification
+    // Missed call: NO action buttons - just a clean static notification
     actions = [];
   }
 
@@ -241,7 +241,7 @@ self.addEventListener('push', (event) => {
     renotify: true, // Vibrate/sound even when replacing same-tag notification
   };
 
-  // No large image on any notification — keep it clean
+  // No large image on any notification - keep it clean
   // (icon and badge are enough for branding)
 
   // Remove undefined values
@@ -307,7 +307,7 @@ self.addEventListener('notificationclick', (event) => {
       clients.openWindow(callUrl)
     );
   } else if (action === 'decline' && data.type === 'ringing') {
-    // Just close the notification — the call timeout will handle cleanup
+    // Just close the notification - the call timeout will handle cleanup
     // Nothing else needed
   } else if (
     data.type === 'missed' ||
@@ -326,7 +326,7 @@ self.addEventListener('notificationclick', (event) => {
             return;
           }
         }
-        // No existing window — open a new one
+        // No existing window - open a new one
         return clients.openWindow(`${self.location.origin}${url}`);
       })
     );

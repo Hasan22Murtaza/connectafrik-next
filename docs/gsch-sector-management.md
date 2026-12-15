@@ -16,8 +16,8 @@ Phase 4 vertical tables (education programs, tourism initiatives, innovation cha
 
 Migrations:
 
-- `supabase/migrations/20261130140000_gsch_sectors.sql` — create taxonomy
-- `supabase/migrations/20261130170000_drop_gsch_phase4_verticals.sql` — drop Phase 4 verticals
+- `supabase/migrations/20261130140000_gsch_sectors.sql` - create taxonomy
+- `supabase/migrations/20261130170000_drop_gsch_phase4_verticals.sql` - drop Phase 4 verticals
 
 - Seeds **26 sectors** and **10 sub-sectors each**
 - RLS: authenticated users read active rows; platform admins CRUD
@@ -59,7 +59,7 @@ List filters: `?sector_id=` on cities and business profiles.
 ## Hub UI
 
 - Sidebar **SECTORS** group loads active sectors from `/api/gsch/sectors` (admin-managed)
-- Sector pages: `/global-hub/sectors/[slug]` — cities, orgs, and businesses assigned to that sector
+- Sector pages: `/global-hub/sectors/[slug]` - cities, orgs, and businesses assigned to that sector
 - **Events** lives under Collaboration (not under Sectors)
 
 ## Reusable components

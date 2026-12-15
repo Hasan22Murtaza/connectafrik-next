@@ -1,6 +1,6 @@
 export type CallMediaProviderName = 'livekit' | 'videosdk';
 
-/** Credentials returned by room/token APIs — same contract for both providers. */
+/** Credentials returned by room/token APIs - same contract for both providers. */
 export interface CallMediaCredentials {
   roomId: string;
   token: string;
@@ -14,7 +14,7 @@ export interface CallMediaCredentials {
 export interface CreateCallRoomOptions {
   userId: string;
   includeParticipantToken?: boolean;
-  /** Caller's display name/avatar — stamped onto the LiveKit participant at join. */
+  /** Caller's display name/avatar - stamped onto the LiveKit participant at join. */
   displayName?: string;
   avatarUrl?: string;
 }

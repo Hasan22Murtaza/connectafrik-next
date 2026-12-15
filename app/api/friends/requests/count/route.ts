@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 
-/** GET /api/friends/requests/count — pending friend requests received by the current user. */
+/** GET /api/friends/requests/count - pending friend requests received by the current user. */
 export async function GET(request: NextRequest) {
   try {
     const { user, supabase } = await getAuthenticatedUser(request)
