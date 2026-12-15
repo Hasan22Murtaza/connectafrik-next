@@ -302,7 +302,7 @@ export default function DiscoverCitiesPanel() {
       ) : cities.length === 0 ? (
         <EmptyState
           title="No cities found"
-          description="Broaden your search or filters—or publish a city profile so others can discover your community."
+          description="Broaden your search or filters-or publish a city profile so others can discover your community."
         />
       ) : (
         <>
@@ -351,10 +351,10 @@ export default function DiscoverCitiesPanel() {
                         ) : null}
                       </GschTableCell>
                       <GschTableCell>
-                        {[city.country, city.continent].filter(Boolean).join(' · ') || '—'}
+                        {[city.country, city.continent].filter(Boolean).join(' · ') || '-'}
                       </GschTableCell>
-                      <GschTableCell>{industries || '—'}</GschTableCell>
-                      <GschTableCell>{city.is_followed ? 'Yes' : '—'}</GschTableCell>
+                      <GschTableCell>{industries || '-'}</GschTableCell>
+                      <GschTableCell>{city.is_followed ? 'Yes' : '-'}</GschTableCell>
                       <GschTableCell align="right">
                         <GschRowActions
                           onView={() => router.push(`/global-hub/cities/${city.id}`)}

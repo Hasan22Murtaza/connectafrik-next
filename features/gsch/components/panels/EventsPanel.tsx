@@ -589,7 +589,7 @@ export default function EventsPanel() {
           description={
             mine
               ? 'Publish conferences, trade missions, workshops, or networking sessions for the hub.'
-              : 'Try different dates, types, or locations — or publish your own event.'
+              : 'Try different dates, types, or locations - or publish your own event.'
           }
         />
       ) : !mine ? (
@@ -613,7 +613,7 @@ export default function EventsPanel() {
               const location =
                 [item.location_label, item.country].filter(Boolean).join(' · ') ||
                 null
-              const datesOrLocation = dates || location || '—'
+              const datesOrLocation = dates || location || '-'
               const typeLabel =
                 GSCH_EVENT_TYPES.find((t) => t.value === item.event_type)?.label ||
                 item.event_type.replace(/_/g, ' ')
@@ -625,7 +625,7 @@ export default function EventsPanel() {
                   <GschTableCell className="min-w-[180px]">
                     <p className="font-semibold text-content">{item.title}</p>
                     <p className="mt-0.5 text-xs text-content-tertiary">
-                      {item.organization?.name || '—'}
+                      {item.organization?.name || '-'}
                     </p>
                   </GschTableCell>
                   <GschTableCell className="capitalize">{typeLabel}</GschTableCell>

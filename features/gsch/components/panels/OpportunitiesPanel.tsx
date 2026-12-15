@@ -564,7 +564,7 @@ export default function OpportunitiesPanel() {
           title={mine ? 'No opportunities from your orgs' : 'No published opportunities'}
           description={
             mine
-              ? 'Post a grant, conference, trade mission, or sister-city call — drafts stay private until you publish.'
+              ? 'Post a grant, conference, trade mission, or sister-city call - drafts stay private until you publish.'
               : 'Try different search terms or filters, or ask a partner organization to publish a listing.'
           }
         />
@@ -580,7 +580,7 @@ export default function OpportunitiesPanel() {
           <GschTableBody>
             {items.map((item) => {
               const location =
-                [item.country, item.continent].filter(Boolean).join(' · ') || '—'
+                [item.country, item.continent].filter(Boolean).join(' · ') || '-'
               const categoryLabel =
                 GSCH_OPPORTUNITY_CATEGORIES.find((c) => c.value === item.category)
                   ?.label || item.category.replace(/_/g, ' ')
@@ -592,7 +592,7 @@ export default function OpportunitiesPanel() {
                   <GschTableCell className="min-w-[180px]">
                     <p className="font-semibold text-content">{item.title}</p>
                     <p className="mt-0.5 text-xs text-content-tertiary">
-                      {item.organization?.name || '—'}
+                      {item.organization?.name || '-'}
                     </p>
                   </GschTableCell>
                   <GschTableCell className="capitalize">{categoryLabel}</GschTableCell>

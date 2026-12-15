@@ -9,7 +9,7 @@ export interface VideoSDKParticipantMediaProps extends ParticipantMediaOptions {
 }
 
 /**
- * VideoSDK-specific media renderer — only used inside the VideoSDK provider bridge.
+ * VideoSDK-specific media renderer - only used inside the VideoSDK provider bridge.
  *
  * Audio is intentionally NOT rendered here. `<RemoteAudioSink>` (mounted once
  * in MeetingContainer, outside any layout branch) plays every remote

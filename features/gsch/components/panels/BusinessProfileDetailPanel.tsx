@@ -213,7 +213,7 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
                     {item.website.replace(/^https?:\/\//, '')}
                   </a>
                 ) : (
-                  '—'
+                  '-'
                 )}
               </dd>
             </div>
@@ -221,20 +221,20 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Employees
               </dt>
-              <dd className="mt-1.5 text-content">{item.employee_range || '—'}</dd>
+              <dd className="mt-1.5 text-content">{item.employee_range || '-'}</dd>
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Established
               </dt>
-              <dd className="mt-1.5 text-content">{item.year_established || '—'}</dd>
+              <dd className="mt-1.5 text-content">{item.year_established || '-'}</dd>
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Languages
               </dt>
               <dd className="mt-1.5 text-content">
-                {item.languages?.length ? item.languages.join(', ') : '—'}
+                {item.languages?.length ? item.languages.join(', ') : '-'}
               </dd>
             </div>
           </dl>

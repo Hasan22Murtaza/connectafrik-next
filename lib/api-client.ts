@@ -45,7 +45,7 @@ export function setApiClientExtraHeaders(provider: (endpoint?: string) => Record
 }
 
 async function getAuthHeaders(endpoint?: string): Promise<Record<string, string>> {
-  // Use in-memory session cache — do not call supabase.auth.getSession()/getUser()
+  // Use in-memory session cache - do not call supabase.auth.getSession()/getUser()
   // per request (that spammed GET /auth/v1/user in DevTools).
   const accessToken = await getAccessToken()
   const headers: Record<string, string> = {

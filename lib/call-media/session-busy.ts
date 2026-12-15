@@ -42,7 +42,7 @@ function targetsFromMeta(meta: unknown): string[] {
     if (typeof v === 'string' && v.trim()) out.push(v.trim())
   }
   // Mid-call Add People stamps invitees here on every sibling session that
-  // shares the call_id — token auth must honor this or re-invites 403.
+  // shares the call_id - token auth must honor this or re-invites 403.
   if (Array.isArray(m.invitedUserIds)) {
     for (const id of m.invitedUserIds) {
       if (typeof id === 'string' && id.trim()) out.push(id.trim())
@@ -215,7 +215,7 @@ export async function reapStaleSessionsBlockingUsers(
         continue
       }
       const identities = await listLiveKitParticipantIdentities(roomId)
-      // null = LiveKit unreachable — do not guess; leave for cron.
+      // null = LiveKit unreachable - do not guess; leave for cron.
       if (identities === null) continue
       if (identities.length === 0) {
         await markSessionTerminal(serviceClient, row, 'missed', 'busy_reap_empty')

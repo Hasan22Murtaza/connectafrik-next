@@ -255,7 +255,7 @@ export default function PartnershipsPanel() {
                     const from =
                       r.requesting_organization?.name ||
                       r.requesting_city?.name ||
-                      '—'
+                      '-'
                     const canRespond = r.status === 'pending'
                     return (
                       <GschTableRow key={r.id}>
@@ -290,7 +290,7 @@ export default function PartnershipsPanel() {
                               </button>
                             </div>
                           ) : (
-                            <span className="text-xs text-content-tertiary">—</span>
+                            <span className="text-xs text-content-tertiary">-</span>
                           )}
                         </GschTableCell>
                       </GschTableRow>
@@ -326,7 +326,7 @@ export default function PartnershipsPanel() {
                     const target =
                       r.target_organization?.name ||
                       r.target_city?.name ||
-                      '—'
+                      '-'
                     const canWithdraw =
                       r.status === 'pending' || r.status === 'draft'
                     return (
@@ -352,7 +352,7 @@ export default function PartnershipsPanel() {
                               Withdraw
                             </button>
                           ) : (
-                            <span className="text-xs text-content-tertiary">—</span>
+                            <span className="text-xs text-content-tertiary">-</span>
                           )}
                         </GschTableCell>
                       </GschTableRow>
@@ -375,7 +375,7 @@ export default function PartnershipsPanel() {
           {partnerships.length === 0 ? (
           <EmptyState
             title="No active partnerships yet"
-            description="Accept an inbound request or send a new proposal — accepted links show up here with lifecycle controls."
+            description="Accept an inbound request or send a new proposal - accepted links show up here with lifecycle controls."
             action={
               <button
                 type="button"
@@ -400,7 +400,7 @@ export default function PartnershipsPanel() {
                 const partners =
                   [p.organization_a?.name, p.organization_b?.name]
                     .filter(Boolean)
-                    .join(' ↔ ') || '—'
+                    .join(' ↔ ') || '-'
                 return (
                   <GschTableRow key={p.id}>
                     <GschTableCell className="min-w-[160px]">
@@ -464,7 +464,7 @@ export default function PartnershipsPanel() {
                             </button>
                           </>
                         ) : (
-                          <span className="text-xs text-content-tertiary">—</span>
+                          <span className="text-xs text-content-tertiary">-</span>
                         )}
                       </div>
                     </GschTableCell>

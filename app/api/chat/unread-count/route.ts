@@ -3,7 +3,7 @@ import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { getTotalUnreadMessageCount } from '@/lib/chat/chatHeaderCounts'
 
-/** GET /api/chat/unread-count — total unread messages across all active chats. */
+/** GET /api/chat/unread-count - total unread messages across all active chats. */
 export async function GET(request: NextRequest) {
   try {
     const { user } = await getAuthenticatedUser(request)

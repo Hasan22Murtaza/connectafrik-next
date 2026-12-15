@@ -5,7 +5,7 @@
 
   This registers cribstalk:// so links like cribstalk://post/123 open the
   app. Universal Links (https://cribstalk.com/...) remain the primary,
-  preferred mechanism — the custom scheme is only a fallback.
+  preferred mechanism - the custom scheme is only a fallback.
 -->
 <key>CFBundleURLTypes</key>
 <array>

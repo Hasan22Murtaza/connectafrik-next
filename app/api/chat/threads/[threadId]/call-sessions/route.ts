@@ -951,7 +951,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           void deleteLiveKitRoomIfEmpty(row)
           return jsonResponse({ session: sanitizeCallSession(ended || row) })
         }
-        // A live call with only one person left is over — keep the remaining
+        // A live call with only one person left is over - keep the remaining
         // client from sitting in an empty LiveKit room ("In call · 1").
         if (identities.length === 1) {
           const ended = await markSessionEnded(serviceClient, row, 'ended')
@@ -1035,7 +1035,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         : null
       // Once the call is live, one remaining person (in LiveKit, or in the
       // participant list when LiveKit cannot be queried) means everyone else
-      // has left — end the session instead of leaving a zombie "In call · 1".
+      // has left - end the session instead of leaving a zombie "In call · 1".
       const lastPersonAlone =
         String(row.status) === 'active' &&
         (othersInMedia !== null ? othersInMedia <= 1 : nextParticipants.length <= 1)
@@ -1112,7 +1112,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
       // A group call ends for EVERYONE on an explicit "end for all", or when
       // at most one person would be left in LiveKit (a 1-person call is over).
-      // Leaving while 2+ people are still talking is just a leave — ending
+      // Leaving while 2+ people are still talking is just a leave - ending
       // then strands them: their heartbeats start returning 409 and they
       // cannot rejoin.
       if (groupCall && !forceEnd && othersRemaining > 1) {
@@ -1299,7 +1299,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (['ended', 'missed', 'declined', 'failed'].includes(nextStatus)) {
       // A hang-up, or a 1:1 decline, closes the room even if a phone is still in it.
       // A room left open is auto-rejoined by a phone that missed the "ended" signal, which then
-      // sits in a dead call (and LiveKit keeps refreshing its token) — CastLooms hit this and
+      // sits in a dead call (and LiveKit keeps refreshing its token) - CastLooms hit this and
       // fixed it the same way. Group calls only reach 'ended' when at most one person remains
       // or the host ended it for everyone (counted from LiveKit, not the participants array),
       // so closing is right there too. A 'missed' signal can come from a second device of someone

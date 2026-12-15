@@ -51,7 +51,7 @@ export function useMessageTranslations(
   const [loadingIds, setLoadingIds] = useState<Set<string>>(() => new Set())
   const [overrides, setOverrides] = useState<Record<string, MessageOverride>>({})
   const inFlightRef = useRef<Set<string>>(new Set())
-  /** Successfully handled or failed — never auto-retry the same message+language. */
+  /** Successfully handled or failed - never auto-retry the same message+language. */
   const settledRef = useRef<Set<string>>(new Set())
   const translationsRef = useRef(translations)
   translationsRef.current = translations

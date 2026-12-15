@@ -246,7 +246,7 @@ const ChatLocationPicker: React.FC<ChatLocationPickerProps> = ({
                 Send your current location
               </span>
               <span className="block text-xs text-content-tertiary">
-                Uses GPS — location access required
+                Uses GPS - location access required
               </span>
             </span>
           </button>

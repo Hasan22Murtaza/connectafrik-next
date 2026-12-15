@@ -248,7 +248,7 @@ export function MarketplaceReportPage() {
       <p>
         On the listing, use Report. You can also email{' '}
         <a href="mailto:support@cribstalk.com">support@cribstalk.com</a> with the listing link and
-        what is wrong — for example a scam, a prohibited item, or a misleading description.
+        what is wrong - for example a scam, a prohibited item, or a misleading description.
       </p>
       <p>
         Safety issues involving a young person should go to{' '}

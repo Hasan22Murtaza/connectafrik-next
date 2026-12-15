@@ -2,7 +2,7 @@
  * Maps browser network hints to VideoSDK send quality / capture tier.
  *
  * Uses the Network Information API when available (Chrome/Edge/Android WebView).
- * Avoids VideoSDK getNetworkStats() here — that runs multi‑MB speed tests and is
+ * Avoids VideoSDK getNetworkStats() here - that runs multi‑MB speed tests and is
  * too heavy for periodic tuning.
  */
 
@@ -35,7 +35,7 @@ export function inferSendQualityFromNetwork(): SendQuality {
   return 'high'
 }
 
-/** Initial MeetingProvider cap — SD saves CPU/bandwidth on weak links. */
+/** Initial MeetingProvider cap - SD saves CPU/bandwidth on weak links. */
 export function inferMeetingMaxResolution(): 'hd' | 'sd' {
   const q = inferSendQualityFromNetwork()
   if (q === 'high') return 'hd'

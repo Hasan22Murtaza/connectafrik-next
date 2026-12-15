@@ -14,13 +14,13 @@ function toQuery(searchParams: Record<string, string | string[] | undefined>) {
       p.set(key, value)
     }
   }
-  // foryou is the default on /reels/feed — omit feed= for a cleaner URL
+  // foryou is the default on /reels/feed - omit feed= for a cleaner URL
   p.delete('feed')
   const q = p.toString()
   return q ? `?${q}` : ''
 }
 
-/** Legacy URL — redirects to the shared watch feed */
+/** Legacy URL - redirects to the shared watch feed */
 export default async function ForYouFeedRedirect({ searchParams }: Props) {
   const sp = await searchParams
   redirect(`/reels/feed${toQuery(sp)}`)

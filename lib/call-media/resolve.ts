@@ -33,7 +33,7 @@ export function resolveFallbackProvider(
   return preferred === 'livekit' ? 'videosdk' : 'livekit';
 }
 
-/** Client-side auto pick — uses public env hints only (no secrets). */
+/** Client-side auto pick - uses public env hints only (no secrets). */
 export function resolveClientPreferredProvider(): CallMediaProviderName {
   const raw =
     process.env.NEXT_PUBLIC_CALL_MEDIA_PROVIDER ||

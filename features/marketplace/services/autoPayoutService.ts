@@ -1,7 +1,7 @@
 /**
  * @deprecated Phase 2 replaced client-side Realtime auto-payout with server cron
  * (`/api/internal/cron/release-payouts`).
- * Do not call startAutoPayoutListener() — it is a no-op.
+ * Do not call startAutoPayoutListener() - it is a no-op.
  */
 
 interface AutoPayoutData {

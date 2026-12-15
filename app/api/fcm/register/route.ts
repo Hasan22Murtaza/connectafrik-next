@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
         ? incomingVoipToken.trim()
         : null
 
-    // Identity comes only from the verified session — never trust body user_id.
+    // Identity comes only from the verified session - never trust body user_id.
     const user_id = user.id
     if (
       typeof providedUserId === 'string' &&

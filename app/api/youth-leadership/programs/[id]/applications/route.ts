@@ -180,9 +180,25 @@ export async function POST(request: NextRequest, { params }: Params) {
         .eq('status', 'active')
         .in('role', ['admin', 'coordinator'])
 
-      const notifyJobs: Promise<unknown>[] = (coordinators || [])
-        .filter((c) => c.user_id !== user.id)
-        .map((c) =>
+      const notifyJobs: Promise<unknown>[] = [
+        notifyYouthUser({
+          user_id: user.id,
+          type: 'youth_application_status',
+          title: 'Application received',
+          message: `We received your application for ${program.title}.`,
+          data: {
+            program_id: programId,
+            application_id: result.id,
+            status: 'submitted',
+            program_name: program.title,
+            href: '/youth-leadership?tab=applications',
+          },
+        }),
+      ]
+
+      for (const c of coordinators || []) {
+        if (c.user_id === user.id) continue
+        notifyJobs.push(
           notifyYouthUser({
             user_id: c.user_id,
             type: 'youth_program_application',
@@ -191,10 +207,12 @@ export async function POST(request: NextRequest, { params }: Params) {
             data: {
               program_id: programId,
               application_id: result.id,
+              program_name: program.title,
               href: `/youth-leadership/organization/${program.organization_id}?tab=applications&program=${programId}`,
             },
           })
         )
+      }
 
       if (needsGuardian && membership) {
         const { data: parents } = await supabase

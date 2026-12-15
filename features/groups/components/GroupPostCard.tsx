@@ -579,7 +579,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           </>
         )}
 
-        {/* Media — videos from Bunny Stream (HLS), images from Storage */}
+        {/* Media - videos from Bunny Stream (HLS), images from Storage */}
         {post.media_urls && post.media_urls.length > 0 && (
           <div className={`grid gap-2 mb-4 ${
             post.media_urls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
@@ -636,7 +636,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       )}
 
       {/* Delete Confirmation Dialog */}
-      {/* Edit — same CreatePost modal as home feed */}
+      {/* Edit - same CreatePost modal as home feed */}
       {isEditing && (
         <CreatePost
           groupPostEdit

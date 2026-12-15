@@ -187,7 +187,7 @@ function mapEmbeddedRepostPost(row: any) {
 /**
  * Visibility filter, reactions, likes, follow flags, optional saved state, and up to three
  * earliest top-level comments per post (with nested replies, replies_count, likes_count, isLiked)
- * — same shape as GET /api/posts.
+ * - same shape as GET /api/posts.
  */
 export async function formatPostsForClient(
   supabase: SupabaseClient,

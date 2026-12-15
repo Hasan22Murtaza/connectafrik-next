@@ -106,7 +106,7 @@ export default function TradeEnquiriesPanel() {
               <GschTableCell className="capitalize">
                 {enquiry.enquiry_type.replace(/_/g, ' ')}
               </GschTableCell>
-              <GschTableCell>{counterpart || '—'}</GschTableCell>
+              <GschTableCell>{counterpart || '-'}</GschTableCell>
               <GschTableCell>
                 <StatusBadge status={enquiry.status} />
               </GschTableCell>

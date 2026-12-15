@@ -154,7 +154,7 @@ export async function PATCH(
                 : 'comment',
         notes:
           patch.status === 'signed'
-            ? 'Status moved to signed (intent only — not a legal e-signature)'
+            ? 'Status moved to signed (intent only - not a legal e-signature)'
             : `Status changed to ${patch.status}`,
       })
     }

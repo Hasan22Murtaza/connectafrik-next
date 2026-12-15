@@ -13,7 +13,7 @@ export const SEO_SITE_TAGLINE = 'Where Every Voice Finds a Home'
 export const SEO_SITE_TAGLINE_SHORT = 'Home for Every Voice'
 export const SEO_DEFAULT_TITLE = `${SEO_SITE_NAME} | ${SEO_SITE_TAGLINE}`
 export const SEO_DEFAULT_DESCRIPTION =
-  'CribsTalk is where every voice finds a home — a social platform for connecting with people, sharing moments, and discovering communities.'
+  'CribsTalk is where every voice finds a home - a social platform for connecting with people, sharing moments, and discovering communities.'
 
 export const SEO_DEFAULT_OG_IMAGE_PATH = '/assets/images/hero.jpg'
 export const SEO_LOGO_PATH = '/assets/android-chrome-512x512.png'

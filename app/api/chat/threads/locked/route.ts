@@ -5,7 +5,7 @@ import { queryUserThreads } from '@/lib/chat/chatThreadsQuery'
 /**
  * GET /api/chat/threads/locked
  *
- * Locked conversations for the current user. Names only — message bodies stay gated per chat.
+ * Locked conversations for the current user. Names only - message bodies stay gated per chat.
  */
 export async function GET(request: NextRequest) {
   try {

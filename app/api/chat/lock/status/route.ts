@@ -3,7 +3,7 @@ import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server
 import { errorResponse, jsonResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { getLockedChatSummary } from '@/lib/chat/chatLock'
 
-/** GET /api/chat/lock/status — count only; never returns names or previews. */
+/** GET /api/chat/lock/status - count only; never returns names or previews. */
 export async function GET(request: NextRequest) {
   try {
     const { user } = await getAuthenticatedUser(request)

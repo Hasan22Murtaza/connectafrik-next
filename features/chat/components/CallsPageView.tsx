@@ -487,7 +487,7 @@ export default function CallsPageView() {
     }
   }, [currentUser?.id, setRecentCallEntries])
 
-  // When contacts are grouped, the list often fits on one screen — keep fetching
+  // When contacts are grouped, the list often fits on one screen - keep fetching
   // until the list overflows or there are no more pages.
   useEffect(() => {
     if (recentCallsLoading || !initialLoadDoneRef.current) return

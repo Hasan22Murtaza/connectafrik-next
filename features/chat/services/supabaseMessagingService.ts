@@ -181,7 +181,7 @@ export interface SendMessageOptions {
   participant_ids?: string[]
 }
 
-/** Outbound call signal / system inserts — do not render optimistic “pending” bubbles for these. */
+/** Outbound call signal / system inserts - do not render optimistic “pending” bubbles for these. */
 export function shouldSkipOptimisticMessageSend(
   payload?: Pick<SendMessageOptions, 'message_type'>
 ): boolean {
@@ -939,7 +939,7 @@ const loadThreadsViaRpc = async (
   }
 }
 
-/** DB / Realtime may return jsonb uuid lists as arrays of strings — normalize for comparisons. */
+/** DB / Realtime may return jsonb uuid lists as arrays of strings - normalize for comparisons. */
 const coerceDeletedFor = (raw: unknown): string[] => {
   if (raw == null) return []
   if (Array.isArray(raw)) return raw.map((x) => String(x))
@@ -1046,7 +1046,7 @@ async function contentForStorage(
 
 async function showStoredMessage(message: any): Promise<ChatMessage> {
   const mapped = mapApiMessageToChatMessage(message)
-  // Prefer Signal plaintext when available (legacy rows). Never replace with a lock placeholder —
+  // Prefer Signal plaintext when available (legacy rows). Never replace with a lock placeholder -
   // fall through to DB content (messageCodec) so the UI always shows the real message.
   if ((mapped.e2ee_version === 2 || mapped.e2ee_version === 3) && mapped.ciphertext) {
     try {
@@ -2198,7 +2198,7 @@ export const supabaseMessagingService = {
       const channelName = `chat_messages:${threadId}:${Date.now().toString(36)}`
       /**
        * INSERT: fetch joined row + receipts/attachments once (Realtime payload lacks joins).
-       * UPDATE: bulk row updates (e.g. clear chat for me) emit one event per row — hydrating each causes an N-way `chat_messages` storm; map the payload and merge client-side instead.
+       * UPDATE: bulk row updates (e.g. clear chat for me) emit one event per row - hydrating each causes an N-way `chat_messages` storm; map the payload and merge client-side instead.
        */
       const hydrateThreadMessageInsert = async (
         row: Record<string, unknown>,

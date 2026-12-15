@@ -19,7 +19,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * GET /api/users/me — full `profiles` row for the authenticated user (settings, marketplace bank fields, etc.),
+ * GET /api/users/me - full `profiles` row for the authenticated user (settings, marketplace bank fields, etc.),
  * plus live posts / reels / saved / friends counts.
  */
 export async function GET(_request: NextRequest) {
@@ -137,7 +137,7 @@ async function patchPresence(
 }
 
 /**
- * PATCH /api/users/me — presence (status, last_seen, last_active_at) and/or profile & marketplace fields.
+ * PATCH /api/users/me - presence (status, last_seen, last_active_at) and/or profile & marketplace fields.
  * Presence-only payloads are unchanged for heartbeats; other keys update `profiles` (same as /api/users/[id]).
  */
 export async function PATCH(request: NextRequest) {
@@ -252,8 +252,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 /**
- * DELETE /api/users/me — permanently delete the authenticated account and associated data.
- * Body (optional): `{ "confirmation": "DELETE" }` — required when present; must equal "DELETE".
+ * DELETE /api/users/me - permanently delete the authenticated account and associated data.
+ * Body (optional): `{ "confirmation": "DELETE" }` - required when present; must equal "DELETE".
  */
 export async function DELETE(request: NextRequest) {
   try {

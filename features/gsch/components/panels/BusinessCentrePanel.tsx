@@ -85,7 +85,7 @@ function toggleInList(list: string[], value: string) {
 }
 
 function formatTags(tags: string[] | null | undefined) {
-  if (!tags?.length) return '—'
+  if (!tags?.length) return '-'
   return tags.slice(0, 3).map((t) => t.replace(/_/g, ' ')).join(', ')
 }
 
@@ -360,10 +360,10 @@ export default function BusinessCentrePanel() {
               <GschTableCell className="min-w-[160px]">
                 <p className="font-semibold text-content">{item.display_name}</p>
                 <p className="mt-0.5 text-xs text-content-tertiary">
-                  {item.organization?.name || '—'}
+                  {item.organization?.name || '-'}
                 </p>
               </GschTableCell>
-              <GschTableCell>{item.country || '—'}</GschTableCell>
+              <GschTableCell>{item.country || '-'}</GschTableCell>
               <GschTableCell className="capitalize">{formatTags(item.seeking)}</GschTableCell>
               <GschTableCell className="capitalize">{formatTags(item.offering)}</GschTableCell>
               <GschTableCell>
@@ -533,7 +533,7 @@ export default function BusinessCentrePanel() {
           ) : profiles.length === 0 ? (
             <EmptyState
               title="No matching profiles"
-              description="Broaden search or filters — or create your organization’s profile under My profile."
+              description="Broaden search or filters - or create your organization’s profile under My profile."
             />
           ) : (
             renderProfileTable(profiles)

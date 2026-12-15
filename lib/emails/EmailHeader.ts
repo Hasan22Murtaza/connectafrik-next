@@ -1,27 +1,19 @@
-import { emailBadgeHtml, emailWordmarkHtml } from './emailTheme'
-import { escapeHtml } from './utils'
+import { EMAIL_THEME } from './emailTheme'
+import { EmailLogo } from './EmailLogo'
 
 /**
- * Card header: navy CribsTalk wordmark on the left, optional status
- * badge on the right. Matches the transactional email template.
+ * Premium email header: CribsTalk logo, product name, and tagline.
  */
-export function EmailHeader(badge?: string): string {
-  const badgeHtml = badge?.trim() ? emailBadgeHtml(escapeHtml(badge.trim())) : ''
-
+export function EmailHeader(_badge?: string): string {
   return `
-    <table role="presentation" class="header" width="100%" cellpadding="0" cellspacing="0">
+    <table role="presentation" class="header" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid ${EMAIL_THEME.border};background:${EMAIL_THEME.cardBg};">
       <tr>
-        <td style="padding:36px 40px 8px;">
+        <td style="padding:32px 40px 22px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
             <tr>
               <td valign="middle" align="left" style="padding:0;">
-                ${emailWordmarkHtml({ align: 'left', size: 22 })}
+                ${EmailLogo({ size: 40 })}
               </td>
-              ${
-                badgeHtml
-                  ? `<td valign="middle" align="right" style="padding:0 0 0 16px;">${badgeHtml}</td>`
-                  : ''
-              }
             </tr>
           </table>
         </td>

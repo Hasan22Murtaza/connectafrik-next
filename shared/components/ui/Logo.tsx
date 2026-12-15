@@ -21,7 +21,7 @@ const wordmarkClasses = {
   xl: 'text-3xl',
 } as const
 
-/** Icon-only mark (no baked-in wordmark — safe for light & dark). */
+/** Icon-only mark (no baked-in wordmark - safe for light & dark). */
 const ICON_SRC = '/assets/logo.png'
 
 const Logo: React.FC<LogoProps> = ({

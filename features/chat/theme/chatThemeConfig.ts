@@ -1,6 +1,6 @@
 /**
  * Predefined CribsTalk chat themes (WhatsApp-inspired).
- * Colors + wallpaper ids only — no backend / account sync.
+ * Colors + wallpaper ids only - no backend / account sync.
  */
 
 export type ChatWallpaperKind = "solid" | "gradient" | "image";

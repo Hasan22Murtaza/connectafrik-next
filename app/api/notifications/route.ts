@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const parsedPage = parseInt(searchParams.get('page') || '0', 10)
     const parsedLimit = parseInt(searchParams.get('limit') || '20', 10)
     const page = Number.isNaN(parsedPage) ? 0 : Math.max(parsedPage, 0)
-    // Cap page size — clients historically requested up to 200 which inflates payload/DB cost.
+    // Cap page size - clients historically requested up to 200 which inflates payload/DB cost.
     const limit = Number.isNaN(parsedLimit) ? 20 : Math.min(Math.max(parsedLimit, 1), 50)
     const from = page * limit
     const to = from + limit - 1

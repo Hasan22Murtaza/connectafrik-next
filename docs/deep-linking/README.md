@@ -1,4 +1,4 @@
-# Deep Linking & Sharing — CribsTalk
+# Deep Linking & Sharing - CribsTalk
 
 End-to-end deep linking for the Next.js web app and the Capacitor iOS/Android
 apps: account activation, email/OTP verification, password reset, social login
@@ -30,7 +30,7 @@ redirects, and opening specific screens from shared links.
 
 **Key principle:** every shareable URL is just a normal HTTPS URL on our own
 domain (`https://cribstalk.com/post/123`). The OS decides whether to open the
-app. This means links always work — in email, SMS, social media, and browsers —
+app. This means links always work - in email, SMS, social media, and browsers -
 with zero third-party dependency (no Firebase Dynamic Links / Branch required).
 
 ### Layers
@@ -128,9 +128,9 @@ npx cap sync
 1. Merge `docs/deep-linking/android/AndroidManifest.snippet.xml` into the
    `MainActivity` of `android/app/src/main/AndroidManifest.xml`.
 2. Set `applicationId` (+ `namespace`) in `android/app/build.gradle` to
-   `NEXT_PUBLIC_ANDROID_PACKAGE` so it matches `assetlinks.json` — see
+   `NEXT_PUBLIC_ANDROID_PACKAGE` so it matches `assetlinks.json` - see
    `docs/deep-linking/android/build.gradle.snippet.gradle`.
-   Current value: `com.example.cribstalk` (⚠ placeholder — replace before
+   Current value: `com.example.cribstalk` (⚠ placeholder - replace before
    publishing to Play).
 3. Get your SHA-256 fingerprints and put them in `ANDROID_SHA256_CERT_FINGERPRINTS`:
    ```bash
@@ -198,7 +198,7 @@ produce Universal Links.
 - iOS has no install referrer; the `localStorage` value works when the same
   in-app WebView/browser is used, otherwise the user lands on `/feed` (graceful
   default). For guaranteed cross-install attribution on iOS you would add a
-  paste-board/fingerprint step or a vendor SDK — intentionally omitted to avoid
+  paste-board/fingerprint step or a vendor SDK - intentionally omitted to avoid
   third-party dependencies.
 
 ---
@@ -227,7 +227,7 @@ produce Universal Links.
 - [ ] `curl` `assetlinks.json` returns JSON with correct package + fingerprints.
 - [ ] Google statement-list verifier passes for the production host.
 
-**iOS (real device — simulators don't fully support Universal Links)**
+**iOS (real device - simulators don't fully support Universal Links)**
 - [ ] Tap `https://cribstalk.com/post/123` in Notes/Mail → app opens to post.
 - [ ] App installed, link from Safari long-press → "Open in CribsTalk".
 - [ ] App not installed → website renders; `/open` offers App Store.
@@ -255,7 +255,7 @@ produce Universal Links.
 ## 10. Best practices & security
 
 - **Allowlist everything.** `normalizeTarget()` rejects any path not on the
-  allowlist and any external host — prevents open-redirect/phishing via links.
+  allowlist and any external host - prevents open-redirect/phishing via links.
 - **Never trust client redirect targets** for auth emails. The reset-password
   host is enforced server-side; signup/OAuth use the canonical base URL.
 - **Sign sensitive links.** Use `signed: true` for invites/one-time actions;

@@ -133,7 +133,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       updates.progress_notes = body.progress_notes
     } else if (!nextGuardian) {
       return errorResponse(
-        'Provide action: accept, decline, cancel, complete — or guardian_approval_status.',
+        'Provide action: accept, decline, cancel, complete - or guardian_approval_status.',
         400
       )
     }
@@ -160,6 +160,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (error) return errorResponse(error.message, 400)
 
     if (updates.status === 'active' && match.status !== 'active') {
+      const mentorProfile = (
+        updated as {
+          mentor?: { profile?: { full_name?: string | null } | null } | null
+        }
+      )?.mentor?.profile
       await notifyYouthUser({
         user_id: match.participant_id,
         type: 'youth_mentorship_accepted',
@@ -167,6 +172,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         message: 'Your mentorship request was accepted.',
         data: {
           mentorship_id: id,
+          mentor_name: mentorProfile?.full_name || undefined,
           href: '/youth-leadership/mentorship',
         },
       })

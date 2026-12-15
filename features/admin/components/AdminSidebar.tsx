@@ -119,7 +119,7 @@ function NavContent({
                 <li key={link.label}>
                   <span
                     className={`${AP.navItem} ${AP.navItemDisabled} ${itemPad}`}
-                    title={`${link.label} — coming soon`}
+                    title={`${link.label} - coming soon`}
                     aria-disabled="true"
                   >
                     <Icon className={`${AP.navIcon} text-gray-400`} aria-hidden="true" />

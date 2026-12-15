@@ -13,7 +13,7 @@ Only the public CDN URL is ever stored in the database.
 Large files never pass through Next.js. The browser uploads directly to Bunny
 using a short-lived, path-scoped S3 presigned URL. Next.js only authorizes the
 upload. Callers then store the CDN URL in `chat_messages`, posts, reels,
-profiles, and so on — same as before.
+profiles, and so on - same as before.
 
 ```
 Browser
@@ -54,7 +54,7 @@ Key files:
 
 ## 2. One-time Bunny.net setup
 
-### Step 1 — Create a Storage Zone
+### Step 1 - Create a Storage Zone
 1. Bunny dashboard → **Storage** → **Add Storage Zone**.
 2. Name it (e.g. `CribsTalk-media`). → `BUNNY_STORAGE_ZONE_NAME`.
 3. **Enable S3 Compatibility.** Direct browser uploads use Bunny's S3 API
@@ -66,7 +66,7 @@ Key files:
    → `BUNNY_STORAGE_ACCESS_KEY` (**secret**). S3 uses the zone name as Access
    Key ID and this password as Secret Access Key.
 
-### Step 2 — Create a Pull Zone (CDN)
+### Step 2 - Create a Pull Zone (CDN)
 1. Bunny dashboard → **CDN** → **Add Pull Zone**.
 2. **Origin type:** `Storage Zone` → select the zone from Step 1.
 3. Bunny assigns a hostname like `CribsTalk-media.b-cdn.net`. Optionally
@@ -186,15 +186,15 @@ View Once media is streamed from Bunny Storage through the Next.js proxy
 Configure these once in the Bunny CDN Pull Zone for best cache hit rates and
 seek performance:
 
-1. **Origin** — Storage Zone (already required).
-2. **Browser Cache Expiration** — long TTL for immutable paths (e.g. 30+ days).
+1. **Origin** - Storage Zone (already required).
+2. **Browser Cache Expiration** - long TTL for immutable paths (e.g. 30+ days).
    Object keys include timestamp + random suffix, so URLs do not change in place.
-3. **CDN Cache Expiration** — similarly long; purge only when replacing a file.
-4. **Optimize for video** — enable byte-range / streaming friendly delivery if
+3. **CDN Cache Expiration** - similarly long; purge only when replacing a file.
+4. **Optimize for video** - enable byte-range / streaming friendly delivery if
    offered for your plan so seeks do not re-download from the start.
-5. **CORS** — allow your web / Capacitor origins if you load media cross-origin
+5. **CORS** - allow your web / Capacitor origins if you load media cross-origin
    with credentials-less `fetch` (downloads use `credentials: 'omit'`).
-6. **Perma-Cache / Edge Rules** — optional; useful for hot Reels paths under
+6. **Perma-Cache / Edge Rules** - optional; useful for hot Reels paths under
    `/reels/`.
 
 ---

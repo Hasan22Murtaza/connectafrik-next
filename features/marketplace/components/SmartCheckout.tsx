@@ -11,7 +11,7 @@ interface SmartCheckoutProps {
 }
 
 /**
- * Checkout — all marketplace payments are processed via Stripe.
+ * Checkout - all marketplace payments are processed via Stripe.
  */
 const SmartCheckout: React.FC<SmartCheckoutProps> = ({
   product,

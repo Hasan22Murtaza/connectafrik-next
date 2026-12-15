@@ -124,7 +124,7 @@ export const initialize = async (): Promise<boolean> => {
         registration &&
         typeof Notification !== 'undefined' &&
         Notification.permission === 'granted' &&
-        // Cross-device accept: dismiss ringing only — no extra toast on sibling devices.
+        // Cross-device accept: dismiss ringing only - no extra toast on sibling devices.
         !(t === 'active' && acceptedElsewhere)
       ) {
         try {
@@ -343,7 +343,7 @@ export const deactivateTokenOnLogout = async (): Promise<void> => {
     if (!userId) return
     const user = { id: userId }
 
-    // Prefer existing localStorage id only — do not mint a new device_id on logout,
+    // Prefer existing localStorage id only - do not mint a new device_id on logout,
     // which would miss the row that was registered under the previous id.
     let device_id: string | null = null
     try {

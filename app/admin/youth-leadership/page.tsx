@@ -447,7 +447,7 @@ function AdminYouthLeadershipInner() {
                       <AdminTableCell className="font-medium text-gray-900">
                         {org.name}
                       </AdminTableCell>
-                      <AdminTableCell>{org.country || '—'}</AdminTableCell>
+                      <AdminTableCell>{org.country || '-'}</AdminTableCell>
                       <AdminTableCell>
                         <AdminStatusBadge status={org.verification_status} />
                       </AdminTableCell>
@@ -623,7 +623,7 @@ function AdminYouthLeadershipInner() {
                       <AdminTableCell className="font-medium text-gray-900">
                         {program.title}
                       </AdminTableCell>
-                      <AdminTableCell>{program.organization?.name || '—'}</AdminTableCell>
+                      <AdminTableCell>{program.organization?.name || '-'}</AdminTableCell>
                       <AdminTableCell>
                         <AdminStatusBadge status={program.status} />
                       </AdminTableCell>

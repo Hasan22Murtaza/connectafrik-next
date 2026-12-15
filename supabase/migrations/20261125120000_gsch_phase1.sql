@@ -1,4 +1,4 @@
--- Global Sister Cities Partnership Hub (GSCH) — Phase 1
+-- Global Sister Cities Partnership Hub (GSCH) - Phase 1
 -- Additive only. Tables prefixed gsch_*.
 
 CREATE OR REPLACE FUNCTION public.set_updated_at()

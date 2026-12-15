@@ -1,6 +1,6 @@
 /**
  * Transparent weighted city match engine (weighted_v1).
- * Scores only real field overlap — never invents data or fake scores.
+ * Scores only real field overlap - never invents data or fake scores.
  */
 
 export const GSCH_MATCH_ALGORITHM_VERSION = 'weighted_v1' as const
@@ -256,7 +256,7 @@ export function scoreCityPair(
 }
 
 /**
- * Light opportunity affinity helper — secondary insight only.
+ * Light opportunity affinity helper - secondary insight only.
  * Scores overlap between a city's interest/industry tokens and opportunity tags.
  * Returns 0–100; never invents tags.
  */

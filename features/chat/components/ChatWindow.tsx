@@ -1610,7 +1610,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     if (!el) return;
 
     const handleScroll = () => {
-      // Only load older messages when the user scrolls to the top — not on init.
+      // Only load older messages when the user scrolls to the top - not on init.
       if (
         allowOlderLoadRef.current &&
         !isLoadingOlderRef.current &&
@@ -4256,7 +4256,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <p className="max-w-[220px] text-xs text-content-secondary">
                   {messageSearchKeyword.trim()
                     ? "Try a different keyword."
-                    : "Say hello — send a message to start the conversation."}
+                    : "Say hello - send a message to start the conversation."}
                 </p>
               </div>
             ) : (
@@ -4895,7 +4895,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   disabled={isSending || composerSendDisabled}
                   className="absolute inset-0 flex items-center justify-center rounded-full bg-primary-500 text-white transition hover:bg-[#ea580c] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 animate-[chatFadeIn_140ms_ease-out]"
                   aria-label={
-                    editingMessage ? "Done editing — save changes" : "Send message"
+                    editingMessage ? "Done editing - save changes" : "Send message"
                   }
                 >
                   {isSending ? (
@@ -5477,7 +5477,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             const result = await downloadOrShareTextFile({
               filename: `cribstalk_${safeName}.txt`,
               text,
-              title: `CribsTalk — ${displayThreadName}`,
+              title: `CribsTalk - ${displayThreadName}`,
             });
             toast.success(result === "shared" ? "Export shared" : "Export downloaded");
             setShowExportModal(false);

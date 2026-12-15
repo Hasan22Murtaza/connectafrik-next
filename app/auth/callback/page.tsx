@@ -29,7 +29,7 @@ function AuthCallbackContent() {
       }
 
       if (!code) {
-        // Callback opened without a code — recover an existing session or bail out.
+        // Callback opened without a code - recover an existing session or bail out.
         const { data: existing } = await supabase.auth.getSession()
         if (cancelled) return
 

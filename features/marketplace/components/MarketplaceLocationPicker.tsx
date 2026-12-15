@@ -288,7 +288,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
   };
 
   const applyChanges = () => {
-    // Only keep coordinates the user actually selected — never invent a default pin.
+    // Only keep coordinates the user actually selected - never invent a default pin.
     const nextLocation = hasValidCoordinates(draftLocation)
       ? draftLocation
       : {

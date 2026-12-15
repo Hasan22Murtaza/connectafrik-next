@@ -14,7 +14,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Welcome to the Global Partnership!',
         description:
-          'Connect cities worldwide, create partnerships, explore collaboration opportunities, and build international relationships — all from this hub.',
+          'Connect cities worldwide, create partnerships, explore collaboration opportunities, and build international relationships - all from this hub.',
       },
       {
         element: page('home-welcome'),
@@ -119,7 +119,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Verification',
         description:
-          'Submit documents for human review. Organizations are never auto-verified — reviews keep the hub trustworthy.',
+          'Submit documents for human review. Organizations are never auto-verified - reviews keep the hub trustworthy.',
       },
       {
         element: page('page-header'),

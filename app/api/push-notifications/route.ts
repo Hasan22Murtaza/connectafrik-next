@@ -21,7 +21,7 @@ export interface NotificationPayload {
   body: string
   // Notification type for database storage
   notification_type?: NotificationType
-  // Optional: skip database storage (for push-only scenarios). For type `chat_message`, DB rows are never created here — FCM only.
+  // Optional: skip database storage (for push-only scenarios). For type `chat_message`, DB rows are never created here - FCM only.
   skip_db?: boolean
   icon?: string
   image?: string

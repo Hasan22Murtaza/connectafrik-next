@@ -3,7 +3,7 @@ import { jsonResponse, errorResponse } from '@/lib/api-utils'
 import { requireProfileAccess } from '../_shared/resolve-user-request'
 import { POST_SELECT, formatPostsForClient } from '../../../posts/format-posts-response'
 
-/** Profile "user's posts" — larger window than the global feed. */
+/** Profile "user's posts" - larger window than the global feed. */
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
 

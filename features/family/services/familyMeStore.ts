@@ -1,5 +1,5 @@
 /**
- * Shared /api/family/me status — ScreenTimeGate + useParentalControls must not
+ * Shared /api/family/me status - ScreenTimeGate + useParentalControls must not
  * each poll independently (especially visible during long calls).
  */
 import {

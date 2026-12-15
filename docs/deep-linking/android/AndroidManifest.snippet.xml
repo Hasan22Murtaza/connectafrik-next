@@ -2,7 +2,7 @@
   Android App Links + custom scheme intent filters.
   Merge the <intent-filter> blocks below INTO the main <activity> element of
   android/app/src/main/AndroidManifest.xml (the activity with the MAIN/LAUNCHER
-  intent filter — typically .MainActivity).
+  intent filter - typically .MainActivity).
 
   - android:autoVerify="true" makes Android verify /.well-known/assetlinks.json
     so https links open the app directly with no chooser dialog.

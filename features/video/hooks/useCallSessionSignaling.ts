@@ -1,5 +1,5 @@
 /**
- * Provider-agnostic call session signaling — realtime, polling, resync, and terminal handling.
+ * Provider-agnostic call session signaling - realtime, polling, resync, and terminal handling.
  * Shared between VideoSDK and LiveKit MeetingContainer implementations.
  */
 'use client';
@@ -34,7 +34,7 @@ export interface UseCallSessionSignalingOptions {
   callDurationRef: React.MutableRefObject<number>;
   onClose: () => void;
   ringbackRef: React.MutableRefObject<{ stop: () => void } | null>;
-  /** Called when outgoing ring times out (45s) — should PATCH missed + cleanup like handleEndCall. */
+  /** Called when outgoing ring times out (45s) - should PATCH missed + cleanup like handleEndCall. */
   onOutgoingRingTimeout?: () => void;
   /** Optional mid-call video switch support (LiveKit + VideoSDK). */
   onVideoSwitch?: {
@@ -272,7 +272,7 @@ export function useCallSessionSignaling({
     if (!isOpen) return;
     const t = setTimeout(() => {
       if (isMountedRef.current && callStatusRef.current === 'connecting') {
-        console.warn('[useCallSessionSignaling] Meeting join timed out — closing.');
+        console.warn('[useCallSessionSignaling] Meeting join timed out - closing.');
         closeCall(1500);
       }
     }, 20_000);
@@ -548,7 +548,7 @@ export function useCallSessionSignaling({
   ]);
 
   // pagehide/beforeunload: leave must fire when the call screen is dismissed or
-  // the tab/app is killed — not only on an explicit End tap.
+  // the tab/app is killed - not only on an explicit End tap.
   useEffect(() => {
     if (!isOpen) return;
     const flush = () => {
@@ -566,7 +566,7 @@ export function useCallSessionSignaling({
     };
   }, [isOpen, signalMediaDisconnected]);
 
-  // Call-screen dismissal (in-page modal) — pagehide does not fire.
+  // Call-screen dismissal (in-page modal) - pagehide does not fire.
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (isOpen) {

@@ -12,7 +12,7 @@ const FriendRequestNotifications: React.FC = () => {
   useEffect(() => {
     loadPendingRequests()
 
-    // Subscribe to new friend requests — use AuthContext user (no /auth/v1/user per event)
+    // Subscribe to new friend requests - use AuthContext user (no /auth/v1/user per event)
     const unsubscribe = friendRequestService.subscribeToPendingRequests(async (request) => {
       if (user && request.receiver_id === user.id) {
         setPendingRequests((prev) => [request, ...prev])

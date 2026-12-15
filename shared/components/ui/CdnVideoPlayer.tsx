@@ -136,7 +136,7 @@ function MediaElement({
 
 /**
  * Shared Video.js player for Bunny Stream HLS / progressive MP4.
- * Use on post view, feed, chat, groups, and galleries — not reels.
+ * Use on post view, feed, chat, groups, and galleries - not reels.
  */
 const CdnVideoPlayer = forwardRef<HTMLVideoElement, CdnVideoPlayerProps>(
   function CdnVideoPlayer(

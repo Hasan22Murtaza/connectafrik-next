@@ -53,7 +53,7 @@ export async function GET(
     const periodStart = new Date(periodEnd.getTime() - days * 24 * 60 * 60 * 1000)
     const summary = await buildActivitySummary(supabase, id, periodStart, periodEnd)
 
-    // Never expose message content — summary is counts only.
+    // Never expose message content - summary is counts only.
     return jsonResponse(summary)
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to load activity'

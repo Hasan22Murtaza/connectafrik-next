@@ -87,7 +87,7 @@ export interface ParentalControls {
   audio_messaging_enabled: boolean
   /** Documents, archives, and other non-media file attachments. */
   document_messaging_enabled: boolean
-  /** Shown/used when all message types are locked — emergency-only escape hatch. */
+  /** Shown/used when all message types are locked - emergency-only escape hatch. */
   emergency_messaging_enabled: boolean
   calling_enabled: boolean
   audio_calling_enabled: boolean

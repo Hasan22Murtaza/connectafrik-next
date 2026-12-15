@@ -328,13 +328,13 @@ export default function YouthProgramDetailPage() {
               <dt className="text-xs text-content-tertiary">Location</dt>
               <dd className="mt-1 text-content">
                 {[program.location_region, program.country].filter(Boolean).join(', ') ||
-                  '—'}
+                  '-'}
               </dd>
             </div>
             <div className="rounded-xl bg-surface-secondary/50 px-3 py-3">
               <dt className="text-xs text-content-tertiary">Age range</dt>
               <dd className="mt-1 text-content">
-                {program.minimum_age ?? '—'}–{program.maximum_age ?? '—'}
+                {program.minimum_age ?? '-'}–{program.maximum_age ?? '-'}
               </dd>
             </div>
             <div className="rounded-xl bg-surface-secondary/50 px-3 py-3">
@@ -342,12 +342,12 @@ export default function YouthProgramDetailPage() {
               <dd className="mt-1 text-content">
                 {program.application_deadline
                   ? new Date(program.application_deadline).toLocaleDateString()
-                  : '—'}
+                  : '-'}
               </dd>
             </div>
             <div className="rounded-xl bg-surface-secondary/50 px-3 py-3">
               <dt className="text-xs text-content-tertiary">Schedule</dt>
-              <dd className="mt-1 text-content">{program.schedule || '—'}</dd>
+              <dd className="mt-1 text-content">{program.schedule || '-'}</dd>
             </div>
             <div className="rounded-xl bg-surface-secondary/50 px-3 py-3">
               <dt className="text-xs text-content-tertiary">Seats</dt>
