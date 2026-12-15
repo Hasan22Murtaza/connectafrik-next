@@ -170,12 +170,14 @@ function WaveBars({
   duration,
   onSeek,
   onStart,
+  disabled = false,
 }: {
   progress: number;
   current: number;
   duration: number;
   onSeek: (progress: number) => void;
   onStart: () => void;
+  disabled?: boolean;
 }) {
   const clampedProgress = Math.min(1, Math.max(0, progress));
   const bars = useMemo(
@@ -220,6 +222,7 @@ function WaveBars({
         max={100}
         step={0.1}
         value={clampedProgress * 100}
+        disabled={disabled}
         aria-label="Voice message position"
         aria-valuetext={`${formatMediaDuration(current)} of ${formatMediaDuration(duration)}`}
         onChange={(event) => {
@@ -248,8 +251,17 @@ const VoiceNotePlayer: React.FC<{
   att: ChatAttachment;
   isOwnMessage: boolean;
   profileImageUrl?: string;
+  isUploading?: boolean;
+  uploadProgress?: number;
   messageMetadata?: MessageAttachmentsProps["messageMetadata"];
-}> = ({ att, isOwnMessage, profileImageUrl, messageMetadata }) => {
+}> = ({
+  att,
+  isOwnMessage,
+  profileImageUrl,
+  isUploading = false,
+  uploadProgress = 0,
+  messageMetadata,
+}) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(att.durationSeconds ?? 0);
@@ -420,35 +432,88 @@ const VoiceNotePlayer: React.FC<{
     if (audioRef.current) audioRef.current.playbackRate = nextRate;
   };
 
-    const progressValue =
+  const progressValue =
     duration > 0
       ? Math.min(1, Math.max(0, current / duration))
       : pendingSeekProgress ?? 0;
+  const clampedUploadProgress = Math.min(100, Math.max(0, uploadProgress));
+  const uploadRingRadius = 21;
+  const uploadRingCircumference = 2 * Math.PI * uploadRingRadius;
+  const uploadPending = clampedUploadProgress < 2;
 
   return (
     <div
-      className={`w-[250px] max-w-full min-w-0 rounded-2xl  py-0.5 text-[#667085] shadow-[0_1px_2px_rgba(11,20,26,0.08)] dark:text-content-secondary ${
+      className={`w-[250px] max-w-full min-w-0 rounded-2xl px-2 py-1.5 text-[#667085] shadow-[0_1px_2px_rgba(11,20,26,0.08)] dark:text-content-secondary ${
         isOwnMessage
           ? "bg-[#fff3e9] dark:bg-[var(--chat-bubble-own-file)]"
           : "bg-white dark:bg-surface-secondary"
       }`}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggle();
-          }}
-          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600"
-          aria-label={playing ? "Pause voice note" : "Play voice note"}
-        >
-          {playing ? (
-            <Pause className="h-[18px] w-[18px] fill-current" />
-          ) : (
-            <Play className="ml-0.5 h-[18px] w-[18px] fill-current" />
-          )}
-        </button>
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+          {isUploading ? (
+            <svg
+              className={`absolute left-1/2 top-1/2 h-[50px] w-[50px] -translate-x-1/2 -translate-y-1/2 ${
+                uploadPending ? "animate-spin" : "-rotate-90"
+              }`}
+              viewBox="0 0 50 50"
+              role="progressbar"
+              aria-label="Uploading voice message"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={clampedUploadProgress}
+            >
+              <circle
+                cx="25"
+                cy="25"
+                r={uploadRingRadius}
+                fill="none"
+                strokeWidth="3"
+                stroke="#f97316"
+                strokeOpacity="0.25"
+              />
+              <circle
+                cx="25"
+                cy="25"
+                r={uploadRingRadius}
+                fill="none"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={uploadRingCircumference}
+                strokeDashoffset={
+                  uploadPending
+                    ? uploadRingCircumference * 0.72
+                    : uploadRingCircumference * (1 - clampedUploadProgress / 100)
+                }
+                stroke="#f97316"
+                className="transition-[stroke-dashoffset] duration-100 ease-linear"
+              />
+            </svg>
+          ) : null}
+          <button
+            type="button"
+            disabled={isUploading}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle();
+            }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600 disabled:cursor-not-allowed"
+            aria-label={
+              isUploading
+                ? `Uploading voice message ${Math.round(clampedUploadProgress)} percent`
+                : playing
+                  ? "Pause voice note"
+                  : "Play voice note"
+            }
+          >
+            {playing ? (
+              <Pause className="h-4 w-4 fill-current" />
+            ) : (
+              <Play className="ml-0.5 h-4 w-4 fill-current" />
+            )}
+          </button>
+        </span>
+
         <div className="min-w-0 flex-1">
           <div className="flex h-9 min-w-0 flex-col justify-center text-[#9ca3af] dark:text-content-tertiary">
             <WaveBars
@@ -457,6 +522,7 @@ const VoiceNotePlayer: React.FC<{
               duration={duration}
               onSeek={seek}
               onStart={startPlayback}
+              disabled={isUploading}
             />
             <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
               <span className="shrink-0 tabular-nums">
@@ -464,11 +530,12 @@ const VoiceNotePlayer: React.FC<{
               </span>
               <button
                 type="button"
+                disabled={isUploading}
                 onClick={(event) => {
                   event.stopPropagation();
                   cyclePlaybackRate();
                 }}
-                className="shrink-0 rounded px-1 py-0.5 font-medium text-content-secondary transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:hover:bg-white/10"
+                className="shrink-0 rounded px-1 py-0.5 font-medium text-content-secondary transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10"
                 aria-label={`Playback speed ${playbackRate}x. Change playback speed`}
                 title="Change playback speed"
               >
@@ -778,13 +845,9 @@ const MessageAttachments: React.FC<MessageAttachmentsProps> = ({
                 isOwnMessage={isOwnMessage}
                 profileImageUrl={profileImageUrl}
                 messageMetadata={messageMetadata}
+                isUploading={isUploading}
+                uploadProgress={progressFor(att.id)}
               />
-              {isUploading ? (
-                <UploadMediaOverlay
-                  percent={progressFor(att.id)}
-                  onCancel={onCancelUpload}
-                />
-              ) : null}
             </div>
           );
         }

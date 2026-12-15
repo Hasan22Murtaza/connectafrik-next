@@ -31,7 +31,10 @@ import {
   fileUploadService,
 } from "@/shared/services/fileUploadService";
 import { canEnableViewOnce } from "@/features/chat/viewOnce";
-import { isUploadCancelledError } from "@/shared/lib/uploadClient";
+import {
+  isUploadCancelledError,
+  uploadFileToBunny,
+} from "@/shared/lib/uploadClient";
 import type { ChatParticipant, PresenceStatus } from "@/shared/types/chat";
 import { shouldShowAcceptedOnAnotherDeviceMessage } from "@/shared/types/callPush";
 import { getSessionIdFromAccessToken } from "@/shared/utils/sessionDeviceLabel";
@@ -64,6 +67,7 @@ import {
   MoreVertical,
   Palette,
   Paperclip,
+  Pause,
   Pencil,
   Phone,
   Play,
@@ -865,7 +869,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [webcamOpen, setWebcamOpen] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voicePaused, setVoicePaused] = useState(false);
   const [voiceElapsedSec, setVoiceElapsedSec] = useState(0);
+  const [voicePreview, setVoicePreview] = useState<{
+    file: File;
+    durationSeconds: number;
+    url: string;
+  } | null>(null);
+  const [voicePreviewPlaying, setVoicePreviewPlaying] = useState(false);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const [composerPickerOpen, setComposerPickerOpen] = useState(false);
   const [composerPickerTab, setComposerPickerTab] = useState<"emoji" | "stickers">("emoji");
@@ -873,7 +884,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaChunksRef = useRef<Blob[]>([]);
   const mediaStreamRef = useRef<MediaStream | null>(null);
-  const voiceRecordingSessionRef = useRef<{ cancelled: boolean; startedAt: number } | null>(null);
+  const voiceRecordingSessionRef = useRef<{
+    cancelled: boolean;
+    startedAt: number;
+    pausedAt: number | null;
+    pausedDurationMs: number;
+  } | null>(null);
+  const voicePreviewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voicePreviewUrlRef = useRef<string | null>(null);
   const initialUnreadCountRef = useRef(0);
   const [pendingFiles, setPendingFiles] = useState<FileUploadResult[]>([]);
   const [viewOnceEnabled, setViewOnceEnabled] = useState(false);
@@ -1631,16 +1649,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   }, [loadOlderMessages]);
 
   useEffect(() => {
-    if (!voiceRecording) {
-      setVoiceElapsedSec(0);
-      return;
-    }
-    setVoiceElapsedSec(0);
+    if (!voiceRecording || voicePaused) return;
     const id = window.setInterval(() => {
       setVoiceElapsedSec((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [voiceRecording]);
+  }, [voiceRecording, voicePaused]);
 
   const scrollMessagesToBottom = useCallback(() => {
     const el = messagesScrollRef.current;
@@ -1671,12 +1685,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     return () => {
       mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
       const mr = mediaRecorderRef.current;
-      if (mr && mr.state === "recording") {
+      if (voiceRecordingSessionRef.current) {
+        voiceRecordingSessionRef.current.cancelled = true;
+      }
+      if (mr && mr.state !== "inactive") {
         try {
           mr.stop();
         } catch {
           /* ignore */
         }
+      }
+      if (voicePreviewUrlRef.current) {
+        URL.revokeObjectURL(voicePreviewUrlRef.current);
+        voicePreviewUrlRef.current = null;
       }
     };
   }, []);
@@ -2761,6 +2782,22 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     mediaStreamRef.current = null;
   };
 
+  const clearVoicePreview = () => {
+    const audio = voicePreviewAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    if (voicePreviewUrlRef.current) {
+      URL.revokeObjectURL(voicePreviewUrlRef.current);
+      voicePreviewUrlRef.current = null;
+    }
+    setVoicePreview(null);
+    setVoicePreviewPlaying(false);
+    setVoiceElapsedSec(0);
+  };
+
   const startVoiceRecording = async () => {
     if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       toast.error("Voice recording is not supported here");
@@ -2775,6 +2812,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
       mediaChunksRef.current = [];
+      setVoiceElapsedSec(0);
+      setVoicePaused(false);
       const mime =
         typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
           ? "audio/webm;codecs=opus"
@@ -2783,7 +2822,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             : "";
       const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       mediaRecorderRef.current = mr;
-      const recordingSession = { cancelled: false, startedAt: performance.now() };
+      const recordingSession = {
+        cancelled: false,
+        startedAt: performance.now(),
+        pausedAt: null as number | null,
+        pausedDurationMs: 0,
+      };
       voiceRecordingSessionRef.current = recordingSession;
       mr.ondataavailable = (e) => {
         if (!recordingSession.cancelled && e.data.size) {
@@ -2792,129 +2836,34 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       };
       mr.onstop = () => {
         if (recordingSession.cancelled) return;
-        void (async () => {
-          const voiceDurationSeconds = Math.max(
-            0.01,
-            (performance.now() - recordingSession.startedAt) / 1000
-          );
-          const mimeType = mr.mimeType || "audio/webm";
-          stopMediaStream();
-          mediaRecorderRef.current = null;
-          voiceRecordingSessionRef.current = null;
-          setVoiceRecording(false);
-          const chunks = mediaChunksRef.current;
-          mediaChunksRef.current = [];
-          const blob = new Blob(chunks, { type: mimeType });
-          if (blob.size < 400) {
-            if (blob.size > 0) toast.error("Voice message too short");
-            return;
-          }
-          forceScrollToBottomRef.current = true;
-          const ext = mimeType.includes("webm") ? "webm" : mimeType.includes("mp4") ? "m4a" : "webm";
-          const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType });
-          setIsSending(true);
-          let prependSendId: string | undefined;
-          let optimisticId: string | undefined;
-          let results: FileUploadResult[] = [];
-          try {
-            results = await fileUploadService.fromFiles([file]);
-            if (currentUser) {
-              prependSendId = newChatClientSendId();
-              optimisticId = `optimistic:${prependSendId}`;
-              const optimisticAttachments = results.map((f) => ({
-                id: f.id,
-                name: f.name,
-                url: f.url,
-                type: f.type,
-                size: f.size,
-                mimeType: f.mimeType,
-                durationSeconds: voiceDurationSeconds,
-              }));
-              const optimisticMessage: ChatMessage = {
-                id: optimisticId,
-                thread_id: threadId,
-                sender_id: currentUser.id,
-                content: "",
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
-                message_type: "text",
-                metadata: {
-                  __clientSendId: prependSendId,
-                  voiceDurationSeconds,
-                },
-                read_by: [currentUser.id],
-                is_deleted: false,
-                is_edited: false,
-                attachments: optimisticAttachments,
-                sender: {
-                  id: currentUser.id,
-                  name: currentUser.name || "You",
-                  avatarUrl: currentUser.avatarUrl,
-                },
-                reactions: [],
-              };
-              setMessagesForThread(
-                threadId,
-                sortChatWindowMessages([...getMessagesForThread(threadId), optimisticMessage])
-              );
-              beginMessageUpload(optimisticId, results);
-            }
-            const uploaded = await fileUploadService.uploadFiles(results, {
-              threadId,
-              signal: optimisticId
-                ? uploadAbortByMessageRef.current.get(optimisticId)?.signal
-                : undefined,
-              onProgress: (fileId, progress) => {
-                if (!optimisticId) return;
-                updateAttachmentProgress(optimisticId, fileId, progress.percent);
-              },
-            });
-            await sendMessage(threadId, "", {
-              content: "",
-              attachments: uploaded.map((f) => ({
-                id: f.id,
-                name: f.name,
-                url: f.url,
-                type: f.type,
-                size: f.size,
-                mimeType: f.mimeType,
-                durationSeconds: voiceDurationSeconds,
-              })),
-              metadata: {
-                ...(prependSendId ? { __clientSendId: prependSendId } : {}),
-                voiceDurationSeconds,
-              },
-              ...(prependSendId ? { skipContextOptimistic: true } : {}),
-            });
-            fileUploadService.revokePreviews(results);
-            stopTyping();
-          } catch (err: any) {
-            if (!isUploadCancelledError(err)) {
-              toast.error(err?.message || "Failed to send voice message");
-            }
-            if (prependSendId) {
-              const msgs = getMessagesForThread(threadId).filter(
-                (m) =>
-                  !(
-                    m.id.startsWith("optimistic:") &&
-                    (m.metadata as Record<string, unknown> | undefined)?.__clientSendId ===
-                    prependSendId
-                  )
-              );
-              setMessagesForThread(threadId, msgs);
-            }
-            if (results.length > 0) {
-              try {
-                fileUploadService.revokePreviews(results);
-              } catch {
-                /* ignore */
-              }
-            }
-          } finally {
-            if (optimisticId) clearMessageUpload(optimisticId);
-            setIsSending(false);
-          }
-        })();
+        const stoppedAt = performance.now();
+        const pausedDurationMs =
+          recordingSession.pausedDurationMs +
+          (recordingSession.pausedAt === null ? 0 : stoppedAt - recordingSession.pausedAt);
+        const voiceDurationSeconds = Math.max(
+          0.01,
+          (stoppedAt - recordingSession.startedAt - pausedDurationMs) / 1000
+        );
+        const mimeType = mr.mimeType || "audio/webm";
+        stopMediaStream();
+        mediaRecorderRef.current = null;
+        voiceRecordingSessionRef.current = null;
+        setVoiceRecording(false);
+        setVoicePaused(false);
+        const chunks = mediaChunksRef.current;
+        mediaChunksRef.current = [];
+        const blob = new Blob(chunks, { type: mimeType });
+        if (blob.size < 400) {
+          setVoiceElapsedSec(0);
+          if (blob.size > 0) toast.error("Voice message too short");
+          return;
+        }
+        const ext = mimeType.includes("webm") ? "webm" : mimeType.includes("mp4") ? "m4a" : "webm";
+        const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        voicePreviewUrlRef.current = url;
+        setVoiceElapsedSec(voiceDurationSeconds);
+        setVoicePreview({ file, durationSeconds: voiceDurationSeconds, url });
       };
       mr.start(100);
       setVoiceRecording(true);
@@ -2925,11 +2874,50 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const toggleVoiceRecording = () => {
     const mr = mediaRecorderRef.current;
-    if (voiceRecording && mr && mr.state === "recording") {
+    if (voiceRecording && mr && mr.state !== "inactive") {
       mr.stop();
       return;
     }
     void startVoiceRecording();
+  };
+
+  const toggleVoicePause = () => {
+    const mr = mediaRecorderRef.current;
+    const session = voiceRecordingSessionRef.current;
+    if (!mr || !session) return;
+    const now = performance.now();
+    try {
+      if (mr.state === "recording") {
+        mr.pause();
+        session.pausedAt = now;
+        setVoiceElapsedSec(
+          Math.floor((now - session.startedAt - session.pausedDurationMs) / 1000)
+        );
+        setVoicePaused(true);
+      } else if (mr.state === "paused") {
+        if (session.pausedAt !== null) {
+          session.pausedDurationMs += now - session.pausedAt;
+          session.pausedAt = null;
+        }
+        mr.resume();
+        setVoicePaused(false);
+      }
+    } catch {
+      toast.error("Unable to pause or resume this recording");
+    }
+  };
+
+  const toggleVoicePreviewPlayback = () => {
+    const audio = voicePreviewAudioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      void audio.play().catch(() => {
+        setVoicePreviewPlaying(false);
+        toast.error("Unable to play this voice recording");
+      });
+    } else {
+      audio.pause();
+    }
   };
 
   const cancelVoiceRecording = () => {
@@ -2941,7 +2929,154 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     voiceRecordingSessionRef.current = null;
     stopMediaStream();
     setVoiceRecording(false);
-    if (mr?.state === "recording") mr.stop();
+    setVoicePaused(false);
+    if (mr && mr.state !== "inactive") mr.stop();
+    clearVoicePreview();
+  };
+
+  const sendVoicePreview = async () => {
+    if (!voicePreview || isSending) return;
+    if (messagingBlocked) {
+      toast.error(
+        blockedByMe
+          ? "Unblock this contact to send messages"
+          : parentalMessagingBlocked
+            ? "Messaging is restricted by your parent."
+            : "You cannot message this contact"
+      );
+      return;
+    }
+    if (!chatWithParent && !parental.canSendAudio) {
+      toast.error("Audio messages are restricted by your parent.");
+      return;
+    }
+
+    const { file, durationSeconds: voiceDurationSeconds } = voicePreview;
+    forceScrollToBottomRef.current = true;
+    setIsSending(true);
+    let prependSendId: string | undefined;
+    let optimisticId: string | undefined;
+    let results: FileUploadResult[] = [];
+    let composerPreviewCleared = false;
+    try {
+      results = await fileUploadService.fromFiles([file]);
+      if (currentUser) {
+        prependSendId = newChatClientSendId();
+        optimisticId = `optimistic:${prependSendId}`;
+        const optimisticAttachments = results.map((f) => ({
+          id: f.id,
+          name: f.name,
+          url: f.url,
+          type: f.type,
+          size: f.size,
+          mimeType: f.mimeType,
+          durationSeconds: voiceDurationSeconds,
+        }));
+        const optimisticMessage: ChatMessage = {
+          id: optimisticId,
+          thread_id: threadId,
+          sender_id: currentUser.id,
+          content: "",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          message_type: "text",
+          metadata: {
+            __clientSendId: prependSendId,
+            voiceDurationSeconds,
+          },
+          read_by: [currentUser.id],
+          is_deleted: false,
+          is_edited: false,
+          attachments: optimisticAttachments,
+          sender: {
+            id: currentUser.id,
+            name: currentUser.name || "You",
+            avatarUrl: currentUser.avatarUrl,
+          },
+          reactions: [],
+        };
+        setMessagesForThread(
+          threadId,
+          sortChatWindowMessages([...getMessagesForThread(threadId), optimisticMessage])
+        );
+        beginMessageUpload(optimisticId, results);
+        clearVoicePreview();
+        composerPreviewCleared = true;
+      }
+      const uploadResult = await uploadFileToBunny(file, {
+        folder: "chat-media",
+        signal: optimisticId
+          ? uploadAbortByMessageRef.current.get(optimisticId)?.signal
+          : undefined,
+        onProgress: (progress) => {
+          if (!optimisticId) return;
+          const percent =
+            progress.total > 0
+              ? Math.min(100, (progress.loaded / progress.total) * 100)
+              : progress.percent;
+          updateAttachmentProgress(optimisticId, results[0].id, percent);
+        },
+      });
+      const uploaded = results.map((result) => ({
+        ...result,
+        url: uploadResult.publicUrl,
+        file: undefined,
+      }));
+      const sent = await sendMessage(threadId, "", {
+        content: "",
+        attachments: uploaded.map((f) => ({
+          id: f.id,
+          name: f.name,
+          url: f.url,
+          type: f.type,
+          size: f.size,
+          mimeType: f.mimeType,
+          durationSeconds: voiceDurationSeconds,
+        })),
+        metadata: {
+          ...(prependSendId ? { __clientSendId: prependSendId } : {}),
+          voiceDurationSeconds,
+        },
+        ...(prependSendId ? { skipContextOptimistic: true } : {}),
+      });
+      if (!sent) throw new Error("Failed to send voice message");
+      fileUploadService.revokePreviews(results);
+      clearVoicePreview();
+      stopTyping();
+    } catch (err: unknown) {
+      if (!isUploadCancelledError(err)) {
+        toast.error(
+          err instanceof Error ? err.message : "Failed to send voice message"
+        );
+      }
+      if (prependSendId) {
+        const msgs = getMessagesForThread(threadId).filter(
+          (m) =>
+            !(
+              m.id.startsWith("optimistic:") &&
+              (m.metadata as Record<string, unknown> | undefined)?.__clientSendId ===
+                prependSendId
+            )
+        );
+        setMessagesForThread(threadId, msgs);
+      }
+      if (results.length > 0) {
+        try {
+          fileUploadService.revokePreviews(results);
+        } catch {
+          /* ignore */
+        }
+      }
+      if (composerPreviewCleared) {
+        const url = URL.createObjectURL(file);
+        voicePreviewUrlRef.current = url;
+        setVoicePreview({ file, durationSeconds: voiceDurationSeconds, url });
+        setVoiceElapsedSec(voiceDurationSeconds);
+      }
+    } finally {
+      if (optimisticId) clearMessageUpload(optimisticId);
+      setIsSending(false);
+    }
   };
 
   const handleSendLocation = useCallback(
@@ -2985,9 +3120,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   );
 
   const showSendButton =
-    editingMessage !== null
+    voicePreview !== null ||
+    (editingMessage !== null
       ? true
-      : !richTextIsEmpty(draft) || pendingFiles.length > 0;
+      : !richTextIsEmpty(draft) || pendingFiles.length > 0);
 
   const mediaComposerOpen =
     pendingFiles.length > 0 && !editingMessage && !selectionMode;
@@ -4296,9 +4432,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     getChatMessageAuthorId(next),
                     getChatMessageAuthorId(message)
                   );
+                const clientSendId = (
+                  message.metadata as Record<string, unknown> | null | undefined
+                )?.__clientSendId;
+                const isVoiceNoteMessage =
+                  message.attachments?.some(isVoiceNoteAttachment) ?? false;
+                const renderKey =
+                  isVoiceNoteMessage &&
+                  typeof clientSendId === "string" &&
+                  clientSendId
+                    ? `client-send:${clientSendId}`
+                    : message.id;
+                const optimisticUploadId =
+                  typeof clientSendId === "string"
+                    ? `optimistic:${clientSendId}`
+                    : null;
+                const uploadMessageId =
+                  isVoiceNoteMessage &&
+                  optimisticUploadId &&
+                  uploadProgressByMessage[optimisticUploadId]
+                    ? optimisticUploadId
+                    : message.id;
+                const messageUploadProgress =
+                  uploadProgressByMessage[uploadMessageId];
 
                 return (
-                  <Fragment key={message.id}>
+                  <Fragment key={renderKey}>
                     {showDateDivider ? (
                       <ChatDateDivider dateIso={message.created_at} />
                     ) : null}
@@ -4364,11 +4523,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       onToggleShowOriginal={() =>
                         showOriginalForMessage(message.id, isOwn)
                       }
-                      isUploading={Boolean(uploadProgressByMessage[message.id])}
-                      uploadProgressById={uploadProgressByMessage[message.id]}
+                      isUploading={Boolean(messageUploadProgress)}
+                      uploadProgressById={messageUploadProgress}
                       onCancelUpload={
-                        uploadProgressByMessage[message.id]
-                          ? () => cancelMessageUpload(message.id)
+                        messageUploadProgress
+                          ? () => cancelMessageUpload(uploadMessageId)
                           : undefined
                       }
                       canJoinScheduledCall={canJoinScheduled && !isInCall}
@@ -4760,15 +4919,35 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             </div>
           ) : null}
 
-          {voiceRecording && (
+          {(voiceRecording || voicePreview) && (
             <div className="mb-2 flex items-center gap-2 rounded-xl bg-surface-secondary px-2.5 py-2 animate-[chatFadeIn_160ms_ease-out] sm:gap-3 sm:px-3 sm:py-2.5">
-              <span className="inline-block h-2.5 w-2.5 shrink-0 animate-[chatRecPulse_1s_ease-in-out_infinite] rounded-full bg-red-500" />
+              {voicePreview ? (
+                <button
+                  type="button"
+                  onClick={toggleVoicePreviewPlayback}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white transition hover:bg-[#ea580c]"
+                  aria-label={voicePreviewPlaying ? "Pause voice preview" : "Play voice preview"}
+                  title={voicePreviewPlaying ? "Pause preview" : "Play preview"}
+                >
+                  {voicePreviewPlaying ? (
+                    <Pause className="h-4 w-4 fill-current" />
+                  ) : (
+                    <Play className="ml-0.5 h-4 w-4 fill-current" />
+                  )}
+                </button>
+              ) : (
+                <span
+                  className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 ${
+                    voicePaused ? "" : "animate-[chatRecPulse_1s_ease-in-out_infinite]"
+                  }`}
+                />
+              )}
               <div className="flex min-w-0 flex-1 items-center gap-2 text-content-secondary">
                 <div className="flex h-6 min-w-0 flex-1 items-end gap-[2px] overflow-hidden text-[#f97316]/70">
                   {Array.from({ length: 24 }).map((_, i) => (
                     <span
                       key={i}
-                      className="chat-wave-bar w-[3px] rounded-full bg-current"
+                      className={`${voiceRecording && !voicePaused ? "chat-wave-bar" : ""} w-[3px] rounded-full bg-current`}
                       style={{
                         height: `${6 + ((i * 5) % 14)}px`,
                         animationDelay: `${(i % 6) * 70}ms`,
@@ -4777,18 +4956,49 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   ))}
                 </div>
                 <span className="shrink-0 text-xs font-semibold tabular-nums text-content">
-                  {formatMediaDuration(voiceElapsedSec)}
+                  {formatMediaDuration(
+                    voicePreview?.durationSeconds ?? voiceElapsedSec
+                  )}
                 </span>
               </div>
               <span className="hidden shrink-0 text-[11px] font-medium text-content-tertiary sm:inline">
-                Tap stop to send
+                {voicePreview
+                  ? "Review before sending"
+                  : voicePaused
+                    ? "Recording paused"
+                    : "Recording"}
               </span>
+              {voiceRecording && (
+                <button
+                  type="button"
+                  onClick={toggleVoicePause}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-content-secondary transition-colors hover:bg-surface-hover hover:text-content"
+                  aria-label={voicePaused ? "Resume voice recording" : "Pause voice recording"}
+                  title={voicePaused ? "Resume recording" : "Pause recording"}
+                >
+                  {voicePaused ? (
+                    <Play className="ml-0.5 h-4 w-4 fill-current" />
+                  ) : (
+                    <Pause className="h-4 w-4 fill-current" />
+                  )}
+                </button>
+              )}
+              {voicePreview ? (
+                <audio
+                  ref={voicePreviewAudioRef}
+                  src={voicePreview.url}
+                  className="hidden"
+                  onPlay={() => setVoicePreviewPlaying(true)}
+                  onPause={() => setVoicePreviewPlaying(false)}
+                  onEnded={() => setVoicePreviewPlaying(false)}
+                />
+              ) : null}
               <button
                 type="button"
                 onClick={cancelVoiceRecording}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-content-secondary transition-colors hover:bg-red-500/10 hover:text-red-600"
-                aria-label="Discard voice recording"
-                title="Discard recording"
+                aria-label="Discard voice message"
+                title="Discard voice message"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4889,7 +5099,18 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             />
 
             <div className="relative mb-0.5 h-11 w-11 flex-shrink-0 self-end">
-              {showSendButton ? (
+              {voicePreview ? (
+                <button
+                  type="button"
+                  onClick={() => void sendVoicePreview()}
+                  disabled={isSending || composerSendDisabled}
+                  className="absolute inset-0 flex items-center justify-center rounded-full bg-primary-500 text-white transition hover:bg-[#ea580c] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 animate-[chatFadeIn_140ms_ease-out]"
+                  aria-label="Send voice message"
+                  title="Send voice message"
+                >
+                  <Send className="h-[18px] w-[18px]" />
+                </button>
+              ) : showSendButton ? (
                 <button
                   type="submit"
                   disabled={isSending || composerSendDisabled}
@@ -4920,14 +5141,14 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     ? "bg-red-500 text-white hover:bg-red-600"
                     : "bg-transparent text-[#111b21] hover:bg-[#f0f2f5] dark:text-content dark:hover:bg-surface-hover"
                     }`}
-                  aria-label={voiceRecording ? "Stop recording" : "Voice message"}
+                  aria-label={voiceRecording ? "Finish recording and review" : "Voice message"}
                   title={
                     editingMessage
                       ? "Finish editing before sending a voice message"
                       : !chatWithParent && !parental.canSendAudio
                         ? "Audio messages restricted by parent"
                       : voiceRecording
-                        ? "Stop and send"
+                        ? "Stop recording and review"
                         : "Voice message"
                   }
                 >
