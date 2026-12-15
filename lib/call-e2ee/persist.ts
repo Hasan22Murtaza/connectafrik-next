@@ -155,7 +155,7 @@ export async function listActiveCallDevices(
 ): Promise<CallDeviceRecord[]> {
   const ids = [...new Set(userIds.map((id) => id.trim().toLowerCase()).filter(Boolean))]
   if (ids.length === 0) return []
-  // Chunk `.in()` filters — large group chats can exceed PostgREST URL limits.
+  // Chunk `.in()` filters - large group chats can exceed PostgREST URL limits.
   const chunkSize = 100
   const rows: CallDeviceRecord[] = []
   for (let i = 0; i < ids.length; i += chunkSize) {

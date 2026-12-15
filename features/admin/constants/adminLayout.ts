@@ -1,4 +1,4 @@
-/** CribsTalk admin design tokens — ChatGPT-simple layout with brand accent. */
+/** CribsTalk admin design tokens - ChatGPT-simple layout with brand accent. */
 export const AP = {
   page: "min-h-screen bg-[#faf8f6] text-gray-900",
   shell: "flex min-h-screen w-full min-w-0 overflow-x-hidden",

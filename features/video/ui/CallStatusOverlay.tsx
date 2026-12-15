@@ -14,9 +14,9 @@ interface CallStatusOverlayProps {
   decodedRecipientAvatarUrl?: string;
   isScreenSharing: boolean;
   remoteScreenShareStream: MediaStream | null;
-  /** When true, audio calls use the same minimal overlay as video (timer only) — e.g. group grid */
+  /** When true, audio calls use the same minimal overlay as video (timer only) - e.g. group grid */
   showConnectedGroupGallery?: boolean;
-  /** Remote video tile/grid is already filling the surface — don't cover it with chrome. */
+  /** Remote video tile/grid is already filling the surface - don't cover it with chrome. */
   remoteMediaVisible?: boolean;
   extraPersonChrome?: React.ReactNode;
   endToEndEncrypted?: boolean;

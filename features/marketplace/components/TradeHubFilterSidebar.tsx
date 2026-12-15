@@ -132,7 +132,7 @@ const TradeHubFilterSidebar: React.FC<TradeHubFilterSidebarProps> = ({
             panel === "category" ? "-translate-x-1/2" : "translate-x-0"
           }`}
         >
-          {/* —— Main menu —— */}
+          {/* -- Main menu -- */}
           <div className="w-1/2 h-full shrink-0 overflow-y-auto scrollbar-hover pb-6">
 
           <button
@@ -367,7 +367,7 @@ const TradeHubFilterSidebar: React.FC<TradeHubFilterSidebarProps> = ({
           )}
         </div>
 
-        {/* —— Category submenu —— */}
+        {/* -- Category submenu -- */}
         <div className="w-1/2 h-full shrink-0 overflow-y-auto scrollbar-hover pb-6">
           <button
             type="button"

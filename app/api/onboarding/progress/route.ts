@@ -19,7 +19,7 @@ function parseModule(value: string | null): OnboardingModule | null {
   return value as OnboardingModule
 }
 
-/** GET /api/onboarding/progress?module=gsch — fetch all progress rows for a module */
+/** GET /api/onboarding/progress?module=gsch - fetch all progress rows for a module */
 export async function GET(request: NextRequest) {
   try {
     const { user, supabase } = await getAuthenticatedUser(request)

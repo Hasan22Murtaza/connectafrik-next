@@ -328,7 +328,7 @@ export async function fetchCdnBlob(
       acceptRanges = probe.acceptRanges
       contentType = options.mimeType || probe.contentType || contentType
     } catch {
-      // Probe failed — still try a single GET.
+      // Probe failed - still try a single GET.
     }
 
     if (parallel && acceptRanges && size >= parallelThreshold) {

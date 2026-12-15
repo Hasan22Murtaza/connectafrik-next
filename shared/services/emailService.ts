@@ -107,6 +107,26 @@ import {
   getPlatformAnnouncementEmailText,
   type PlatformAnnouncementDetails,
 } from '@/lib/emails/announcementEmail'
+import {
+  getYouthApplicationDecisionEmailHtml,
+  getYouthApplicationDecisionEmailText,
+  getYouthApplicationReceivedEmailHtml,
+  getYouthApplicationReceivedEmailText,
+  getYouthMentorshipEmailHtml,
+  getYouthMentorshipEmailText,
+  getYouthWelcomeEmailHtml,
+  getYouthWelcomeEmailText,
+  type YouthProgramEmailDetails,
+} from '@/lib/emails/categories/youthLeadershipEmails'
+import {
+  getBusinessConnectionEmailHtml,
+  getBusinessConnectionEmailText,
+  getBusinessProfileApprovalEmailHtml,
+  getBusinessProfileApprovalEmailText,
+  getGlobalPartnershipAnnouncementEmailHtml,
+  getGlobalPartnershipAnnouncementEmailText,
+  type GlobalHubEmailDetails,
+} from '@/lib/emails/categories/globalHubEmails'
 import { getEmailCopy, getEmailMeta, t } from '@/lib/emails/content'
 import type { OtpPurpose } from '@/lib/auth/otpTypes'
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses'
@@ -134,7 +154,7 @@ export interface SendEmailOptions {
 export type SendEmailResult = { ok: true } | { ok: false; error: string }
 
 /**
- * Send email via AWS SES (raw HTML — use for tests or custom bodies without the brand shell).
+ * Send email via AWS SES (raw HTML - use for tests or custom bodies without the brand shell).
  */
 export const sendEmail = async (options: SendEmailOptions): Promise<SendEmailResult> => {
   const { to, subject, htmlBody, textBody } = options
@@ -182,11 +202,20 @@ export const sendEmail = async (options: SendEmailOptions): Promise<SendEmailRes
   }
 }
 
-/** Wrap inner HTML with brand shell (navy wordmark, card, footer) and optional inbox preheader. */
+export type BrandEmailShellOptions = {
+  preheader?: string
+  headerTitle?: string
+  headerSubtitle?: string
+  badge?: string
+  /** Marketing emails include unsubscribe in the shared footer. */
+  variant?: 'transactional' | 'marketing'
+}
+
+/** Wrap inner HTML with brand shell (logo header, card, full footer) and optional inbox preheader. */
 export function renderBrandEmailHtml(
   subject: string,
   innerContentHtml: string,
-  options?: { preheader?: string; headerTitle?: string; headerSubtitle?: string; badge?: string }
+  options?: BrandEmailShellOptions
 ): string {
   return EmailTemplate({
     content: innerContentHtml,
@@ -195,6 +224,7 @@ export function renderBrandEmailHtml(
     headerTitle: options?.headerTitle,
     headerSubtitle: options?.headerSubtitle,
     badge: options?.badge,
+    variant: options?.variant ?? 'transactional',
   })
 }
 
@@ -203,7 +233,11 @@ async function sendBrandedEmail(
   subject: string,
   innerHtml: string,
   textBody: string,
-  meta: { preheader: string; headerTitle: string; headerSubtitle: string; badge?: string }
+  meta: BrandEmailShellOptions & {
+    preheader: string
+    headerTitle: string
+    headerSubtitle: string
+  }
 ): Promise<boolean> {
   const htmlBody = renderBrandEmailHtml(subject, innerHtml, meta)
   const r = await sendEmail({ to, subject, htmlBody, textBody })
@@ -652,6 +686,7 @@ export const sendPlatformAnnouncementEmail = async (
     {
       ...meta,
       preheader: details.body.replace(/\s+/g, ' ').trim().slice(0, 140),
+      variant: 'marketing',
     }
   )
 }
@@ -680,6 +715,130 @@ export const sendFamilyParentVerificationEmail = async (
     meta.subject,
     getFamilyParentVerificationEmailHtml(details),
     getFamilyParentVerificationEmailText(details),
+    meta
+  )
+}
+
+export const sendYouthWelcomeEmail = async (
+  userEmail: string,
+  details: YouthProgramEmailDetails
+): Promise<boolean> => {
+  const meta = getEmailMeta('youth.welcome', {
+    recipientName: details.recipientName,
+    programName: details.programName || 'Youth Leadership',
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getYouthWelcomeEmailHtml(details),
+    getYouthWelcomeEmailText(details),
+    meta
+  )
+}
+
+export const sendYouthApplicationReceivedEmail = async (
+  userEmail: string,
+  details: YouthProgramEmailDetails
+): Promise<boolean> => {
+  const meta = getEmailMeta('youth.applicationReceived', {
+    recipientName: details.recipientName,
+    programName: details.programName || 'Youth Leadership',
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getYouthApplicationReceivedEmailHtml(details),
+    getYouthApplicationReceivedEmailText(details),
+    meta
+  )
+}
+
+export const sendYouthApplicationDecisionEmail = async (
+  userEmail: string,
+  details: YouthProgramEmailDetails & { approved: boolean }
+): Promise<boolean> => {
+  const path = details.approved ? 'youth.applicationApproved' : 'youth.applicationRejected'
+  const meta = getEmailMeta(path, {
+    recipientName: details.recipientName,
+    programName: details.programName || 'Youth Leadership',
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getYouthApplicationDecisionEmailHtml(details),
+    getYouthApplicationDecisionEmailText(details),
+    meta
+  )
+}
+
+export const sendYouthMentorshipEmail = async (
+  userEmail: string,
+  details: YouthProgramEmailDetails
+): Promise<boolean> => {
+  const path =
+    details.mentorshipVariant === 'request' ? 'youth.mentorshipRequest' : 'youth.mentorship'
+  const meta = getEmailMeta(path, {
+    recipientName: details.recipientName,
+    mentorName: details.mentorName || 'your mentor',
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getYouthMentorshipEmailHtml(details),
+    getYouthMentorshipEmailText(details),
+    meta
+  )
+}
+
+export const sendGlobalPartnershipConnectionEmail = async (
+  userEmail: string,
+  details: GlobalHubEmailDetails
+): Promise<boolean> => {
+  const meta = getEmailMeta('globalPartnership.connection', {
+    recipientName: details.recipientName,
+    organizationName: details.organizationName || 'a business partner',
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getBusinessConnectionEmailHtml(details),
+    getBusinessConnectionEmailText(details),
+    meta
+  )
+}
+
+export const sendGlobalPartnershipAnnouncementEmail = async (
+  userEmail: string,
+  details: GlobalHubEmailDetails
+): Promise<boolean> => {
+  const meta = getEmailMeta('globalPartnership.announcement', {
+    recipientName: details.recipientName,
+    updateTitle: details.updateTitle || 'Global Partnership update',
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getGlobalPartnershipAnnouncementEmailHtml(details),
+    getGlobalPartnershipAnnouncementEmailText(details),
+    meta
+  )
+}
+
+export const sendGlobalPartnershipProfileEmail = async (
+  userEmail: string,
+  details: GlobalHubEmailDetails & { approved: boolean }
+): Promise<boolean> => {
+  const path = details.approved
+    ? 'globalPartnership.profileApproved'
+    : 'globalPartnership.profileNeedsChanges'
+  const meta = getEmailMeta(path, {
+    recipientName: details.recipientName,
+  })
+  return sendBrandedEmail(
+    userEmail,
+    meta.subject,
+    getBusinessProfileApprovalEmailHtml(details),
+    getBusinessProfileApprovalEmailText(details),
     meta
   )
 }

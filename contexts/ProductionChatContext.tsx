@@ -200,7 +200,7 @@ export interface CallRequest {
   callId?: string
   isGroupCall?: boolean
   isRejoin?: boolean
-  /** ISO timestamp of this invite attempt — changes on re-invite so Accept UI can show again. */
+  /** ISO timestamp of this invite attempt - changes on re-invite so Accept UI can show again. */
   invitedAt?: string
 }
 
@@ -476,7 +476,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
   }, [threads])
 
   // Warm only lightweight call helpers after idle. Heavy VideoSDK/LiveKit bundles
-  // load on demand when a call starts — preloading them on every authenticated page
+  // load on demand when a call starts - preloading them on every authenticated page
   // competed with feed/chat for bandwidth and main-thread time.
   useEffect(() => {
     if (typeof window === 'undefined' || !userId) return
@@ -508,7 +508,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
   const openThread = useCallback(async (threadId: string, seedThread?: ChatThread | null) => {
     supabaseMessagingService.allowRealtimeForThread(threadId)
 
-    // Subscribe immediately — do not wait on detail fetch or realtime is delayed/missed.
+    // Subscribe immediately - do not wait on detail fetch or realtime is delayed/missed.
     setOpenThreads((prev) => (prev.includes(threadId) ? prev : [...prev, threadId]))
 
     if (seedThread?.id === threadId) {
@@ -1604,7 +1604,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
   }, [])
 
   // Track active calls across threads for chat list indicators.
-  // Only while on /chat — feed/settings/call window must not fan out ≤30 call-session GETs.
+  // Only while on /chat - feed/settings/call window must not fan out ≤30 call-session GETs.
   useEffect(() => {
     if (!currentUser?.id || !isChatRoute || pathname?.startsWith('/call')) {
       setActiveCallsByThread({})
@@ -1837,7 +1837,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
 
       const existing = callRequestsRef.current[row.thread_id]
       if (existing?.callId === callId && existing.roomId === roomId && !inviteStamp) return
-      // Same invite attempt already showing — skip. A newer lastInvitedAt is a new ring.
+      // Same invite attempt already showing - skip. A newer lastInvitedAt is a new ring.
       if (
         existing?.callId === callId &&
         existing.roomId === roomId &&
@@ -2006,7 +2006,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
 
     openThreads.forEach(threadId => {
       const listed = threadsRef.current.find((t) => t.id === threadId)
-      // Subscribe as soon as the thread is open — waiting for detail fetch dropped realtime.
+      // Subscribe as soon as the thread is open - waiting for detail fetch dropped realtime.
       if (listed?.is_locked && !isThreadUnlocked(threadId)) {
         return
       }
@@ -2094,7 +2094,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     return () => {
       unsubscribeCallbacks.forEach(unsubscribe => unsubscribe())
     }
-    // Use threadsRef for lock checks — do not resubscribe when thread list metadata changes.
+    // Use threadsRef for lock checks - do not resubscribe when thread list metadata changes.
   }, [currentUser, openThreads, clearCallRequest, isThreadUnlocked, unlockedThreadKey, applyThreadPreviewFromMessage])
 
   useEffect(() => {
@@ -2356,7 +2356,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
           }
 
           // Re-invite updates an existing row back to ringing (same call_id).
-          // INSERT-only dispatch never sees this — surface Accept UI again.
+          // INSERT-only dispatch never sees this - surface Accept UI again.
           if (
             !['ended', 'missed', 'failed', 'declined'].includes(st) &&
             (st === 'ringing' || st === 'initiated') &&

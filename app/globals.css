@@ -12,7 +12,7 @@
   --background: #FFFFFF;
   --foreground: #050505;
 
-  /* Brand — unchanged across themes */
+  /* Brand - unchanged across themes */
   --primary-50: #fff7ed;
   --primary-100: #ffedd5;
   --primary-200: #fed7aa;
@@ -351,6 +351,9 @@
 .chat-theme-surface .chat-composer-icon-themed {
   color: var(--chat-composer-icon, #54656f);
 }
+.chat-theme-surface .chat-composer-icon-themed.chat-composer-icon-active {
+  color: var(--interactive-primary);
+}
 .chat-theme-surface .chat-bubble-own .chat-rt-content,
 .chat-theme-surface .chat-bubble-own .chat-msg-text {
   color: var(--chat-bubble-own-text, #111b21);
@@ -528,14 +531,26 @@
 }
 
 .chat-rt-link {
-  color: var(--primary-500);
+  color: var(--interactive-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
   word-break: break-all;
 }
-.dark .chat-rt-link,
-.chat-rt-own .chat-rt-link {
-  color: var(--primary-100);
+.chat-rt-link:hover {
+  color: var(--interactive-primary-hover);
+}
+.chat-emoji-picker-flat {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.chat-emoji-picker-flat .epr-body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding : 0px 10px; 
+}
+.chat-emoji-picker-flat .epr-body::-webkit-scrollbar {
+  display: none;
 }
 .chat-rt-mention {
   border-radius: 4px;
@@ -612,7 +627,7 @@
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Video.js (CdnVideoPlayer) — respect object-fit on media */
+/* Video.js (CdnVideoPlayer) - respect object-fit on media */
 [data-media-player] video,
 .vjs-video-player video {
   object-fit: var(--media-object-fit, contain);

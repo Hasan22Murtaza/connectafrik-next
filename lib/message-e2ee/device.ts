@@ -3,7 +3,7 @@
 /**
  * Local device id + vault passphrase for this browser's Signal identity.
  *
- * IMPORTANT: Avoid Array.from(..., (byte) => localConst[...]) — Turbopack's
+ * IMPORTANT: Avoid Array.from(..., (byte) => localConst[...]) - Turbopack's
  * production minify has dropped those closed-over locals ("alphabet is not defined").
  */
 

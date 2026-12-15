@@ -35,7 +35,7 @@ import {
 } from '@/lib/reports/types'
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return '—'
+  if (!dateString) return '-'
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -203,7 +203,7 @@ export default function AdminChatReportDetailPage() {
       </div>
 
       <AdminPageHeader
-        title={`Chat #${shortId(detail.thread_id)} — ${detail.report_count} Report${detail.report_count === 1 ? '' : 's'}`}
+        title={`Chat #${shortId(detail.thread_id)} - ${detail.report_count} Report${detail.report_count === 1 ? '' : 's'}`}
         icon={MessageSquare}
         description={`Last reported ${formatDate(detail.last_reported_at)}`}
         action={
@@ -331,7 +331,7 @@ export default function AdminChatReportDetailPage() {
             <DetailRow
               label="Username"
               value={
-                detail.reported_user?.username ? `@${detail.reported_user.username}` : '—'
+                detail.reported_user?.username ? `@${detail.reported_user.username}` : '-'
               }
             />
             {detail.reported_user?.id && (
@@ -352,7 +352,7 @@ export default function AdminChatReportDetailPage() {
               value={
                 detail.latest_reporter?.username
                   ? `@${detail.latest_reporter.username}`
-                  : '—'
+                  : '-'
               }
             />
             <DetailRow label="First reported" value={formatDate(detail.first_reported_at)} />

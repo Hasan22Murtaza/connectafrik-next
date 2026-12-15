@@ -42,14 +42,14 @@ const values = [
     accent: 'text-emerald-600 dark:text-emerald-400',
     badge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     description:
-      'We believe everyone deserves a place to connect, be heard, and feel at home—wherever they are in the world.',
+      'We believe everyone deserves a place to connect, be heard, and feel at home-wherever they are in the world.',
   },
   {
     title: 'Authenticity',
     accent: 'text-blue-600 dark:text-blue-400',
     badge: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
     description:
-      'We celebrate real stories, real identities, and real experiences—without dilution.',
+      'We celebrate real stories, real identities, and real experiences-without dilution.',
   },
   {
     title: 'Diversity',
@@ -136,7 +136,7 @@ const OurStory = () => {
 
               {/* Subtitle */}
               <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-300 sm:text-xl">
-                From vision to reality — building a global social home for connecting, communicating, and building culture worldwide.
+                From vision to reality - building a global social home for connecting, communicating, and building culture worldwide.
               </p>
             </div>
 
@@ -182,10 +182,10 @@ const OurStory = () => {
                 The Beginning
               </h2>
               <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300 sm:text-lg">
-                CribsTalk was born from a simple truth: people everywhere hold rich cultures, ideas, and stories — yet those voices are often scattered across platforms, stripped of context, or lost in the noise. We wanted a place that feels like a social home for the world.
+                CribsTalk was born from a simple truth: people everywhere hold rich cultures, ideas, and stories - yet those voices are often scattered across platforms, stripped of context, or lost in the noise. We wanted a place that feels like a social home for the world.
               </p>
               <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
-                In 2024, technologists, creators, and community leaders came together around one mission: build a global platform for connecting, communicating, sharing, and building communities — open to everyone, everywhere. A digital space where dialogue thrives, culture is celebrated, and people can belong without borders.
+                In 2024, technologists, creators, and community leaders came together around one mission: build a global platform for connecting, communicating, sharing, and building communities - open to everyone, everywhere. A digital space where dialogue thrives, culture is celebrated, and people can belong without borders.
               </p>
             </div>
 
@@ -203,7 +203,7 @@ const OurStory = () => {
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">Our Mission</h3>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                To help people connect, communicate, and build communities worldwide — amplifying diverse voices, enabling meaningful dialogue, celebrating culture, and creating a global ecosystem where every story matters and every voice is heard.
+                To help people connect, communicate, and build communities worldwide - amplifying diverse voices, enabling meaningful dialogue, celebrating culture, and creating a global ecosystem where every story matters and every voice is heard.
               </p>
             </div>
 

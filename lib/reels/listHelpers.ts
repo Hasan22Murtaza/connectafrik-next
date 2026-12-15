@@ -2,7 +2,7 @@ import { createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse } from '@/lib/api-utils'
 import { getBunnyStreamCdnHostname } from '@/shared/lib/mediaUrl'
 
-/** Lean feed payload — only fields needed to render a reel slide/card. */
+/** Lean feed payload - only fields needed to render a reel slide/card. */
 export const REEL_SELECT = `
   id, author_id, title, description, video_url, thumbnail_url, duration, aspect_ratio,
   category, tags, likes_count, comments_count, shares_count, views_count, saves_count,

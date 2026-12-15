@@ -31,7 +31,7 @@ export async function playMessageTone(): Promise<void> {
   try {
     await audio.play()
   } catch {
-    /* autoplay blocked — ignore for message pings */
+    /* autoplay blocked - ignore for message pings */
   }
 }
 

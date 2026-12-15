@@ -107,7 +107,7 @@ export async function GET(
       isChatAdminRole(r.role)
     )
 
-    // Older chat groups may have no admin row — promote the creator once.
+    // Older chat groups may have no admin row - promote the creator once.
     if (creatorId && !hasAdmin) {
       await serviceClient
         .from('chat_participants')

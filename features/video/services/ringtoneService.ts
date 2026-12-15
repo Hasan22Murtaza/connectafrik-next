@@ -55,7 +55,7 @@ export async function startRingtone(): Promise<void> {
     ringtoneAudio = audio;
     isRingtonePlaying = true;
   } catch {
-    // Autoplay blocked — store audio and retry on next user interaction
+    // Autoplay blocked - store audio and retry on next user interaction
     ringtoneAudio = audio;
     isRingtonePlaying = true;
     ringtoneInteractionCleanup = setupInteractionRetry(audio, gen);

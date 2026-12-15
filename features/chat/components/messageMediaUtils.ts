@@ -115,12 +115,31 @@ function getHttpUrl(value: unknown): string | null {
 function isStickerImageUrl(value: string): boolean {
   try {
     const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
     return (
+      hostname === "mssgs-stickers.com" ||
+      hostname.endsWith(".mssgs-stickers.com") ||
+      hostname === "stipop.io" ||
+      hostname.endsWith(".stipop.io") ||
       /sticker/i.test(url.pathname) ||
-      /\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(url.pathname)
+      /\.(?:apng|avif|gif|jpe?g|png|svg|webp)$/i.test(url.pathname)
     );
   } catch {
     return false;
+  }
+}
+
+export function stickerStillFallbackUrl(value: string): string | null {
+  const safeUrl = getHttpUrl(value);
+  if (!safeUrl) return null;
+
+  try {
+    const url = new URL(safeUrl);
+    if (!/\.apng$/i.test(url.pathname)) return null;
+    url.pathname = url.pathname.replace(/\.apng$/i, '.webp');
+    return url.toString();
+  } catch {
+    return null;
   }
 }
 

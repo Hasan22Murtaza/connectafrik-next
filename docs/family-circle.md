@@ -10,9 +10,9 @@ Product purpose, goals, and feature scope for CribsTalk Family Circle (`FamilyCi
 | --- | --- | --- |
 | **Child Safety & Protection** | Protect young users from cyberbullying, harassment, scams, and inappropriate content. | Allow parents to monitor safety-related activities without invading every aspect of a child’s privacy. Create a safer online environment than traditional social media platforms. |
 | **Age-Appropriate Experiences** | Enable/activate different features based on age groups: Children (under 13), Teens (13–17), Adults (18+). | Encourage healthy social media habits with role-appropriate defaults (child / teen / parent). |
-| **Digital Well-Being** | Allow parents to set daily screen-time limits; schedule study, sleep, or family time; and view usage summaries. | Encourage healthy social media habits through limits, schedules, and transparent usage summaries (counts only — no private message content). |
+| **Digital Well-Being** | Allow parents to set daily screen-time limits; schedule study, sleep, or family time; and view usage summaries. | Encourage healthy social media habits through limits, schedules, and transparent usage summaries (counts only - no private message content). |
 | **Family Engagement** | Create/set parent–child connections within CribsTalk. | Allow parents to approve friend requests for younger users, receive alerts about safety concerns, and view educational opportunities their children discover. |
-| **Youth Opportunity Protection** | Support CribsTalk focus areas: education, mentorship, and opportunities — with verification & approval. | Verify scholarship applications; monitor mentorship connections; approve participation in youth events and programs; receive notifications when children join educational groups. |
+| **Youth Opportunity Protection** | Support CribsTalk focus areas: education, mentorship, and opportunities - with verification & approval. | Verify scholarship applications; monitor mentorship connections; approve participation in youth events and programs; receive notifications when children join educational groups. |
 
 ---
 
@@ -65,6 +65,6 @@ Notifications for:
 | Safety alerts pipeline + parent notifications | Implemented (types expanded for links & excessive usage) |
 | Profile visibility + content filter controls | UI wired to existing `parental_controls` fields |
 | Family Dashboard summary cards | Parent member overview shows status, screen time, friends/communities activity, alerts |
-| Recent achievements | Planned — surface when youth achievement events exist |
-| Scholarship / mentorship / event approval | Planned — Youth Opportunity Protection |
-| Educational group join notifications | Partial — group join is gated + counted; dedicated education-group alerts planned |
+| Recent achievements | Planned - surface when youth achievement events exist |
+| Scholarship / mentorship / event approval | Planned - Youth Opportunity Protection |
+| Educational group join notifications | Partial - group join is gated + counted; dedicated education-group alerts planned |

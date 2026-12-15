@@ -1,5 +1,5 @@
 /**
- * Chat markdown wire format — stored in existing `content` string field.
+ * Chat markdown wire format - stored in existing `content` string field.
  * Compatible with plain text; formatting is opt-in via markers.
  */
 
@@ -58,7 +58,7 @@ function applyInlineMarkdown(escaped: string): string {
     '<strong class="chat-rt-b"><em class="chat-rt-i">$1</em></strong>'
   );
 
-  // Underline via <u>…</u> (already escaped as &lt;u&gt; etc — use literal markers)
+  // Underline via <u>…</u> (already escaped as &lt;u&gt; etc - use literal markers)
   // Use ++text++ for underline to avoid HTML in storage
   s = s.replace(/\+\+([^+]+)\+\+/g, '<u class="chat-rt-u">$1</u>');
 

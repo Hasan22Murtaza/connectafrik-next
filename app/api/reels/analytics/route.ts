@@ -8,7 +8,7 @@ const TOP_REEL_SELECT = `
   engagement_score, created_at, is_public
 `
 
-/** GET /api/reels/analytics — aggregate performance + top reels for the viewer */
+/** GET /api/reels/analytics - aggregate performance + top reels for the viewer */
 export async function GET(request: NextRequest) {
   try {
     const { user } = await getAuthenticatedUser(request)

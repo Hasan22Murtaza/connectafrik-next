@@ -21,7 +21,7 @@ const AccountActivated: React.FC = () => {
         </Link>
 
         <p className="mt-5 text-xs text-[#6B7280]">
-          Welcome to CribsTalk — connecting people worldwide.
+          Welcome to CribsTalk - connecting people worldwide.
         </p>
       </div>
     </AuthPageShell>

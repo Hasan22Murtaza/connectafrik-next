@@ -46,7 +46,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export function AdminStatusBadge({ status }: { status: string | null | undefined }) {
-  if (!status) return <span className="text-xs text-gray-400">—</span>;
+  if (!status) return <span className="text-xs text-gray-400">-</span>;
 
   const key = status.toLowerCase().replace(/\s+/g, "_");
   const style = STATUS_STYLES[key] ?? "bg-gray-50 text-gray-700 border-gray-200";

@@ -255,7 +255,7 @@ export async function POST(request: NextRequest) {
     if (sendDenied) return sendDenied
 
     if (existing) {
-      // Declined (or other inactive status): Link Up is shown again — reuse the row.
+      // Declined (or other inactive status): Link Up is shown again - reuse the row.
       const service = createServiceClient()
       const { data: revived, error: reviveError } = await service
         .from('friend_requests')

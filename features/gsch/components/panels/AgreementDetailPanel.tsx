@@ -225,7 +225,7 @@ export default function AgreementDetailPanel({ id }: { id: string }) {
                 {agreement.organization_a?.name || 'Org A'}
               </p>
               <p className="mt-1 text-content-secondary">
-                {agreement.responsibilities_a || '—'}
+                {agreement.responsibilities_a || '-'}
               </p>
             </div>
             <div className="rounded-xl bg-surface-secondary/60 p-3 text-sm">
@@ -233,7 +233,7 @@ export default function AgreementDetailPanel({ id }: { id: string }) {
                 {agreement.organization_b?.name || 'Org B'}
               </p>
               <p className="mt-1 text-content-secondary">
-                {agreement.responsibilities_b || '—'}
+                {agreement.responsibilities_b || '-'}
               </p>
             </div>
           </div>

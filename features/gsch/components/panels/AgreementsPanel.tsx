@@ -419,7 +419,7 @@ export default function AgreementsPanel() {
       ) : items.length === 0 ? (
         <EmptyState
           title="No agreements yet"
-          description="Create a structured draft with objectives, responsibilities, and duration — then share it for partner review."
+          description="Create a structured draft with objectives, responsibilities, and duration - then share it for partner review."
           action={
             <button type="button" className="btn-primary text-sm" onClick={openCreate}>
               New agreement
@@ -457,7 +457,7 @@ export default function AgreementsPanel() {
                   <GschTableCell>
                     <StatusBadge status={item.status} />
                   </GschTableCell>
-                  <GschTableCell>{orgsLabel || '—'}</GschTableCell>
+                  <GschTableCell>{orgsLabel || '-'}</GschTableCell>
                   <GschTableCell align="right">
                     <GschRowActions
                       onView={() => router.push(`/global-hub/agreements/${item.id}`)}

@@ -42,7 +42,7 @@ export const checkIfShared = async (postId: string): Promise<boolean> => {
   // For now, a simple try: if share endpoint returns 409, it's already shared.
   try {
     const result = await apiClient.post<{ success: boolean; error?: string }>(`/api/posts/${postId}/share`)
-    // If it succeeded, we shared it — undo it since this was just a check
+    // If it succeeded, we shared it - undo it since this was just a check
     if (result.success) {
       await apiClient.delete(`/api/posts/${postId}/share`)
       return false

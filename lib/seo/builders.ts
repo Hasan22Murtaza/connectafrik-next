@@ -126,7 +126,7 @@ export function getReelMetadata(reel: PublicReelSeo): Metadata {
   const title = truncatePlainText(reel.title, 70) || `Reel by ${authorName}`
   const description =
     truncatePlainText(reel.description) ||
-    `${title} — a CribsTalk reel by ${authorName}`
+    `${title} - a CribsTalk reel by ${authorName}`
   return getPageMetadata({
     title,
     description,

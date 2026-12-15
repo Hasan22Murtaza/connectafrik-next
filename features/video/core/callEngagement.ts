@@ -1,4 +1,4 @@
-/** In-call raise-hand + live reactions — ephemeral, no backend schema change. */
+/** In-call raise-hand + live reactions - ephemeral, no backend schema change. */
 
 export const CALL_ENGAGEMENT_TOPIC = 'ca.engagement';
 

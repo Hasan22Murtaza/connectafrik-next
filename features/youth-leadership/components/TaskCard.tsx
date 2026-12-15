@@ -129,7 +129,7 @@ export default function TaskCard({
               <span>{createdLabel}</span>
               {dueLabel ? (
                 <>
-                  <span className="text-content-tertiary"> — </span>
+                  <span className="text-content-tertiary"> - </span>
                   <span className={overdue ? 'font-medium text-red-500' : undefined}>
                     {dueLabel}
                   </span>

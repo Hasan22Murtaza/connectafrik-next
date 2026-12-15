@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    // Stories from friends (not yourself — /api/stories/mine covers yours).
+    // Stories from friends (not yourself - /api/stories/mine covers yours).
     // Uses service role so RLS cannot block reads; scoped to accepted friend_requests only.
     let service
     try {
@@ -247,7 +247,7 @@ export async function POST(request: NextRequest) {
         : null
 
     const isGradientMediaUrl = typeof sanitizedMediaUrl === 'string' && sanitizedMediaUrl.startsWith('gradient:')
-    /** Real image/video URL — caption alone must not force text-story mode or media_url is cleared on insert */
+    /** Real image/video URL - caption alone must not force text-story mode or media_url is cleared on insert */
     const hasRealMedia = Boolean(sanitizedMediaUrl && !isGradientMediaUrl)
     const isTextStory =
       !hasRealMedia &&
@@ -284,7 +284,7 @@ export async function POST(request: NextRequest) {
     const gradientFromMediaUrl = isGradientMediaUrl
       ? sanitizedMediaUrl.replace(/^gradient:/, '').trim()
       : null
-    // Only keep an explicit gradient — never invent one from the solid background color
+    // Only keep an explicit gradient - never invent one from the solid background color
     const normalizedGradient = sanitizedBackgroundGradient || gradientFromMediaUrl || null
     const parsedGradient = colorsFromGradientString(normalizedGradient)
 

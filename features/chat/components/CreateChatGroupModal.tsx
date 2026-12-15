@@ -203,7 +203,7 @@ export default function CreateChatGroupModal({
                 <p className="text-sm text-content-secondary">
                   {search.trim()
                     ? "No friends match your search"
-                    : "No friends yet — add contacts to create a group"}
+                    : "No friends yet - add contacts to create a group"}
                 </p>
               </div>
             ) : (

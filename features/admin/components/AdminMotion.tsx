@@ -4,9 +4,9 @@ interface AdminMotionProps {
   children: React.ReactNode;
   className?: string;
   as?: "div" | "section" | "article" | "li";
-  /** @deprecated No longer used — animations removed. */
+  /** @deprecated No longer used - animations removed. */
   variant?: string;
-  /** @deprecated No longer used — animations removed. */
+  /** @deprecated No longer used - animations removed. */
   delay?: number;
 }
 
@@ -21,9 +21,9 @@ export function AdminMotion({
 interface AdminStaggerProps {
   children: React.ReactNode[];
   className?: string;
-  /** @deprecated No longer used — animations removed. */
+  /** @deprecated No longer used - animations removed. */
   baseDelay?: number;
-  /** @deprecated No longer used — animations removed. */
+  /** @deprecated No longer used - animations removed. */
   staggerMs?: number;
 }
 

@@ -81,7 +81,7 @@ const GroupsPage: React.FC = () => {
     void loadGroups();
   }, [user?.id]);
 
-  // Derive joined groups synchronously — no extra render cycle
+  // Derive joined groups synchronously - no extra render cycle
   const joinedGroups = useMemo(() => {
     if (!user || groups.length === 0) return [];
     return groups.filter(
@@ -105,7 +105,7 @@ const GroupsPage: React.FC = () => {
     }
   }, [user, view]);
 
-  // Derive filtered groups synchronously — no extra render cycle
+  // Derive filtered groups synchronously - no extra render cycle
   const filteredGroups = useMemo(() => {
     if (!searchTerm) return groups;
     const lowercaseSearch = searchTerm.toLowerCase();
@@ -344,7 +344,7 @@ const GroupsPage: React.FC = () => {
         </div>
 
         <div className="mx-auto flex min-h-screen gap-4">
-          {/* Secondary Groups nav — sits beside the global icon rail */}
+          {/* Secondary Groups nav - sits beside the global icon rail */}
           <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto bg-background px-4 py-4 md:block">
             <GroupsSidebar
               view={view}

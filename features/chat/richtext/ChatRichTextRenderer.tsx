@@ -53,11 +53,7 @@ const ChatRichTextRenderer: React.FC<ChatRichTextRendererProps> = ({
         <button
           type="button"
           onClick={onToggleExpand}
-          className={`inline ml-1 text-[12px] font-medium hover:underline ${
-            isOwnMessage
-              ? "text-gray-100 hover:text-gray-200"
-              : "text-orange-500 hover:text-orange-500"
-          }`}
+          className="inline ml-1 text-[12px] font-medium text-primary-600 hover:text-primary-700 hover:underline"
         >
           {expanded ? "Read less" : "Read more"}
         </button>

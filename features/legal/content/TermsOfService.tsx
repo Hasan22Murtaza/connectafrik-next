@@ -51,7 +51,7 @@ export function TermsOfService() {
         <p>
           You keep ownership of the content you post. You give CribsTalk a worldwide, non-exclusive,
           royalty-free license to host, store, reproduce, display, and distribute that content so we
-          can operate the platform — for example, to show a post to the people your settings allow.
+          can operate the platform - for example, to show a post to the people your settings allow.
         </p>
         <p>
           You are responsible for your content. Do not post anything that breaks the law, these

@@ -24,7 +24,7 @@ export interface ScreenShareViewProps {
 }
 
 /**
- * Unified screen share UI — identical layout for all providers.
+ * Unified screen share UI - identical layout for all providers.
  */
 const ScreenShareView: React.FC<ScreenShareViewProps> = ({
   presenterName,

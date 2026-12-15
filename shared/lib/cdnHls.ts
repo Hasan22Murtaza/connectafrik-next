@@ -91,7 +91,7 @@ export function attachHlsPlayback(
       instance.on(Hls.Events.ERROR, (_event, data) => {
         if (!data?.fatal || destroyed) return
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          // Bunny Stream playlist may 404 until encoding finishes — retry a few times.
+          // Bunny Stream playlist may 404 until encoding finishes - retry a few times.
           if (networkRetries < 5) {
             networkRetries += 1
             window.setTimeout(() => {

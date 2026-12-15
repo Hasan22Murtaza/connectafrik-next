@@ -74,7 +74,7 @@ const emptyStats: PostReportStats = {
 const IMAGE_RE = /\.(jpg|jpeg|png|gif|webp|bmp|svg|jfif|avif)(\?|#|$)/i
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return '—'
+  if (!dateString) return '-'
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -196,7 +196,7 @@ function AdminReportsPageInner() {
         setAdminActions(monitoring.admin_actions)
       }
     } catch {
-      toast.error('Unable to load reports — admin access required')
+      toast.error('Unable to load reports - admin access required')
       setPostItems([])
       setChatItems([])
       setTotal(0)

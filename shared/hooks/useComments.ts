@@ -95,7 +95,7 @@ const COMMENT_PREVIEW_LIMIT = 3
 export type UseCommentsOptions = {
   /** Top-level comment rows from the post payload (e.g. GET /api/posts). Skips initial GET /comments when non-empty. */
   initialComments?: any[] | null
-  /** Post `comments_count` — used to decide if "Load more" should hit the comments API. */
+  /** Post `comments_count` - used to decide if "Load more" should hit the comments API. */
   totalCommentsCount?: number
 }
 

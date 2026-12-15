@@ -16,7 +16,7 @@ function chunkIds(ids: string[], size: number): string[][] {
 
 /**
  * Append `userId` to `chat_messages.deleted_for` (jsonb uuid list).
- * Live DB column is jsonb — Postgres `ANY()` / `array_append` RPCs fail with
+ * Live DB column is jsonb - Postgres `ANY()` / `array_append` RPCs fail with
  * "op ANY/ALL (array) requires array on right side".
  */
 export async function markMessagesDeletedForUser(

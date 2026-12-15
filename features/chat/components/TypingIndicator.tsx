@@ -8,7 +8,7 @@ interface TypingIndicatorProps {
 }
 
 /**
- * WhatsApp-inspired typing indicator — three animated dots in a bubble
+ * WhatsApp-inspired typing indicator - three animated dots in a bubble
  */
 const TypingIndicator: React.FC<TypingIndicatorProps> = ({ isTyping }) => {
   if (!isTyping) return null;

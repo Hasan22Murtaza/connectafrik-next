@@ -492,7 +492,7 @@ export function ReelsVerticalFeed({
                 prefetchRemaining={3}
                 className="!overflow-visible !h-auto"
                 style={{ overflow: 'visible', height: 'auto' }}
-                // Keep package loader empty — snap feeds use a non-snapping overlay below
+                // Keep package loader empty - snap feeds use a non-snapping overlay below
                 loader={null}
               >
                 {reels.map((reel, index) => (
@@ -514,7 +514,7 @@ export function ReelsVerticalFeed({
               </SmartInfiniteScroll>
             </div>
 
-            {/* Catch-up indicator — never a snap target; only when user is on last loaded reel */}
+            {/* Catch-up indicator - never a snap target; only when user is on last loaded reel */}
             {loadingMore && hasMore && activeIndex >= Math.max(0, reels.length - 1) && (
               <div
                 className="pointer-events-none absolute inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center lg:bottom-8"

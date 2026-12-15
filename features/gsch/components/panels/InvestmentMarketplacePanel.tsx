@@ -66,7 +66,7 @@ const EMPTY_FORM = {
 }
 
 function formatMoney(amount: number | null, currency: string | null) {
-  if (amount == null) return '—'
+  if (amount == null) return '-'
   const cur = currency || 'USD'
   try {
     return new Intl.NumberFormat(undefined, {
@@ -703,7 +703,7 @@ export default function InvestmentMarketplacePanel() {
               ? 'List a project to share funding needs and partnership opportunities with other cities.'
               : mode === 'saved'
                 ? 'Save projects from Discover to compare and follow up later.'
-                : 'Try adjusting filters or search — or list your own project when your organization is ready.'
+                : 'Try adjusting filters or search - or list your own project when your organization is ready.'
           }
         />
       ) : (
@@ -719,7 +719,7 @@ export default function InvestmentMarketplacePanel() {
           <GschTableBody>
             {items.map((item) => {
               const location =
-                [item.country, item.continent].filter(Boolean).join(' · ') || '—'
+                [item.country, item.continent].filter(Boolean).join(' · ') || '-'
               return (
                 <GschTableRow
                   key={item.id}
@@ -728,7 +728,7 @@ export default function InvestmentMarketplacePanel() {
                   <GschTableCell className="min-w-[180px]">
                     <p className="font-semibold text-content">{item.title}</p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-content-tertiary">
-                      <span>{item.organization?.name || '—'}</span>
+                      <span>{item.organization?.name || '-'}</span>
                       {mode === 'mine' ? (
                         <StatusBadge
                           status={item.is_published ? 'published' : 'draft'}

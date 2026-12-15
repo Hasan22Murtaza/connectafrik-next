@@ -150,7 +150,7 @@ export default function AddChatGroupMembersModal({
         }}
       >
         <div className="relative flex max-h-[min(90vh,640px)] w-full max-w-[480px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_12px_40px_rgba(11,20,26,0.28)] dark:bg-surface">
-          {/* Header — WhatsApp: X left + title */}
+          {/* Header - WhatsApp: X left + title */}
           <div className="flex shrink-0 items-center gap-4 px-4 pb-2 pt-4">
             <button
               type="button"
@@ -224,7 +224,7 @@ export default function AddChatGroupMembersModal({
                           disabled={submitting}
                           className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition hover:bg-[#f5f6f6] disabled:opacity-60 dark:hover:bg-surface-hover"
                         >
-                          {/* Square checkbox — WhatsApp style */}
+                          {/* Square checkbox - WhatsApp style */}
                           <span
                             className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] border-[1.5px] ${
                               selected
@@ -274,7 +274,7 @@ export default function AddChatGroupMembersModal({
             )}
           </div>
 
-          {/* Bottom action — appears when contacts selected */}
+          {/* Bottom action - appears when contacts selected */}
           {selectedIds.size > 0 ? (
             <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#e9edef] px-4 py-3 dark:border-border">
               <p className="truncate text-[13px] text-[#667781]">

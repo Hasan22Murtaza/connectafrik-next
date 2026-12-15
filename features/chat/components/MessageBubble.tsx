@@ -81,6 +81,7 @@ import {
   isEmojiOnlyMessage,
   isVoiceNoteAttachment,
   participantNameColor,
+  stickerStillFallbackUrl,
   stripCribsTalkPostUrls,
 } from "./messageMediaUtils";
 import { ChatRichTextRenderer } from "@/features/chat/richtext";
@@ -318,6 +319,59 @@ function getCallBubblePresentation(
   return null;
 }
 
+function getCallStatusChip(message: ChatMessage): "missed" | "ended" | null {
+  const messageType = toCallSessionStatusMessageType(message.message_type || "").toLowerCase();
+  const content = (message.content || "").trim().toLowerCase();
+  if (messageType === "missed" || content === "missed call") return "missed";
+  if (messageType === "ended" || content === "call ended") return "ended";
+  return null;
+}
+
+function getCallType(message: ChatMessage): "audio" | "video" {
+  const metadata = message.metadata;
+  const callType =
+    typeof metadata?.callType === "string"
+      ? metadata.callType
+      : typeof metadata?.call_type === "string"
+        ? metadata.call_type
+        : "";
+  return callType.toLowerCase() === "video" ? "video" : "audio";
+}
+
+function CallStatusChip({
+  status,
+  callType,
+  onRecallCall,
+}: {
+  status: "missed" | "ended";
+  callType: "audio" | "video";
+  onRecallCall?: (callType: "audio" | "video") => void;
+}) {
+  const label = status === "missed" ? "Missed call" : "Call ended";
+  const CallIcon = status === "missed" ? PhoneMissed : PhoneIncoming;
+  return (
+    <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onRecallCall?.(callType);
+        }}
+        disabled={!onRecallCall}
+        aria-label={`${label}. Call back`}
+        className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-content-secondary dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
+      >
+        <CallIcon
+          className={`h-3.5 w-3.5 ${status === "missed" ? "text-red-600" : "text-primary-600"}`}
+          aria-hidden
+        />
+        <span>{label}</span>
+        <span className="text-primary-600">Call back</span>
+      </button>
+    </div>
+  );
+}
+
 interface MessageBubbleProps {
   message: ChatMessage;
   threadId: string;
@@ -363,7 +417,7 @@ interface MessageBubbleProps {
   isUploading?: boolean;
   uploadProgressById?: Record<string, number>;
   onCancelUpload?: () => void;
-  /** First bubble in a consecutive same-sender cluster — shows the WhatsApp tail */
+  /** First bubble in a consecutive same-sender cluster - shows the WhatsApp tail */
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
@@ -373,6 +427,7 @@ interface MessageBubbleProps {
     scheduledCallId?: string | null;
   }) => void;
   onViewScheduledCall?: (scheduledCallId: string | null) => void;
+  onRecallCall?: (callType: "audio" | "video") => void;
 }
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({
@@ -417,8 +472,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   canJoinScheduledCall = false,
   onJoinScheduledCall,
   onViewScheduledCall,
+  onRecallCall,
 }) => {
-  // Declare early — handlers below must not hit TDZ on `isDeleted`.
+  // Declare early - handlers below must not hit TDZ on `isDeleted`.
   const isDeleted = Boolean(message.is_deleted);
   const isDeletedForMe = message.deleted_for?.includes(currentUserId) ?? false;
 
@@ -641,7 +697,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const hasAttachments = Boolean(message.attachments && message.attachments.length > 0);
   const isViewOnce = isViewOnceMessage(message);
   // Sender: reflect claim/opened from server. Recipient: only mark opened after a
-  // successful view (close) or a definitive "gone" response — so failed loads stay tappable.
+  // successful view (close) or a definitive "gone" response - so failed loads stay tappable.
   const viewOnceOpened = isOwnMessage
     ? Boolean(message.view_once_opened) || viewOnceOpenedLocal
     : viewOnceOpenedLocal;
@@ -820,7 +876,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         });
       }
       if (!items.length) {
-        // Do not call completeViewOnce here — that would delete storage after a type/fetch glitch.
+        // Do not call completeViewOnce here - that would delete storage after a type/fetch glitch.
         toast.error("Could not load View Once media. Tap to try again.");
         return;
       }
@@ -1068,13 +1124,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   if (isDeletedForMe) return null;
 
-  if (toCallSessionStatusMessageType(message.message_type || "") === "ended") {
+  const callStatusChip = !isDeleted ? getCallStatusChip(message) : null;
+  if (callStatusChip) {
     return (
-      <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
-        <div className="flex items-center gap-2 rounded-[7px] border border-[#e9edef] bg-white px-3.5 py-1.5 text-xs font-medium text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] dark:border-border dark:bg-surface dark:text-content-secondary">
-          <span>{message.content || "Call ended"}</span>
-        </div>
-      </div>
+      <CallStatusChip
+        status={callStatusChip}
+        callType={getCallType(message)}
+        onRecallCall={onRecallCall}
+      />
     );
   }
 
@@ -1198,7 +1255,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         : null)
       : null;
 
-  /** Outgoing / incoming bubble fill — WhatsApp-inspired, tokenized for themes */
+  /** Outgoing / incoming bubble fill - WhatsApp-inspired, tokenized for themes */
   const bubbleBg = isOwnMessage ? "chat-bubble-own" : "chat-bubble-in";
   const bubbleShape = isOwnMessage
     ? "rounded-[18px] rounded-tr-none border"
@@ -1387,7 +1444,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         </span>
       ) : null}
       <div
-        className={`relative w-fit min-w-0 max-w-[82%] sm:max-w-[min(82%,400px)] ${isOwnMessage ? "ml-auto flex flex-col items-end" : "mr-auto flex flex-col items-start"}`}
+        className={`relative w-fit min-w-0 ${
+          message.reply_to_id && !isDeleted
+            ? "max-w-[min(82%,320px)]"
+            : "max-w-[82%] sm:max-w-[min(82%,400px)]"
+        } ${isOwnMessage ? "ml-auto flex flex-col items-end" : "mr-auto flex flex-col items-start"}`}
       >
         {showSenderHeader && !isOwnMessage && message.sender ? (
           <div className="mb-0.5 flex max-w-full items-center gap-1.5 px-1">
@@ -1703,15 +1764,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   e.stopPropagation();
                   onScrollToMessage?.(message.reply_to_id!);
                 }}
-                className={`mb-1.5 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${
+                className={`mb-1.5 block min-w-0 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${
                   isOwnMessage ? "chat-reply-own" : "chat-reply-in"
                 }`}
                 aria-label={`Jump to message from ${replyQuote.senderName}`}
               >
-                <div className="chat-reply-title truncate text-[13px] font-semibold">
+                <div className="chat-reply-title min-w-0 truncate text-[13px] font-semibold">
                   {replyQuote.senderName}
                 </div>
-                <div className="chat-reply-body truncate text-[12px] italic">
+                <div className="chat-reply-body min-w-0 truncate text-[12px] italic">
                   {replyQuote.preview}
                 </div>
               </button>
@@ -1752,6 +1813,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               <img
                 src={stickerUrl}
                 alt="Sticker"
+                onError={(event) => {
+                  const fallbackUrl = stickerStillFallbackUrl(event.currentTarget.src);
+                  if (fallbackUrl && event.currentTarget.src !== fallbackUrl) {
+                    event.currentTarget.src = fallbackUrl;
+                  }
+                }}
                 className="block max-h-50 max-w-[200px] object-contain sm:max-h-54"
                 loading="lazy"
               />

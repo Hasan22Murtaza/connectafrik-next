@@ -182,11 +182,11 @@ export default function AdminCallsPage() {
                             {formatAdminProfile(call.initiator)}
                           </Link>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </AdminTableCell>
                       <AdminTableCell className="capitalize text-gray-600">
-                        {call.call_type || "—"}
+                        {call.call_type || "-"}
                       </AdminTableCell>
                       <AdminTableCell className="tabular-nums">
                         {call.participant_count}

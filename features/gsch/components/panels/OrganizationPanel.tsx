@@ -136,7 +136,7 @@ export default function OrganizationPanel() {
         toast.success('Organization updated')
       } else {
         await apiClient.post('/api/gsch/organizations', payload)
-        toast.success('Organization created as draft — verification required')
+        toast.success('Organization created as draft - verification required')
       }
       setForm(EMPTY_FORM)
       setEditingId(null)
@@ -436,7 +436,7 @@ export default function OrganizationPanel() {
                   </div>
                 </GschTableCell>
                 <GschTableCell className="capitalize">
-                  {org.my_role || '—'}
+                  {org.my_role || '-'}
                 </GschTableCell>
                 <GschTableCell align="right">
                   <GschRowActions

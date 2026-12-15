@@ -71,9 +71,9 @@ import {
   Search,
   Send,
   Share2,
-  Smile,
   Square,
   Star,
+  Sticker,
   Timer,
   Trash2,
   Unlock,
@@ -114,6 +114,7 @@ import ChatTranslationMenu from "./ChatTranslationMenu";
 import ChatWebcamCapture from "./ChatWebcamCapture";
 import ChatMediaComposer from "./ChatMediaComposer";
 import MessageAttachments from "./MessageAttachments";
+import MssgsStickerPicker from "./MssgsStickerPicker";
 import { ChatDateDivider, ChatUnreadDivider, MessageBubble } from "./MessageBubble";
 import { ReportChatUserModal } from "./ReportChatUserModal";
 import { DisappearingMessagesModal } from "./DisappearingMessagesModal";
@@ -866,7 +867,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [voiceRecording, setVoiceRecording] = useState(false);
   const [voiceElapsedSec, setVoiceElapsedSec] = useState(0);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
-  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [composerPickerOpen, setComposerPickerOpen] = useState(false);
+  const [composerPickerTab, setComposerPickerTab] = useState<"emoji" | "stickers">("emoji");
   const attachMenuRef = useRef<HTMLFormElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaChunksRef = useRef<Blob[]>([]);
@@ -1009,7 +1011,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     });
     setViewOnceEnabled(false);
     setAttachmentMenuOpen(false);
-    setEmojiPickerOpen(false);
+    setComposerPickerOpen(false);
     historyAnchorRef.current = null;
     forceScrollToBottomRef.current = true;
     uploadAbortByMessageRef.current.forEach((controller) => controller.abort());
@@ -1608,7 +1610,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     if (!el) return;
 
     const handleScroll = () => {
-      // Only load older messages when the user scrolls to the top — not on init.
+      // Only load older messages when the user scrolls to the top - not on init.
       if (
         allowOlderLoadRef.current &&
         !isLoadingOlderRef.current &&
@@ -1654,16 +1656,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   }, [displayMessages.length, messageSearchKeyword, threadId]);
 
   useEffect(() => {
-    if (!attachmentMenuOpen && !emojiPickerOpen) return;
+    if (!attachmentMenuOpen && !composerPickerOpen) return;
     const onDoc = (e: MouseEvent) => {
       if (attachMenuRef.current && !attachMenuRef.current.contains(e.target as Node)) {
         setAttachmentMenuOpen(false);
-        setEmojiPickerOpen(false);
+        setComposerPickerOpen(false);
       }
     };
     document.addEventListener("click", onDoc);
     return () => document.removeEventListener("click", onDoc);
-  }, [attachmentMenuOpen, emojiPickerOpen]);
+  }, [attachmentMenuOpen, composerPickerOpen]);
 
   useEffect(() => {
     return () => {
@@ -1870,7 +1872,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     }
 
     forceScrollToBottomRef.current = true;
-    setEmojiPickerOpen(false);
+    setComposerPickerOpen(false);
 
     const sendAsViewOnce = viewOnceEnabled && canEnableViewOnce(filesSnapshot);
     const replyTarget = replyingTo;
@@ -2011,6 +2013,48 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       fileUploadService.revokePreviews(filesSnapshot);
     } finally {
       if (optimisticId) clearMessageUpload(optimisticId);
+      setIsSending(false);
+    }
+  };
+
+  const handleStickerSelect = async (url: string) => {
+    if (isSending || !url) return;
+    if (messagingBlocked) {
+      toast.error(
+        blockedByMe
+          ? "Unblock this contact to send messages"
+          : parentalMessagingBlocked
+            ? "Messaging is restricted by your parent."
+            : "You cannot message this contact"
+      );
+      return;
+    }
+    if (!chatWithParent && parental.onlyEmergencyMessaging) {
+      toast.error("Only emergency text messages are allowed.");
+      return;
+    }
+    if (!chatWithParent && parental.controlsActive && !parental.canSendText) {
+      toast.error("Text messages are restricted by your parent.");
+      return;
+    }
+    if (editingMessage) {
+      toast.error("Finish editing before sending a sticker.");
+      return;
+    }
+
+    forceScrollToBottomRef.current = true;
+    setComposerPickerOpen(false);
+    setIsSending(true);
+    try {
+      await sendMessage(threadId, url, {
+        content: url,
+        reply_to_id: replyingTo?.thread_id === threadId ? replyingTo.id : undefined,
+      });
+      setReplyingTo(null);
+      stopTyping();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to send sticker");
+    } finally {
       setIsSending(false);
     }
   };
@@ -2979,7 +3023,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setPendingFiles([]);
     setViewOnceEnabled(false);
     setAttachmentMenuOpen(false);
-    setEmojiPickerOpen(false);
+    setComposerPickerOpen(false);
   }, [pendingFiles]);
 
   useEffect(() => {
@@ -4212,7 +4256,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 <p className="max-w-[220px] text-xs text-content-secondary">
                   {messageSearchKeyword.trim()
                     ? "Try a different keyword."
-                    : "Say hello — send a message to start the conversation."}
+                    : "Say hello - send a message to start the conversation."}
                 </p>
               </div>
             ) : (
@@ -4337,6 +4381,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       onViewScheduledCall={(scheduledCallId) =>
                         openViewSchedule(scheduledCallId)
                       }
+                      onRecallCall={(type) => void handleStartCall(type)}
                     />
                   </Fragment>
                 );
@@ -4571,20 +4616,28 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             allowLocation={chatWithParent || parental.canSendText}
           />
 
-          {emojiPickerOpen ? (
-            <div className="absolute bottom-full left-2 z-[80] mb-2 overflow-hidden rounded-xl border border-[#e9edef] bg-white shadow-[0_8px_28px_rgba(11,20,26,0.18)] dark:border-border dark:bg-surface">
+          <MssgsStickerPicker
+            open={composerPickerOpen}
+            activeTab={composerPickerTab}
+            onClose={() => setComposerPickerOpen(false)}
+            onTabChange={(tab) => {
+              setComposerPickerTab(tab);
+            }}
+            onSelect={(url) => void handleStickerSelect(url)}
+            emojiContent={
               <ComposerEmojiPicker
                 onEmojiClick={(emojiData) => {
                   composerEditorRef.current?.insertText(emojiData.emoji);
                   composerEditorRef.current?.focus();
                 }}
-                width={Math.min(320, typeof window !== "undefined" ? window.innerWidth - 24 : 320)}
+                width={Math.min(400, typeof window !== "undefined" ? window.innerWidth - 24 : 400)}
                 height={360}
-                searchPlaceHolder="Search emoji"
+                searchDisabled
+                className="chat-emoji-picker-flat"
                 previewConfig={{ showPreview: false }}
               />
-            </div>
-          ) : null}
+            }
+          />
 
           {editingMessage ? (
             <div className="mb-2 flex items-start gap-2 rounded-xl border border-border bg-surface-secondary px-2.5 py-2 border-l-[3px] border-l-[#f97316]">
@@ -4779,7 +4832,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                         toast.error("Only emergency text messages are allowed.");
                         return;
                       }
-                      setEmojiPickerOpen(false);
+                      setComposerPickerOpen(false);
                       setAttachmentMenuOpen((o) => !o);
                     }}
                     disabled={
@@ -4809,14 +4862,27 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     type="button"
                     onClick={() => {
                       setAttachmentMenuOpen(false);
-                      setEmojiPickerOpen((open) => !open);
+                      if (composerPickerOpen && composerPickerTab === "stickers") {
+                        setComposerPickerOpen(false);
+                      } else {
+                        setComposerPickerTab("stickers");
+                        setComposerPickerOpen(true);
+                      }
                     }}
-                    className={`chat-composer-icon-themed flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] transition hover:bg-[#f0f2f5] dark:text-content-secondary dark:hover:bg-surface-hover ${emojiPickerOpen ? "text-[#F97316]" : ""
+                    disabled={
+                      !!editingMessage ||
+                      messagingBlocked ||
+                      (!chatWithParent &&
+                        (parental.onlyEmergencyMessaging ||
+                          (parental.controlsActive && !parental.canSendText)))
+                    }
+                    className={`chat-composer-icon-themed flex h-9 w-9 items-center justify-center rounded-full text-[#54656f] transition hover:bg-[#f0f2f5] disabled:pointer-events-none disabled:opacity-40 dark:text-content-secondary dark:hover:bg-surface-hover ${composerPickerOpen && composerPickerTab === "stickers" ? "chat-composer-icon-active text-[#F97316]" : ""
                       }`}
-                    aria-label="Emoji"
-                    aria-expanded={emojiPickerOpen}
+                    aria-label="Stickers"
+                    aria-expanded={composerPickerOpen}
+                    title="Stickers"
                   >
-                    <Smile className="h-5 w-5" strokeWidth={1.75} />
+                    <Sticker className="h-5 w-5" strokeWidth={1.75} />
                   </button>
                 </>
               }
@@ -4829,7 +4895,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   disabled={isSending || composerSendDisabled}
                   className="absolute inset-0 flex items-center justify-center rounded-full bg-primary-500 text-white transition hover:bg-[#ea580c] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 animate-[chatFadeIn_140ms_ease-out]"
                   aria-label={
-                    editingMessage ? "Done editing — save changes" : "Send message"
+                    editingMessage ? "Done editing - save changes" : "Send message"
                   }
                 >
                   {isSending ? (
@@ -5411,7 +5477,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             const result = await downloadOrShareTextFile({
               filename: `cribstalk_${safeName}.txt`,
               text,
-              title: `CribsTalk — ${displayThreadName}`,
+              title: `CribsTalk - ${displayThreadName}`,
             });
             toast.success(result === "shared" ? "Export shared" : "Export downloaded");
             setShowExportModal(false);

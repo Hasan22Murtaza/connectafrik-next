@@ -74,7 +74,7 @@ export function getOrderStatusChangeEmailHtml(details: OrderStatusChangeDetails)
 
   return `
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
-    ${emailLeadHtml(`Hi ${t('{{buyerName}}', { buyerName }, true)} — ${t(copy.leadHtml, vars, true)}`)}
+    ${emailLeadHtml(`Hi ${t('{{buyerName}}', { buyerName }, true)}, ${t(copy.leadHtml, vars, true)}`)}
     ${emailDetailTableHtml(
       emailDetailRowHtml(labels.orderNumber, t('{{orderNumber}}', { orderNumber }, true)) +
         emailDetailRowHtml(labels.item, itemValue) +
@@ -118,6 +118,6 @@ ${t(copy.next, vars)}
 
 ${t(layout.buttonLabel)}: ${ordersUrl}
 ${helpLine}
-— The CribsTalk team
+The CribsTalk team
 `
 }

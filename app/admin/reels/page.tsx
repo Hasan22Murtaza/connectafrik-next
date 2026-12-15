@@ -181,7 +181,7 @@ export default function AdminReelsPage() {
                             {formatAdminProfile(reel.author)}
                           </Link>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </AdminTableCell>
                       <AdminTableCell>
@@ -198,7 +198,7 @@ export default function AdminReelsPage() {
                             Creator
                           </Link>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </AdminTableCell>
                     </AdminTableRow>

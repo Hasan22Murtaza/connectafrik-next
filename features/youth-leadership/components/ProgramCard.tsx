@@ -58,7 +58,7 @@ export default function ProgramCard({ program }: { program: YouthProgram }) {
         </span>
         {program.minimum_age != null || program.maximum_age != null ? (
           <span className={YOUTH_CHIP}>
-            {program.minimum_age ?? '—'}–{program.maximum_age ?? '—'} yrs
+            {program.minimum_age ?? '-'}–{program.maximum_age ?? '-'} yrs
           </span>
         ) : null}
         {location ? (

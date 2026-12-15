@@ -8,7 +8,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 // Single browser client (cookie storage, compatible with middleware).
-// Do not create additional createBrowserClient() instances — that multiplies auth/v1/user traffic.
+// Do not create additional createBrowserClient() instances - that multiplies auth/v1/user traffic.
 export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey, {
   isSingleton: true,
   auth: {

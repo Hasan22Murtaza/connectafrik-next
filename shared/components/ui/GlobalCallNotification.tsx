@@ -95,7 +95,7 @@ const GlobalCallNotification: React.FC = () => {
     const s = answeredIncomingRingtoneRef.current
     const c = callId.trim()
     if (c && s.has(`${threadId}|${c}`)) return true
-    // Accept postMessage omitted callId — only then we suppress by thread.
+    // Accept postMessage omitted callId - only then we suppress by thread.
     if (s.has(`${threadId}|`)) return true
     return false
   }

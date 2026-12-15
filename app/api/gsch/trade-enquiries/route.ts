@@ -160,6 +160,7 @@ export async function POST(request: NextRequest) {
       data: {
         enquiry_id: data.id,
         type: 'gsch_trade_enquiry',
+        href: '/global-hub/business',
       },
       excludeUserId: user.id,
     })

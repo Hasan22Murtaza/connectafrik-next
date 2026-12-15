@@ -177,7 +177,7 @@ export default function AdminPostsPage() {
                             {formatAdminProfile(post.author)}
                           </Link>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </AdminTableCell>
                       <AdminTableCell className="capitalize text-gray-600">

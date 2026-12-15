@@ -1,4 +1,4 @@
--- Global Sister Cities Partnership Hub (GSCH) — Phase 2
+-- Global Sister Cities Partnership Hub (GSCH) - Phase 2
 -- Additive only. Partnerships, match recommendations, opportunities.
 
 -- ---------------------------------------------------------------------------

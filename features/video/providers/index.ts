@@ -1,5 +1,5 @@
 /**
- * Provider registry — runtime selection for call media backends.
+ * Provider registry - runtime selection for call media backends.
  */
 import type { CallMediaProviderName } from '@/lib/call-media/types';
 import { resolveClientVideoProvider } from '../core/config';
