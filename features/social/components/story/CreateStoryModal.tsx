@@ -16,6 +16,8 @@ interface CreateStoryModalProps {
   isOpen: boolean
   initialMode?: StoryMode
   onClose: () => void
+  onUploadStateChange: (state: { progress: number | null } | null) => void
+  onUploadFailure: (mode: StoryMode) => void
 }
 
 interface MediaFile {
@@ -112,6 +114,40 @@ const extractVideoFilmstrip = async (source: string, duration: number, count = 1
   return frames
 }
 
+const extractVideoThumbnail = async (source: string, time: number): Promise<string> => {
+  const video = document.createElement('video')
+  video.preload = 'auto'
+  video.muted = true
+  video.src = source
+
+  await new Promise<void>((resolve, reject) => {
+    video.onloadedmetadata = () => resolve()
+    video.onerror = () => reject(new Error('Could not create video thumbnail'))
+  })
+
+  try {
+    const seekTime = Math.min(Math.max(time, 0.05), video.duration - 0.05)
+    await new Promise<void>((resolve, reject) => {
+      video.onseeked = () => resolve()
+      video.onerror = () => reject(new Error('Could not seek video thumbnail'))
+      video.currentTime = seekTime
+    })
+
+    const scale = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Could not create video thumbnail')
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.6)
+  } finally {
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+}
+
 const getVideoDuration = (file: File) => new Promise<number>((resolve, reject) => {
   const url = URL.createObjectURL(file)
   const video = document.createElement('video')
@@ -170,7 +206,6 @@ const renderEditedImage = async (
   zoom: number,
   strokes: Point[][],
   emojis: StorySticker[],
-  caption: string,
   previewAspectRatio: number,
   previewWidth: number,
 ): Promise<File> => {
@@ -232,55 +267,6 @@ const renderEditedImage = async (
   context.shadowColor = 'transparent'
   context.shadowBlur = 0
   context.shadowOffsetY = 0
-
-  const trimmedCaption = caption.trim()
-  if (trimmedCaption) {
-    const horizontalInset = 12 * scaleX
-    const horizontalPadding = 10 * scaleX
-    const verticalPadding = 8 * scaleY
-    const lineHeight = 16 * scaleX
-    const maxTextWidth = Math.max(1, width - (horizontalInset + horizontalPadding) * 2)
-    const fontSize = 12 * scaleX
-    context.font = `500 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`
-
-    const lines: string[] = []
-    let line = ''
-    for (const word of trimmedCaption.split(/\s+/)) {
-      const candidate = line ? `${line} ${word}` : word
-      if (line && context.measureText(candidate).width > maxTextWidth) {
-        lines.push(line)
-        line = word
-      } else {
-        line = candidate
-      }
-    }
-    if (line) lines.push(line)
-
-    const boxHeight = lines.length * lineHeight + verticalPadding * 2
-    const boxLeft = horizontalInset
-    const boxTop = height - 16 * scaleY - boxHeight
-    const boxWidth = width - horizontalInset * 2
-    const radius = 8 * scaleX
-    context.beginPath()
-    context.moveTo(boxLeft + radius, boxTop)
-    context.lineTo(boxLeft + boxWidth - radius, boxTop)
-    context.quadraticCurveTo(boxLeft + boxWidth, boxTop, boxLeft + boxWidth, boxTop + radius)
-    context.lineTo(boxLeft + boxWidth, boxTop + boxHeight - radius)
-    context.quadraticCurveTo(boxLeft + boxWidth, boxTop + boxHeight, boxLeft + boxWidth - radius, boxTop + boxHeight)
-    context.lineTo(boxLeft + radius, boxTop + boxHeight)
-    context.quadraticCurveTo(boxLeft, boxTop + boxHeight, boxLeft, boxTop + boxHeight - radius)
-    context.lineTo(boxLeft, boxTop + radius)
-    context.quadraticCurveTo(boxLeft, boxTop, boxLeft + radius, boxTop)
-    context.closePath()
-    context.fillStyle = 'rgba(0, 0, 0, 0.4)'
-    context.fill()
-
-    context.fillStyle = '#ffffff'
-    lines.forEach((captionLine, index) => {
-      const y = boxTop + verticalPadding + (index + 0.5) * lineHeight
-      context.fillText(captionLine, width / 2, y, maxTextWidth)
-    })
-  }
 
   const mimeType = 'image/png'
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mimeType, 0.92))
@@ -353,7 +339,13 @@ const trimVideoFile = async (source: string, start: number, end: number): Promis
   })
 }
 
-export default function CreateStoryModal({ isOpen, initialMode = 'media', onClose }: CreateStoryModalProps) {
+export default function CreateStoryModal({
+  isOpen,
+  initialMode = 'media',
+  onClose,
+  onUploadStateChange,
+  onUploadFailure,
+}: CreateStoryModalProps) {
   const { user } = useAuth()
   const { uploadMultipleFiles } = useFileUpload()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -384,8 +376,27 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
   const [undoStack, setUndoStack] = useState<ImageEditSnapshot[]>([])
   const [redoStack, setRedoStack] = useState<ImageEditSnapshot[]>([])
   const isSubmittingRef = useRef(isSubmitting)
+  const preserveDraftOnCloseRef = useRef(false)
 
   isSubmittingRef.current = isSubmitting
+
+  const resetDraft = useCallback(() => {
+    setMedia(null)
+    setCaption('')
+    setShowCaptionEmojiPicker(false)
+    setText('')
+    setActiveTool(null)
+    setStrokes([])
+    setEmojis([])
+    setSelectedStickerId(null)
+    setCropZoom(1)
+    setVideoDuration(0)
+    setTrimStart(0)
+    setTrimEnd(0)
+    setVideoThumbnails([])
+    setUndoStack([])
+    setRedoStack([])
+  }, [])
 
   useEffect(() => {
     if (!isOpen || media?.type !== 'image') return
@@ -409,17 +420,7 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
 
   useEffect(() => {
     if (!isOpen) {
-      setMedia(null)
-      setCaption('')
-      setShowCaptionEmojiPicker(false)
-      setText('')
-      setActiveTool(null)
-      setStrokes([])
-      setEmojis([])
-      setSelectedStickerId(null)
-      setCropZoom(1)
-      setUndoStack([])
-      setRedoStack([])
+      if (!preserveDraftOnCloseRef.current) resetDraft()
       return
     }
     setMode(initialMode)
@@ -433,7 +434,7 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [initialMode, isOpen, onClose])
+  }, [initialMode, isOpen, onClose, resetDraft])
 
   useEffect(() => () => {
     if (media) URL.revokeObjectURL(media.preview)
@@ -448,11 +449,15 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
     let cancelled = false
     extractVideoFilmstrip(media.preview, videoDuration)
       .then((frames) => {
-        if (!cancelled) setVideoThumbnails(frames)
+        if (!cancelled) {
+          setVideoThumbnails(frames)
+        }
       })
       .catch((error: unknown) => {
         console.error('Unable to build video trim thumbnails:', error)
-        if (!cancelled) setVideoThumbnails([])
+        if (!cancelled) {
+          setVideoThumbnails([])
+        }
       })
     return () => {
       cancelled = true
@@ -517,8 +522,10 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
   }, [])
 
   const closeModal = useCallback(() => {
-    if (!isSubmitting) onClose()
-  }, [isSubmitting, onClose])
+    if (isSubmittingRef.current) return
+    preserveDraftOnCloseRef.current = false
+    onClose()
+  }, [onClose])
 
   const currentImageEdit = useCallback((): ImageEditSnapshot => ({
     cropZoom,
@@ -620,9 +627,13 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
       toast.error('Please sign in to create a story')
       return
     }
-    if (!media || isSubmitting) return
+    if (!media || isSubmittingRef.current) return
 
+    isSubmittingRef.current = true
     setIsSubmitting(true)
+    preserveDraftOnCloseRef.current = true
+    onUploadStateChange({ progress: null })
+    onClose()
     try {
       let fileToUpload = media.file
       if (media.type === 'image') {
@@ -633,7 +644,6 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
           cropZoom,
           strokes,
           emojis,
-          caption,
           image.naturalWidth / image.naturalHeight,
           previewBounds?.width ?? image.naturalWidth,
         )
@@ -650,13 +660,24 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
         throw new Error('Edited image must be less than 50MB')
       }
 
+      let videoThumbnail: string | undefined
+      if (media.type === 'video' && videoDuration > 0) {
+        try {
+          videoThumbnail = await extractVideoThumbnail(media.preview, (trimStart + trimEnd) / 2)
+        } catch (error) {
+          console.warn('Unable to prepare a story thumbnail:', error)
+        }
+      }
+
       const bucket = media.type === 'video' ? 'post-videos' : 'post-images'
       if (media.type === 'video' && !fileToUpload.type.startsWith('video/')) {
         throw new Error('The selected video format is not supported')
       }
       const uploads = await uploadMultipleFiles([fileToUpload], {
         bucket,
+        ...(media.type === 'image' ? { maxSize: MAX_IMAGE_FILE_SIZE } : {}),
         compress: media.type === 'image',
+        onProgress: ({ percent }) => onUploadStateChange({ progress: percent }),
         ...(media.type === 'video' ? { allowedTypes: [fileToUpload.type] } : {}),
       })
       if (!uploads.length || !uploads[0]?.url) {
@@ -670,34 +691,43 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
           ? {
               text_overlay: JSON.stringify({
                 editsBaked: true,
-                captionBaked: Boolean(caption.trim()),
+                captionBaked: false,
               }),
             }
           : {}),
+        ...(videoThumbnail ? { text_overlay: JSON.stringify({ thumbnailUrl: videoThumbnail }) } : {}),
         ...(caption.trim() ? { caption: caption.trim() } : {}),
       }
       const createdStory = await createStory(storyData)
       window.dispatchEvent(new CustomEvent('story-created', { detail: createdStory }))
       toast.success('Story created successfully')
-      onClose()
+      onUploadStateChange(null)
+      preserveDraftOnCloseRef.current = false
+      resetDraft()
     } catch (error) {
       console.error('Error uploading story:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to create story')
+      onUploadFailure('media')
     } finally {
+      isSubmittingRef.current = false
       setIsSubmitting(false)
     }
-  }, [caption, cropZoom, emojis, isSubmitting, media, onClose, strokes, trimEnd, trimStart, uploadMultipleFiles, user, videoDuration])
+  }, [caption, cropZoom, emojis, media, onClose, onUploadFailure, onUploadStateChange, resetDraft, strokes, trimEnd, trimStart, uploadMultipleFiles, user, videoDuration])
 
   const publishTextStory = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const storyText = text.trim()
-    if (!storyText || isSubmitting) return
+    if (!storyText || isSubmittingRef.current) return
     if (!user) {
       toast.error('Please sign in to create a story')
       return
     }
 
+    isSubmittingRef.current = true
     setIsSubmitting(true)
+    preserveDraftOnCloseRef.current = true
+    onUploadStateChange({ progress: null })
+    onClose()
     try {
       const createdStory = await createStory({
         caption: storyText,
@@ -717,13 +747,17 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
       })
       window.dispatchEvent(new CustomEvent('story-created', { detail: createdStory }))
       toast.success('Story created successfully')
-      onClose()
+      onUploadStateChange(null)
+      preserveDraftOnCloseRef.current = false
+      resetDraft()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to create story')
+      onUploadFailure('text')
     } finally {
+      isSubmittingRef.current = false
       setIsSubmitting(false)
     }
-  }, [background, isSubmitting, onClose, text, user])
+  }, [background, onClose, onUploadFailure, onUploadStateChange, resetDraft, text, user])
 
   const imageAspectRatio = media?.imageWidth && media.imageHeight
     ? media.imageWidth / media.imageHeight
@@ -1271,14 +1305,6 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
               </div>
 
               <div className="flex shrink-0 items-end gap-2 border-t border-slate-100 p-3 dark:border-white/10">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Change media"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
-                >
-                  <ImagePlus className="h-4 w-4" />
-                </button>
                 <label htmlFor="create-story-caption" className="sr-only">Write a caption</label>
                 <div className="relative min-w-0 flex-1">
                   <button
@@ -1328,14 +1354,14 @@ export default function CreateStoryModal({ isOpen, initialMode = 'media', onClos
                 />
               </div>
               <div className="flex shrink-0 items-center justify-between px-4 pb-2 text-[10px] text-slate-400">
-                <span>{caption.length}/{MAX_CAPTION_LENGTH}</span>
                 <button
                   type="button"
                   onClick={() => setMode('text')}
-                  className="inline-flex items-center gap-1 text-slate-500 hover:text-orange-500 dark:text-slate-400 dark:hover:text-orange-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 font-medium text-slate-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 dark:border-white/10 dark:text-slate-300 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
                 >
                   <Type className="h-3 w-3" /> Text story
                 </button>
+                <span>{caption.length}/{MAX_CAPTION_LENGTH}</span>
               </div>
             </div>
           )}

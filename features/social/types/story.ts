@@ -7,6 +7,7 @@ export interface Story {
   profile_picture_url?: string
   media_url: string | null
   media_type: 'image' | 'video' | 'text'
+  thumbnail_url?: string | null
   text_overlay?: string | null
   text_color?: string | null
   background_color: string

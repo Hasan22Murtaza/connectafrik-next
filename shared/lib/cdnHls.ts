@@ -17,6 +17,7 @@ export function canPlayHlsNatively(video?: HTMLVideoElement | null): boolean {
 export type AttachHlsPlaybackOptions = {
   autoPlay?: boolean
   onFatalError?: (error: unknown) => void
+  networkRetryLimit?: number
 }
 
 /**
@@ -76,6 +77,7 @@ export function attachHlsPlayback(
         startLevel: -1, // auto ABR
       })
       hls = instance
+      let networkRetries = 0
       instance.attachMedia(video)
       instance.on(Hls.Events.MEDIA_ATTACHED, () => {
         if (destroyed) return
@@ -83,28 +85,30 @@ export function attachHlsPlayback(
       })
       instance.on(Hls.Events.MANIFEST_PARSED, () => {
         if (destroyed) return
+        networkRetries = 0
         if (options.autoPlay) {
           void video.play().catch(() => {})
         }
       })
-      let networkRetries = 0
       instance.on(Hls.Events.ERROR, (_event, data) => {
         if (!data?.fatal || destroyed) return
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          // Bunny Stream playlist may 404 until encoding finishes - retry a few times.
-          if (networkRetries < 5) {
+          // Bunny Stream playlists may 404 until encoding finishes; reload the manifest on retry.
+          if (networkRetries < (options.networkRetryLimit ?? 12)) {
             networkRetries += 1
             window.setTimeout(() => {
               if (destroyed) return
               try {
-                instance.startLoad()
+                instance.stopLoad()
+                instance.loadSource(src)
               } catch (error) {
                 options.onFatalError?.(error)
               }
-            }, 1000 * networkRetries)
+            }, Math.min(1000 * networkRetries, 5000))
             return
           }
           options.onFatalError?.(data)
+          cleanup()
           return
         }
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {

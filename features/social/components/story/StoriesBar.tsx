@@ -54,7 +54,15 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
   const storyText = (textOverlay?.text || story.caption || '').trim()
   const storyTextColor = story.text_color || textOverlay?.color || '#FFFFFF'
   const isVideo = story.media_type === 'video' && !isTextStory
+  const videoThumbnail = story.thumbnail_url
+    || (typeof textOverlay?.thumbnailUrl === 'string' ? textOverlay.thumbnailUrl : null)
+    || getStreamThumbnailUrl(story.media_url)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [thumbnailFailedFor, setThumbnailFailedFor] = useState<string | null>(null)
+  const [videoFailedFor, setVideoFailedFor] = useState<string | null>(null)
+  const previewKey = `${story.id}:${story.media_url || ''}`
+  const thumbnailFailed = thumbnailFailedFor === previewKey
+  const videoFailed = videoFailedFor === previewKey
 
   const handleMouseEnter = useCallback(() => {
     if (isVideo && videoRef.current) {
@@ -92,13 +100,18 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
             )}
           </div>
         ) : isVideo && story.media_url ? (
-          getStreamThumbnailUrl(story.media_url) ? (
+          videoThumbnail && !thumbnailFailed ? (
             <img
-              src={getStreamThumbnailUrl(story.media_url)!}
-              alt={displayName}
+              src={videoThumbnail}
+              alt=""
               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               loading="lazy"
+              onError={() => setThumbnailFailedFor(previewKey)}
             />
+          ) : videoFailed ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950">
+              <Play className="h-8 w-8 text-white/70" />
+            </div>
           ) : (
             <StreamVideo
               ref={videoRef}
@@ -111,16 +124,22 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
                 const video = e.currentTarget
                 video.currentTime = 0.5
               }}
+              onError={() => setVideoFailedFor(previewKey)}
               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           )
         ) : story.media_url ? (
-          <img
-            src={story.media_url}
-            alt={displayName}
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
-          />
+          thumbnailFailed ? (
+            <div className="absolute inset-0 bg-gradient-to-br from-slate-700 to-slate-950" />
+          ) : (
+            <img
+              src={story.media_url}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+              onError={() => setThumbnailFailedFor(previewKey)}
+            />
+          )
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-gray-400 to-gray-600" />
         )}
@@ -171,12 +190,47 @@ interface CreateStoryCardProps {
   userStories: Story[]
   profile: any
   user: any
+  uploadStatus: { progress: number | null } | null
   onCreate: () => void
   onView: () => void
   onTextCreate: () => void
 }
 
-const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStories, profile, user, onView, onCreate, onTextCreate }) => {
+const StoryUploadProgressRing: React.FC<{ progress: number | null }> = ({ progress }) => (
+  <svg
+    viewBox="0 0 44 44"
+    role="img"
+    aria-label={progress === null ? 'Uploading story' : `Uploading story: ${Math.round(progress)} percent`}
+    className={`pointer-events-none absolute -inset-1 h-[calc(100%+8px)] w-[calc(100%+8px)] ${progress === null ? 'animate-spin' : ''}`}
+  >
+    <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.65)" strokeWidth="3" />
+    <circle
+      cx="22"
+      cy="22"
+      r="19"
+      fill="none"
+      stroke="#ff6900"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeDasharray={progress === null ? '28 100' : `${(2 * Math.PI * 19).toFixed(2)}`}
+      strokeDashoffset={progress === null ? 0 : (2 * Math.PI * 19 * (1 - progress / 100)).toFixed(2)}
+      transform="rotate(-90 22 22)"
+      style={{ transition: 'stroke-dashoffset 300ms ease-out' }}
+    />
+  </svg>
+)
+
+const StoryUploadPercentage: React.FC<{ progress: number | null }> = ({ progress }) => (
+  progress === null ? null : (
+    <span className="absolute inset-0 flex items-center justify-center">
+      <span className="rounded-full bg-black/70 px-1 py-0.5 text-[8px] font-bold leading-none text-white shadow">
+        {Math.round(progress)}%
+      </span>
+    </span>
+  )
+)
+
+const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStories, profile, user, uploadStatus, onView, onCreate, onTextCreate }) => {
   const hasStories = userStories.length > 0
   const latestStory = userStories[0]
   const avatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url
@@ -186,7 +240,15 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
   const latestStoryText = (latestStoryTextOverlay?.text || latestStory?.caption || '').trim()
   const latestStoryTextColor = latestStory?.text_color || latestStoryTextOverlay?.color || '#FFFFFF'
   const isVideo = latestStory?.media_type === 'video' && !isTextStory
+  const videoThumbnail = latestStory?.thumbnail_url
+    || (typeof latestStoryTextOverlay?.thumbnailUrl === 'string' ? latestStoryTextOverlay.thumbnailUrl : null)
+    || getStreamThumbnailUrl(latestStory?.media_url)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [thumbnailFailedFor, setThumbnailFailedFor] = useState<string | null>(null)
+  const [videoFailedFor, setVideoFailedFor] = useState<string | null>(null)
+  const previewKey = `${latestStory?.id || ''}:${latestStory?.media_url || ''}`
+  const thumbnailFailed = thumbnailFailedFor === previewKey
+  const videoFailed = videoFailedFor === previewKey
 
   const handleMouseEnter = useCallback(() => {
     if (isVideo && videoRef.current) {
@@ -225,13 +287,18 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
                 )}
               </div>
             ) : isVideo && latestStory.media_url ? (
-              getStreamThumbnailUrl(latestStory.media_url) ? (
+              videoThumbnail && !thumbnailFailed ? (
                 <img
-                  src={getStreamThumbnailUrl(latestStory.media_url)!}
-                  alt="Your story"
+                  src={videoThumbnail}
+                  alt=""
                   className="w-full h-full object-cover"
                   loading="lazy"
+                  onError={() => setThumbnailFailedFor(previewKey)}
                 />
+              ) : videoFailed ? (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950">
+                  <Play className="h-8 w-8 text-white/70" />
+                </div>
               ) : (
                 <StreamVideo
                   ref={videoRef}
@@ -244,11 +311,22 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
                     const video = e.currentTarget
                     video.currentTime = 0.5
                   }}
+                  onError={() => setVideoFailedFor(previewKey)}
                   className="w-full h-full object-cover"
                 />
               )
             ) : latestStory.media_url ? (
-              <img src={latestStory.media_url} alt="Your story" className="w-full h-full object-cover" loading="lazy" />
+              thumbnailFailed ? (
+                <div className="h-full w-full bg-gradient-to-br from-slate-700 to-slate-950" />
+              ) : (
+                <img
+                  src={latestStory.media_url}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  onError={() => setThumbnailFailedFor(previewKey)}
+                />
+              )
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-primary-400 to-primary-600" />
             )}
@@ -256,22 +334,35 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
           </button>
 
           <div className="absolute top-2 sm:top-3 left-2 sm:left-3 z-10 pointer-events-none">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full p-[2px] sm:p-[2.5px] bg-primary-500">
-              <div className="w-full h-full rounded-full bg-surface p-[1.5px] sm:p-[2px]">
-                <UserAvatar name={userName} imageUrl={avatarUrl} alt="Your profile" className="h-full w-full text-xs sm:text-sm" />
+            <div className="relative w-8 h-8 sm:w-10 sm:h-10">
+              <div className="w-full h-full rounded-full p-[2px] sm:p-[2.5px] bg-primary-500">
+                <div className="w-full h-full rounded-full bg-surface p-[1.5px] sm:p-[2px]">
+                  <UserAvatar name={userName} imageUrl={avatarUrl} alt="Your profile" className="h-full w-full text-xs sm:text-sm" />
+                </div>
               </div>
+              {uploadStatus && (
+                <>
+                  <StoryUploadProgressRing progress={uploadStatus.progress} />
+                  <StoryUploadPercentage progress={uploadStatus.progress} />
+                </>
+              )}
             </div>
           </div>
 
-          <button
-            onClick={() => onCreate()}
-            className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 z-20 w-6 h-6 sm:w-7 sm:h-7 bg-primary-500 hover:bg-primary-600 rounded-full flex items-center justify-center border-2 border-white shadow-lg transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
-          </button>
+          {!uploadStatus && (
+            <button
+              type="button"
+              onClick={onCreate}
+              className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 z-20 w-6 h-6 sm:w-7 sm:h-7 bg-primary-500 hover:bg-primary-600 rounded-full flex items-center justify-center border-2 border-white shadow-lg transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+            </button>
+          )}
 
           <div className="absolute bottom-2 sm:bottom-3 left-1.5 sm:left-2 right-1.5 sm:right-2 z-10 pointer-events-none">
-            <p className="text-white text-[10px] sm:text-xs font-semibold truncate drop-shadow-lg">Your story</p>
+            <p className="text-white text-[10px] sm:text-xs font-semibold truncate drop-shadow-lg">
+              {uploadStatus ? 'Uploading story...' : 'Your story'}
+            </p>
           </div>
         </div>
       </div>
@@ -283,25 +374,35 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
       <div className="relative h-[170px] sm:h-[180px] rounded-[22px] overflow-hidden bg-surface border border-border-subtle shadow-sm">
         <button type="button" onClick={hasStories ? onView : undefined} className="absolute inset-x-0 top-0 h-[136px] sm:h-[148px] text-left">
           <div className="absolute inset-x-0 top-0 h-[96px] sm:h-[108px]" />
-          <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2 w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full p-[3px] bg-white shadow-sm">
-            <UserAvatar name={userName} imageUrl={avatarUrl} className="h-full w-full text-lg" />
+          <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2">
+            <div className="relative w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full p-[3px] bg-white shadow-sm">
+              <UserAvatar name={userName} imageUrl={avatarUrl} className="h-full w-full text-lg" />
+              {uploadStatus && (
+                <>
+                  <StoryUploadProgressRing progress={uploadStatus.progress} />
+                  <StoryUploadPercentage progress={uploadStatus.progress} />
+                </>
+              )}
+            </div>
           </div>
-          <div className="absolute top-[48px]  right-7 w-6 h-6 rounded-full bg-[#ff6900] border-2 border-white flex items-center justify-center shadow-sm">
-            <Plus className="w-3.5 h-3.5 text-white" />
-          </div>
+          {!uploadStatus && (
+            <div className="absolute top-[48px] right-7 w-6 h-6 rounded-full bg-[#ff6900] border-2 border-white flex items-center justify-center shadow-sm">
+              <Plus className="w-3.5 h-3.5 text-white" />
+            </div>
+          )}
           <p className="absolute top-[85px]  inset-x-0 text-center text-[12px] sm:text-[13px] font-semibold text-content">
-            {hasStories ? 'Your story' : '+ Add Story'}
+            {uploadStatus ? 'Uploading story...' : hasStories ? 'Your story' : '+ Add Story'}
           </p>
         </button>
 
         <div className="absolute bottom-2.5 left-2.5 right-2.5 h-9 rounded-full bg-surface-secondary flex items-center justify-around ">
-          <button type="button" aria-label="Add photo story" title="Add photo story" onClick={onCreate} className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content">
+          <button type="button" aria-label="Add photo story" title="Add photo story" onClick={onCreate} disabled={Boolean(uploadStatus)} className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-50">
             <Camera className="w-[17px] h-[17px]" />
           </button>
-          <button type="button" aria-label="Add video story" title="Add video story" onClick={onCreate} className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content">
+          <button type="button" aria-label="Add video story" title="Add video story" onClick={onCreate} disabled={Boolean(uploadStatus)} className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-50">
             <Video className="w-[17px] h-[17px]" />
           </button>
-          <button type="button" aria-label="Write text story" title="Write text story" onClick={onTextCreate} className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content">
+          <button type="button" aria-label="Write text story" title="Write text story" onClick={onTextCreate} disabled={Boolean(uploadStatus)} className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-50">
             <ListFilter className="w-[17px] h-[17px]" />
           </button>
         </div>
@@ -335,7 +436,15 @@ const StoriesBar: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const [createStoryMode, setCreateStoryMode] = useState<'media' | 'text' | null>(null)
+  const [storyUploadStatus, setStoryUploadStatus] = useState<{ progress: number | null } | null>(null)
   const closeCreateStory = useCallback(() => setCreateStoryMode(null), [])
+  const handleUploadStateChange = useCallback((status: { progress: number | null } | null) => {
+    setStoryUploadStatus(status)
+  }, [])
+  const handleUploadFailure = useCallback((mode: 'media' | 'text') => {
+    setStoryUploadStatus(null)
+    setCreateStoryMode(mode)
+  }, [])
   const [selectedStoryIndex, setSelectedStoryIndex] = useState(0)
   const [viewerStories, setViewerStories] = useState<Story[]>([])
   const [showLeftArrow, setShowLeftArrow] = useState(false)
@@ -407,12 +516,14 @@ const StoriesBar: React.FC = () => {
 
     setStoriesByUser(groupedStories)
     setStories(Array.from(latestStoryByUser.values()))
-    setUserOwnStories(ownStories.map((story) => normalizeStory({
-      ...story,
-      user_name: story.user_name || profile?.full_name || user?.user_metadata?.full_name || 'You',
-      user_avatar: story.user_avatar || profile?.avatar_url || user?.user_metadata?.avatar_url || '',
-      has_viewed: true,
-    })))
+    setUserOwnStories((current) => {
+      return ownStories.map((story) => normalizeStory({
+        ...story,
+        user_name: story.user_name || profile?.full_name || user?.user_metadata?.full_name || 'You',
+        user_avatar: story.user_avatar || profile?.avatar_url || user?.user_metadata?.avatar_url || '',
+        has_viewed: true,
+      }))
+    })
   }, [normalizeStory, profile?.full_name, profile?.avatar_url, user?.user_metadata?.full_name, user?.user_metadata?.avatar_url])
 
   // Initial load - shows skeleton only the first time
@@ -584,6 +695,7 @@ const StoriesBar: React.FC = () => {
             userStories={userOwnStories}
             profile={profile}
             user={user}
+            uploadStatus={storyUploadStatus}
             onView={handleViewOwnStories}
             onCreate={handleCreateStory}
             onTextCreate={() => setCreateStoryMode('text')}
@@ -607,6 +719,8 @@ const StoriesBar: React.FC = () => {
         isOpen={createStoryMode !== null}
         initialMode={createStoryMode ?? 'media'}
         onClose={closeCreateStory}
+        onUploadStateChange={handleUploadStateChange}
+        onUploadFailure={handleUploadFailure}
       />
     </>
   )

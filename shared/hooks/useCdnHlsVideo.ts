@@ -10,7 +10,12 @@ import { attachHlsPlayback, isHlsUrl } from '@/shared/lib/cdnHls'
 export function useCdnHlsVideo(
   videoRef: RefObject<HTMLVideoElement | null>,
   src: string | null | undefined,
-  options?: { autoPlay?: boolean; enabled?: boolean; onFatalError?: (error: unknown) => void }
+  options?: {
+    autoPlay?: boolean
+    enabled?: boolean
+    onFatalError?: (error: unknown) => void
+    networkRetryLimit?: number
+  }
 ) {
   const enabled = options?.enabled !== false
   const autoPlay = options?.autoPlay === true
@@ -25,6 +30,7 @@ export function useCdnHlsVideo(
     return attachHlsPlayback(video, src, {
       autoPlay,
       onFatalError: options?.onFatalError,
+      networkRetryLimit: options?.networkRetryLimit,
     })
-  }, [videoRef, src, enabled, autoPlay, options?.onFatalError])
+  }, [videoRef, src, enabled, autoPlay, options?.onFatalError, options?.networkRetryLimit])
 }

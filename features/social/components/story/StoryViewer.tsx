@@ -19,6 +19,7 @@ import {
 } from '@/shared/icons'
 import {
   Story,
+  StoryReaction,
   StoryReply,
   StoryView,
   recordStoryView,
@@ -28,7 +29,8 @@ import {
   getUserStoryReaction,
   addStoryReply,
   getStoryReplies,
-  getStoryViewers
+  getStoryViewers,
+  getStoryReactions,
 } from '@/features/social/services/storiesService'
 import { formatStoryRelativeTime } from './storyRelativeTime'
 import { useAuth } from '@/contexts/AuthContext'
@@ -38,9 +40,9 @@ import UserAvatar from '@/shared/components/ui/UserAvatar'
 import { useFloatingEmojiReactions } from '@/shared/hooks/useFloatingEmojiReactions'
 import StoryLinkCard from './StoryLinkCard'
 import { prefetchCdnVideo, resolveVideoPreload, retryVideoLoad } from '@/shared/lib/cdnVideo'
-import { isHlsUrl } from '@/shared/lib/cdnHls'
+import { canPlayHlsNatively, isHlsUrl } from '@/shared/lib/cdnHls'
 import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
-import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
+import { getStreamThumbnailUrl, isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 import {
   extractStoryLink,
   isLightStoryBackground,
@@ -89,19 +91,26 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const [progress, setProgress] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [activeReaction, setActiveReaction] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [replies, setReplies] = useState<StoryReply[]>([])
   const [replyCount, setReplyCount] = useState(0)
+  const [isSendingReply, setIsSendingReply] = useState(false)
+  const [storyFooterHeight, setStoryFooterHeight] = useState(0)
   const [repliesLoadedFor, setRepliesLoadedFor] = useState<string | null>(null)
   const [reactionLoadedFor, setReactionLoadedFor] = useState<string | null>(null)
   const [activeSheet, setActiveSheet] = useState<'replies' | 'viewers' | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [viewCount, setViewCount] = useState(0)
   const [storyViewers, setStoryViewers] = useState<StoryView[]>([])
+  const [storyReactions, setStoryReactions] = useState<StoryReaction[]>([])
+  const [isLoadingReactions, setIsLoadingReactions] = useState(false)
+  const [reactionsError, setReactionsError] = useState<string | null>(null)
   const [isLoadingViewers, setIsLoadingViewers] = useState(false)
   const [viewersError, setViewersError] = useState<string | null>(null)
+  const [repliesSheetHeight, setRepliesSheetHeight] = useState(0)
   const [linkPreview, setLinkPreview] = useState<LinkPreviewData | null>(null)
   const [linkPreviewLoading, setLinkPreviewLoading] = useState(false)
   /** Bumps every minute so "Just now" → "5m ago" etc. while the viewer is open */
@@ -113,10 +122,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const videoRetryRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement>(null)
   const storyReactionContainerRef = useRef<HTMLDivElement>(null)
+  const storyFooterRef = useRef<HTMLDivElement>(null)
+  const repliesSheetRef = useRef<HTMLDivElement>(null)
   const floatingReactions = useFloatingEmojiReactions(storyReactionContainerRef)
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const storyDuration = useRef<number>(STORY_DURATION.IMAGE)
   const repliesEndRef = useRef<HTMLDivElement>(null)
+  const isSendingReplyRef = useRef(false)
   const progressStartedAtRef = useRef<number>(0)
   const progressAtPauseRef = useRef<number>(0)
   const progressRef = useRef(0)
@@ -173,12 +185,18 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
   const currentStreamUrl =
     currentStory?.media_type === 'video' &&
-    currentStory.media_url &&
-    isBunnyStreamVideoUrl(currentStory.media_url)
+    currentStory.media_url
       ? currentStory.media_url
       : null
+  const storyThumbnail = currentStory?.thumbnail_url
+    || (typeof textOverlay?.thumbnailUrl === 'string' ? textOverlay.thumbnailUrl : null)
+    || getStreamThumbnailUrl(currentStreamUrl)
 
-  useCdnHlsVideo(videoRef, currentStreamUrl, { autoPlay: true })
+  useCdnHlsVideo(videoRef, currentStreamUrl, {
+    autoPlay: true,
+    enabled: isOpen,
+    networkRetryLimit: 36,
+  })
 
   const goToPrev = useCallback(() => {
     if (currentIndex > 0) {
@@ -188,6 +206,20 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
   const togglePause = useCallback(() => setIsPaused(p => !p), [])
   const toggleMute = useCallback(() => setIsMuted(m => !m), [])
+  const handleStoryPlaybackClick = useCallback(() => {
+    if (currentStory?.media_type === 'video' && !isVideoPlaying) {
+      const video = videoRef.current
+      setIsPaused(false)
+      if (video) {
+        video.muted = true
+        void video.play().catch((error: unknown) => {
+          console.warn('Story video playback could not start:', error)
+        })
+      }
+      return
+    }
+    togglePause()
+  }, [currentStory?.media_type, isVideoPlaying, togglePause])
 
   const openStoryLink = useCallback((url: string) => {
     setIsPaused(true)
@@ -211,11 +243,14 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     setProgress(0)
     progressRef.current = 0
     progressAtPauseRef.current = 0
+    setIsVideoPlaying(false)
     setIsPaused(false)
     setShowMenu(false)
     setReplyText('')
     setActiveSheet(null)
     setStoryViewers([])
+    setStoryReactions([])
+    setReactionsError(null)
     setViewCount(0)
     setViewersError(null)
     setReplies([])
@@ -257,7 +292,9 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       storyDuration.current = currentStory.media_type === 'video' ? STORY_DURATION.VIDEO : STORY_DURATION.IMAGE
     }
 
-    if (currentStory.media_type === 'video' || currentStory.music_url) {
+    if (currentStory.media_type === 'video') {
+      setIsMuted(false)
+    } else if (currentStory.music_url) {
       setIsMuted(false)
     }
     return () => {
@@ -293,9 +330,12 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   }, [isOpen, storyLink?.url])
 
   useEffect(() => {
-    if (!isOpen || !currentStory || isPaused) {
+    const videoNeedsPlayback = currentStory?.media_type === 'video' && Boolean(currentStory.media_url)
+    if (!isOpen || !currentStory || isPaused || (videoNeedsPlayback && !isVideoPlaying)) {
       if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
-      if (isPaused) progressAtPauseRef.current = progressRef.current
+      if (isPaused || videoNeedsPlayback) {
+        progressAtPauseRef.current = progressRef.current
+      }
       return
     }
 
@@ -318,7 +358,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     return () => {
       if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
     }
-  }, [isOpen, currentStory, isPaused, currentIndex, goToNext])
+  }, [isOpen, currentStory, isPaused, isVideoPlaying, currentIndex, goToNext])
 
   useEffect(() => {
     if (!isOpen) return
@@ -358,7 +398,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     }
     syncMedia(videoRef.current)
     syncMedia(audioRef.current)
-  }, [isMuted, isPaused])
+  }, [currentStory?.id, currentStreamUrl, isMuted, isOpen, isPaused])
 
   useEffect(() => {
     if (showReplies) {
@@ -366,6 +406,33 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       setTimeout(() => repliesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
     }
   }, [showReplies, replies.length])
+
+  useEffect(() => {
+    if (!showReplies) return
+
+    const sheet = repliesSheetRef.current
+    if (!sheet) return
+
+    const updateHeight = () => setRepliesSheetHeight(sheet.getBoundingClientRect().height)
+    updateHeight()
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(sheet)
+    return () => observer.disconnect()
+  }, [showReplies, replies.length, isOwnStory])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const footer = storyFooterRef.current
+    if (!footer) return
+
+    const observer = new ResizeObserver(() => {
+      const height = footer.getBoundingClientRect().height
+      setStoryFooterHeight((current) => current === height ? current : height)
+    })
+    observer.observe(footer)
+    return () => observer.disconnect()
+  }, [isOpen, currentStory?.id, replyCount, replies.length, isOwnStory])
 
   const loadRepliesIfNeeded = useCallback(async () => {
     if (!currentStory || repliesLoadedFor === currentStory.id) return
@@ -378,6 +445,20 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       console.error('Error loading story replies:', error)
     }
   }, [currentStory, repliesLoadedFor])
+
+  const loadStoryReactions = useCallback(async () => {
+    if (!currentStory || !isOwnStory) return
+    setIsLoadingReactions(true)
+    setReactionsError(null)
+    try {
+      setStoryReactions(await getStoryReactions(currentStory.id))
+    } catch (error) {
+      console.error('Error loading story reactions:', error)
+      setReactionsError('Could not load reactions. Please try again.')
+    } finally {
+      setIsLoadingReactions(false)
+    }
+  }, [currentStory, isOwnStory])
 
   const ensureReactionStateLoaded = useCallback(async () => {
     if (!user || !currentStory || reactionLoadedFor === currentStory.id) return
@@ -412,9 +493,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   }
 
   const handleSendReply = async () => {
-    if (!user || !currentStory || !replyText.trim()) return
+    const content = replyText.trim()
+    if (!user || !currentStory || !content || isSendingReplyRef.current) return
+
+    isSendingReplyRef.current = true
+    setIsSendingReply(true)
     try {
-      const reply = await addStoryReply(currentStory.id, user.id, replyText.trim())
+      const reply = await addStoryReply(currentStory.id, user.id, content)
       setReplies(prev => [...prev, reply])
       setRepliesLoadedFor(currentStory.id)
       setReplyCount(prev => prev + 1)
@@ -423,6 +508,9 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     } catch (error) {
       console.error('Error sending reply:', error)
       toast.error('Failed to send reply')
+    } finally {
+      isSendingReplyRef.current = false
+      setIsSendingReply(false)
     }
   }
 
@@ -466,7 +554,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     if (!showReplies && !showViewers) wasPausedBeforeSheetRef.current = isPaused
     setActiveSheet('viewers')
     setIsPaused(true)
-  }, [isPaused, showReplies, showViewers])
+    void loadStoryReactions()
+  }, [isPaused, loadStoryReactions, showReplies, showViewers])
 
   const closeViewersSheet = useCallback(() => {
     setActiveSheet(null)
@@ -478,6 +567,27 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const visibleReplyCount = repliesLoadedFor === currentStory.id ? replies.length : replyCount
   const displayText = storyLink ? storyLink.residualText : storyText
   const firstName = (currentStory.user_name || 'User').split(' ')[0]
+  const viewedUserIds = new Set(storyViewers.map((viewer) => viewer.viewer_id))
+  const storyActivity = [
+    ...storyViewers.map((viewer) => ({
+      id: viewer.id,
+      userId: viewer.viewer_id,
+      name: viewer.viewer_name || 'Unknown',
+      avatar: viewer.viewer_avatar || '',
+      viewedAt: viewer.viewed_at,
+      reaction: storyReactions.find((item) => item.user_id === viewer.viewer_id),
+    })),
+    ...storyReactions
+      .filter((reaction) => !viewedUserIds.has(reaction.user_id))
+      .map((reaction) => ({
+        id: `reaction-${reaction.id}`,
+        userId: reaction.user_id,
+        name: reaction.user_name || 'Unknown',
+        avatar: reaction.user_avatar || '',
+        viewedAt: null,
+        reaction,
+      })),
+  ]
   const storyCanvasColor =
     currentStory.background_color ||
     (isLinkStory || isTextStory ? '#FFFFFF' : '#000000')
@@ -526,7 +636,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
           <div
             ref={storyReactionContainerRef}
             className="relative h-full w-full overflow-hidden"
-            onClick={togglePause}
+            onClick={handleStoryPlaybackClick}
           >
             {isLinkStory && storyLink ? (
               <div
@@ -569,10 +679,11 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               <video
                 ref={videoRef}
                 src={isHlsUrl(currentStreamUrl) ? undefined : currentStreamUrl}
+                poster={storyThumbnail || undefined}
                 className="absolute inset-0 w-full h-full object-contain"
                 autoPlay
                 loop
-                muted={isMuted}
+                muted={isMuted || !isVideoPlaying}
                 playsInline
                 preload={resolveVideoPreload('story', { isActive: true })}
                 onLoadedMetadata={(event) => {
@@ -582,11 +693,34 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   storyDuration.current = durationMs
                   progressStartedAtRef.current = Date.now() - (progressRef.current / 100) * durationMs
                 }}
+                onCanPlay={(event) => {
+                  const video = event.currentTarget
+                  if (isPaused || !video.paused) return
+                  video.muted = true
+                  void video.play().catch((error: unknown) => {
+                    console.warn('Story video playback could not start:', error)
+                  })
+                }}
+                onPlaying={() => {
+                  videoRetryRef.current = 0
+                  setIsVideoPlaying(true)
+                }}
+                onWaiting={() => setIsVideoPlaying(false)}
+                onStalled={() => setIsVideoPlaying(false)}
+                onPause={() => setIsVideoPlaying(false)}
                 onError={() => {
+                  setIsVideoPlaying(false)
                   const video = videoRef.current
-                  if (!video || videoRetryRef.current >= 2) return
+                  if (
+                    !video ||
+                    (isHlsUrl(currentStreamUrl) && !canPlayHlsNatively(video)) ||
+                    videoRetryRef.current >= 12
+                  ) return
                   videoRetryRef.current += 1
-                  void retryVideoLoad(video, { maxAttempts: 1 })
+                  void retryVideoLoad(video, {
+                    maxAttempts: 1,
+                    baseDelayMs: Math.min(videoRetryRef.current * 1000, 5000),
+                  })
                 }}
               />
             ) : currentStory.media_type === 'video' ? (
@@ -639,11 +773,26 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
 
             <div className="absolute top-2 md:top-3 left-2 md:left-3 right-2 md:right-3 z-20 flex gap-0.5 md:gap-1">
               {stories.map((_, idx) => (
-                <div key={idx} className={`flex-1 h-[2px] md:h-0.5 rounded-full overflow-hidden ${chromeBarTrack}`}>
+                <div key={idx} className={`relative flex-1 h-[2px] md:h-0.5 rounded-full overflow-hidden ${chromeBarTrack}`}>
                   <div
                     className={`h-full rounded-full transition-all duration-100 ${chromeBarFill}`}
                     style={{ width: idx < currentIndex ? '100%' : idx === currentIndex ? `${progress}%` : '0%' }}
                   />
+                  {idx === currentIndex &&
+                    currentStory.media_type === 'video' &&
+                    !isVideoPlaying &&
+                    !isPaused && (
+                      <div
+                        role="status"
+                        aria-label="Loading video"
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          backgroundImage: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)',
+                          backgroundSize: '200% 100%',
+                          animation: 'shimmer 1.5s ease-in-out infinite',
+                        }}
+                      />
+                    )}
                 </div>
               ))}
             </div>
@@ -704,8 +853,15 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
             </div>
 
             {currentStory.caption && !textOverlay?.captionBaked && !isTextStory && !isLinkStory && !storyLink && (
-              <div className="absolute bottom-28 left-2 md:left-3 right-2 md:right-3 z-20 bg-black/30 backdrop-blur-sm rounded-lg px-2.5 md:px-3 py-1.5 md:py-2">
-                <p className="text-white text-xs md:text-sm px-2.5 md:px-3 line-clamp-3">
+              <div
+                className="absolute left-2 right-2 z-20 rounded-lg  bg-black/25 px-3 py-1 shadow-lg backdrop-blur-xl transition-[bottom] duration-300 md:left-3 md:right-3"
+                style={{
+                  bottom: showReplies && repliesSheetHeight > 0
+                    ? `${Math.max(repliesSheetHeight, storyFooterHeight) + 12}px`
+                    : `max(10%, ${storyFooterHeight + 12}px)`,
+                }}
+              >
+                <p className="line-clamp-3 text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] md:text-sm">
                   {currentStory.caption}
                 </p>
               </div>
@@ -741,22 +897,10 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               </div>
             )}
 
-            <div className="absolute bottom-3 md:bottom-4 left-3 md:left-4 right-3 md:right-4 z-20 pb-safe">
+            <div ref={storyFooterRef} className="absolute bottom-3 md:bottom-4 left-3 md:left-4 right-3 md:right-4 z-20 pb-safe">
               {!isOwnStory ? (
                 <div className="space-y-2.5">
-                  {visibleReplyCount > 0 && (
-                    <button
-                      onClick={(e) => { stopPropagation(e); toggleRepliesSheet() }}
-                      className="flex items-center gap-1.5 mx-auto px-3 py-1 rounded-full bg-black/40 hover:bg-black/50 transition-colors"
-                    >
-                      <MessageCircle className="w-3 h-3 text-white/60" />
-                      <span className="text-white/60 text-[11px] font-medium">
-                        {visibleReplyCount} {visibleReplyCount === 1 ? 'reply' : 'replies'}
-                      </span>
-                    </button>
-                  )}
-
-                  <div className="flex items-center justify-center gap-4 pb-0.5">
+                  <div className="flex h-10 items-center justify-center gap-5">
                     {QUICK_REACTIONS.map((reaction) => {
                       const selected = activeReaction === reaction.type
                       return (
@@ -767,8 +911,11 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                             stopPropagation(e)
                             void handleQuickReaction(reaction.type, e.currentTarget)
                           }}
-                          className={`noto-color-emoji-regular text-[22px] leading-none transition-transform ${
-                            selected ? 'scale-125 drop-shadow-[0_0_8px_rgba(255,255,255,0.45)]' : 'opacity-90 hover:scale-110'
+                          aria-pressed={selected}
+                          className={`noto-color-emoji-regular flex h-10 w-8 items-center justify-center text-[22px] leading-none transition-transform ${
+                            selected
+                              ? 'scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.45)]'
+                              : 'opacity-90 hover:scale-110'
                           }`}
                           aria-label={`React with ${reaction.emoji}`}
                         >
@@ -783,6 +930,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                       <input
                         type="text"
                         value={replyText}
+                        aria-label={`Reply to ${firstName}`}
                         onChange={(e) => setReplyText(e.target.value)}
                         onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') handleSendReply() }}
                         onClick={stopPropagation}
@@ -793,15 +941,19 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                       />
                     </div>
                     <button
+                      type="button"
+                      aria-label="Send reply"
                       onClick={(e) => { stopPropagation(e); handleSendReply() }}
-                      disabled={!replyText.trim()}
+                      disabled={!replyText.trim() || isSendingReply}
                       className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center transition-all ${
-                        replyText.trim()
+                        replyText.trim() && !isSendingReply
                           ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-lg shadow-primary-500/30'
                           : 'bg-primary-500/40 text-white/50'
                       }`}
                     >
-                      <Send className="w-4 h-4" />
+                      {isSendingReply
+                        ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                        : <Send className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
@@ -849,7 +1001,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               style={{ display: showReplies ? 'block' : 'none' }}
               onClick={stopPropagation}
             >
-              <div className="bg-gray-900/98 backdrop-blur-xl rounded-t-2xl md:rounded-t-3xl shadow-2xl border-t border-white/10"
+              <div id="story-replies-sheet" ref={repliesSheetRef} className="rounded-t-2xl border-t border-white/10 bg-black shadow-2xl backdrop-blur-xl md:rounded-t-3xl"
                 style={{ maxHeight: '65%', height: 'auto' }}
               >
                 <div className="flex justify-center pt-2.5 pb-1">
@@ -909,6 +1061,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                       <input
                         type="text"
                         value={replyText}
+                        aria-label={`Reply to ${firstName}`}
                         onChange={(e) => setReplyText(e.target.value)}
                         onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') handleSendReply() }}
                         onClick={stopPropagation}
@@ -916,15 +1069,19 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                         className="noto-color-emoji-regular flex-1 bg-white/10 border border-white/20 rounded-full px-3 md:px-4 py-2 md:py-2.5 text-white text-xs md:text-sm placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                       />
                       <button
+                        type="button"
+                        aria-label="Send reply"
                         onClick={(e) => { stopPropagation(e); handleSendReply() }}
-                        disabled={!replyText.trim()}
+                        disabled={!replyText.trim() || isSendingReply}
                         className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors ${
-                          replyText.trim()
+                          replyText.trim() && !isSendingReply
                             ? 'bg-primary-500 text-white hover:bg-primary-600'
                             : 'bg-white/10 text-white/30'
                         }`}
                       >
-                        <Send className="w-4 h-4 md:w-5 md:h-5" />
+                        {isSendingReply
+                          ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                          : <Send className="w-4 h-4 md:h-5 md:w-5" />}
                       </button>
                     </div>
                   </div>
@@ -941,7 +1098,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               style={{ display: showViewers ? 'block' : 'none' }}
               onClick={stopPropagation}
             >
-              <div className="max-h-[65%] rounded-t-2xl border-t border-white/10 bg-gray-900/98 shadow-2xl backdrop-blur-xl md:rounded-t-3xl">
+              <div className="max-h-[65%] rounded-t-2xl border-t border-white/10 bg-black shadow-2xl backdrop-blur-xl md:rounded-t-3xl">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <Eye className="h-5 w-5 text-white/80" />
@@ -962,31 +1119,49 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                 </div>
 
                 <div className="max-h-[calc(65dvh-120px)] overflow-y-auto px-4 py-3">
-                  {isLoadingViewers ? (
+                  {storyActivity.length === 0 && isLoadingViewers ? (
                     <p className="py-6 text-center text-sm text-white/60">Loading viewers...</p>
-                  ) : viewersError ? (
+                  ) : storyActivity.length === 0 && isLoadingReactions ? (
+                    <p role="status" className="py-6 text-center text-sm text-white/60">Loading reactions...</p>
+                  ) : storyActivity.length === 0 && viewersError ? (
                     <p role="alert" className="py-6 text-center text-sm text-rose-300">{viewersError}</p>
-                  ) : storyViewers.length === 0 ? (
+                  ) : storyActivity.length === 0 && reactionsError ? (
+                    <p role="alert" className="py-6 text-center text-sm text-rose-300">{reactionsError}</p>
+                  ) : storyActivity.length === 0 ? (
                     <p className="py-6 text-center text-sm text-white/60">No one has viewed this story yet.</p>
                   ) : (
                     <ul className="space-y-3">
-                      {storyViewers.map((viewer) => (
-                        <li key={viewer.id} className="flex items-center gap-3">
+                      {storyActivity.map((activity) => {
+                        const reactionEmoji = QUICK_REACTIONS.find(
+                          (item) => item.type === activity.reaction?.reaction_type,
+                        )?.emoji
+                        return (
+                        <li key={activity.id} className="flex items-center gap-3">
                           <UserAvatar
-                            name={viewer.viewer_name || 'Unknown'}
-                            imageUrl={viewer.viewer_avatar || ''}
+                            name={activity.name}
+                            imageUrl={activity.avatar}
                             className="h-10 w-10 shrink-0 text-xs ring-1 ring-white/15"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-white">
-                              {viewer.viewer_name || 'Unknown'}
+                              {activity.name}
                             </p>
                             <p className="text-xs text-white/50">
-                              Viewed {formatStoryRelativeTime(viewer.viewed_at)}
+                              {activity.viewedAt && `Viewed ${formatStoryRelativeTime(activity.viewedAt)}`}
                             </p>
                           </div>
+                          {activity.reaction && (
+                            <span
+                              className="noto-color-emoji-regular flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full bg-white/10 px-2 text-lg"
+                              aria-label={`${activity.name} reacted with ${activity.reaction.reaction_type}`}
+                              title={activity.reaction.reaction_type}
+                            >
+                              {reactionEmoji || activity.reaction.reaction_type}
+                            </span>
+                          )}
                         </li>
-                      ))}
+                        )
+                      })}
                     </ul>
                   )}
                 </div>
