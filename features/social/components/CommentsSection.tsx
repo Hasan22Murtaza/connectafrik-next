@@ -20,7 +20,7 @@ interface CommentsSectionProps {
   canComment?: boolean
   /** Top-level comments from the post list/detail payload; avoids an initial GET /comments when non-empty. */
   initialComments?: any[] | null
-  /** Post `comments_count` — drives "Load more" before the comments API is hit. */
+  /** Post `comments_count` - drives "Load more" before the comments API is hit. */
   totalCommentsCount?: number
   /** Scroll this comment into view after load (e.g. notification deep link). */
   highlightCommentId?: string | null

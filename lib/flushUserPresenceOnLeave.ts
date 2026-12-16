@@ -5,7 +5,7 @@ import { getAccessToken } from '@/lib/auth-session-cache'
 
 /**
  * Clears profile `status` (sets null) and updates `last_seen` so other users
- * see "last seen …" immediately — not "Online" from a fresh timestamp.
+ * see "last seen …" immediately - not "Online" from a fresh timestamp.
  * Call before signOut or when tearing down the session.
  */
 export async function flushUserPresenceOnLeave(): Promise<void> {

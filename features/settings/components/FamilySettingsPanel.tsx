@@ -245,7 +245,7 @@ export function FamilySettingsPanel() {
       })
       toast.success(
         result.invitee_user_id
-          ? 'Invitation sent — they will see it in Family settings'
+          ? 'Invitation sent - they will see it in Family settings'
           : 'Invitation saved for that email. They can accept after signing in with it.'
       )
       setInviteEmail('')
@@ -676,7 +676,7 @@ export function FamilySettingsPanel() {
                   Join a family
                 </h3>
                 <p className="mt-0.5 text-sm leading-5 text-content-secondary">
-                  Only adults (18+) can create a family. Ask a parent to invite you by email —
+                  Only adults (18+) can create a family. Ask a parent to invite you by email -
                   invitations appear above when you receive one.
                 </p>
               </div>
@@ -699,7 +699,7 @@ export function FamilySettingsPanel() {
         : memberView === 'screen-time'
           ? 'CribsTalk usage limits'
           : memberView === 'activity'
-            ? 'Activity summary (counts only — no private messages)'
+            ? 'Activity summary (counts only - no private messages)'
             : memberView === 'friends'
               ? 'Friend requests waiting for your approval'
               : 'Safety alerts for review'
@@ -1264,7 +1264,7 @@ export function FamilySettingsPanel() {
                     <div className="flex flex-wrap gap-2 pl-0 sm:pl-14">
                       {member.role === 'teen' ? (
                         <p className="w-full text-sm text-content-secondary">
-                          Teen privacy on — no parental monitoring unless they allow it.
+                          Teen privacy on - no parental monitoring unless they allow it.
                         </p>
                       ) : null}
                       <ActionChip
@@ -1366,7 +1366,7 @@ export function FamilySettingsPanel() {
                 Safety alerts
               </h3>
               <p className="mt-0.5 text-sm leading-5 text-content-secondary">
-                Signals for review — not automatic accusations.
+                Signals for review - not automatic accusations.
               </p>
             </div>
           </div>

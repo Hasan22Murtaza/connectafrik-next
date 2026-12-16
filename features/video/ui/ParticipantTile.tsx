@@ -17,7 +17,7 @@ export interface ParticipantTileProps {
 }
 
 /**
- * Unified participant tile — provider-agnostic shell.
+ * Unified participant tile - provider-agnostic shell.
  * Media rendering is delegated to the active provider via the `media` slot.
  */
 const ParticipantTile = React.memo(function ParticipantTile({

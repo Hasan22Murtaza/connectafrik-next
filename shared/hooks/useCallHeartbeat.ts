@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api-client'
 
 /**
  * Keep the call session alive vs the ~90s server reaper.
- * This PATCH is intentional during active calls — do not remove.
+ * This PATCH is intentional during active calls - do not remove.
  * 30s ≈ ≤3 missed beats before reaper; lowers traffic vs prior 25s.
  */
 const HEARTBEAT_INTERVAL_MS = 30_000

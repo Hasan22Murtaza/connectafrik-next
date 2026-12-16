@@ -14,9 +14,9 @@ type ApnsCredentialKind = 'token' | 'certificate'
 
 /**
  * Two ways to authenticate to APNs for VoIP:
- *  - token: an APNs Auth Key (.p8) — APNS_PRIVATE_KEY + APNS_KEY_ID + APNS_TEAM_ID. One key covers
+ *  - token: an APNs Auth Key (.p8) - APNS_PRIVATE_KEY + APNS_KEY_ID + APNS_TEAM_ID. One key covers
  *    alert AND VoIP pushes for every app on the team. Preferred.
- *  - certificate: a "VoIP Services Certificate" exported as .p12 — APNS_VOIP_CERT_P12_BASE64
+ *  - certificate: a "VoIP Services Certificate" exported as .p12 - APNS_VOIP_CERT_P12_BASE64
  *    (+ APNS_VOIP_CERT_PASSPHRASE). A plain "Apple Push Notification service SSL" .p12 does NOT
  *    allow the `.voip` topic and APNs will reject it with TopicDisallowed.
  */
@@ -88,7 +88,7 @@ export function shutdownApnsVoipProvider(): void {
   providers.clear()
 }
 
-/** Which settings are present — names and booleans only, never values. Safe to return from a health check. */
+/** Which settings are present - names and booleans only, never values. Safe to return from a health check. */
 export function getApnsVoipConfigStatus(): {
   configured: boolean
   credential: ApnsCredentialKind | null

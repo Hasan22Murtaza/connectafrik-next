@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const from = page * limit
     const to = from + limit - 1
 
-    // Avoid ternary in .select() — a union of select strings yields ParserError.
+    // Avoid ternary in .select() - a union of select strings yields ParserError.
     let query = mine
       ? supabase.from('youth_mentors').select(MENTOR_MINE_SELECT)
       : supabase.from('youth_mentors').select(MENTOR_LIST_SELECT)

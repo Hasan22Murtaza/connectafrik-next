@@ -34,7 +34,7 @@ type CallSessionRow = {
 /**
  * Resolve call sessions by media room id or call id (newest first).
  *
- * Do NOT use maybeSingle()/single() here — room_id / call_id are not unique
+ * Do NOT use maybeSingle()/single() here - room_id / call_id are not unique
  * (retries, re-rings, historical rows). maybeSingle throws PGRST116
  * ("JSON object requested, multiple (or no) rows returned") for video and
  * group joins alike.
@@ -73,11 +73,11 @@ async function findCallSessionsForRoom(
 }
 
 /**
- * Signed in, AND allowed on this call. Identity is derived from the session —
+ * Signed in, AND allowed on this call. Identity is derived from the session -
  * never from caller-supplied userId / displayName / avatarUrl.
  *
  * Creator / participants / metadata target/invitees always pass. Otherwise any
- * current thread member may mint a token — needed for 1:1 video accept and
+ * current thread member may mint a token - needed for 1:1 video accept and
  * group join before PATCH accept/join adds them to participants.
  *
  * Mid-call invites create extra ringing rows on other threads that share the

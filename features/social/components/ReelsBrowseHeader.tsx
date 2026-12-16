@@ -64,7 +64,7 @@ type BrowseHeaderProps = {
   activeCategory?: ReelCategory
 }
 
-/** Top category chips only — section tabs live in the Reels sub-sidebar. */
+/** Top category chips only - section tabs live in the Reels sub-sidebar. */
 export function ReelsBrowseHeader(_props: BrowseHeaderProps) {
   return (
     <header className="sticky top-16 z-20 w-full border-b border-border bg-surface/95 backdrop-blur-md md:top-0">

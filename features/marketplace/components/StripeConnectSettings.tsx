@@ -89,7 +89,7 @@ const StripeConnectSettings: React.FC = () => {
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-2">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-sm text-amber-800">
-              Onboarding submitted — Stripe is verifying your account. Check back shortly.
+              Onboarding submitted - Stripe is verifying your account. Check back shortly.
             </p>
           </div>
         ) : (

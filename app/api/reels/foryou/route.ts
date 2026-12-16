@@ -9,7 +9,7 @@ import {
   attachViewerFlags,
 } from '@/lib/reels/listHelpers'
 
-/** GET /api/reels/foryou — discovery feed sorted by engagement by default */
+/** GET /api/reels/foryou - discovery feed sorted by engagement by default */
 export async function GET(request: NextRequest) {
   try {
     const supabase = createServiceClient()

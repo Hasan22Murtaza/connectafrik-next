@@ -49,7 +49,7 @@ interface DashboardData {
 }
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
                             View
                           </Link>
                         ) : (
-                          <span className="text-sm text-gray-400">—</span>
+                          <span className="text-sm text-gray-400">-</span>
                         )}
                       </AdminTableCell>
                     </AdminTableRow>

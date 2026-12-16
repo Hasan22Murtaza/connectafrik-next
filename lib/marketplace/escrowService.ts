@@ -358,7 +358,7 @@ export async function releaseOrderEscrow(
     return {
       payout_id: payoutId,
       auto_payout: false,
-      message: 'Payout queued — auto-payouts are disabled',
+      message: 'Payout queued - auto-payouts are disabled',
     }
   }
 
@@ -371,7 +371,7 @@ export async function releaseOrderEscrow(
     return {
       payout_id: payoutId,
       auto_payout: false,
-      message: 'Payout queued — complete Stripe Connect onboarding to receive payouts',
+      message: 'Payout queued - complete Stripe Connect onboarding to receive payouts',
     }
   }
 

@@ -185,7 +185,7 @@ export default function AdminOrgTiersPanel() {
                 <GschTableCell className="min-w-[160px]">
                   <p className="font-semibold text-content">{org.name}</p>
                   <p className="mt-0.5 text-xs text-content-tertiary">
-                    {[org.city, org.country].filter(Boolean).join(', ') || '—'}
+                    {[org.city, org.country].filter(Boolean).join(', ') || '-'}
                   </p>
                 </GschTableCell>
                 <GschTableCell>

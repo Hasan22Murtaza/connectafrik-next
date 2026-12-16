@@ -62,7 +62,7 @@ const SORTABLE_COLUMNS: { field: AdminUserSortField; label: string }[] = [
 ];
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -131,7 +131,7 @@ export default function AdminUsersPage() {
         setStatsLoading(false);
       }
     } catch {
-      toast.error("Unable to load users — admin access required");
+      toast.error("Unable to load users - admin access required");
       setUsers([]);
     } finally {
       setLoading(false);
@@ -209,7 +209,7 @@ export default function AdminUsersPage() {
       await Promise.all([loadUsers(), loadStats()]);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "Action failed — check admin permissions";
+        err instanceof Error ? err.message : "Action failed - check admin permissions";
       toast.error(message);
     } finally {
       setActionLoading(false);
@@ -387,7 +387,7 @@ export default function AdminUsersPage() {
                           href={`/admin/users/${user.id}`}
                           className="hover:text-primary-600 transition-colors"
                         >
-                          {user.full_name || "—"}
+                          {user.full_name || "-"}
                         </Link>
                       </AdminTableCell>
                       <AdminTableCell className="text-gray-600 whitespace-nowrap">
@@ -400,7 +400,7 @@ export default function AdminUsersPage() {
                         {formatDate(user.last_login)}
                       </AdminTableCell>
                       <AdminTableCell className="max-w-[180px] truncate text-gray-600">
-                        {user.email || "—"}
+                        {user.email || "-"}
                       </AdminTableCell>
                       <AdminTableCell className="font-mono text-xs text-gray-500">
                         {user.id.slice(0, 8)}…

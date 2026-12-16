@@ -283,7 +283,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
                     {org.website.replace(/^https?:\/\//, '')}
                   </a>
                 ) : (
-                  '—'
+                  '-'
                 )}
               </dd>
             </div>
@@ -300,7 +300,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
                     {org.official_email}
                   </a>
                 ) : (
-                  '—'
+                  '-'
                 )}
               </dd>
             </div>
@@ -308,13 +308,13 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Location
               </dt>
-              <dd className="mt-1.5 text-content">{location || '—'}</dd>
+              <dd className="mt-1.5 text-content">{location || '-'}</dd>
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Verification badge
               </dt>
-              <dd className="mt-1.5 text-content">{badgeLabel || '—'}</dd>
+              <dd className="mt-1.5 text-content">{badgeLabel || '-'}</dd>
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
@@ -323,7 +323,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
               <dd className="mt-1.5 text-content">
                 {org.verified_at
                   ? new Date(org.verified_at).toLocaleDateString()
-                  : '—'}
+                  : '-'}
               </dd>
             </div>
             <div>

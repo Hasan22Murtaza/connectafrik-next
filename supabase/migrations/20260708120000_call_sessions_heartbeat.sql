@@ -209,7 +209,7 @@ REVOKE ALL ON FUNCTION public.call_session_end(uuid, text, int) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.call_session_end(uuid, text, int) TO authenticated;
 
 -- ---------------------------------------------------------------------------
--- 5. Cron cleanup (service_role only — invoked by pg_cron, not clients)
+-- 5. Cron cleanup (service_role only - invoked by pg_cron, not clients)
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.cleanup_stale_ringing_call_sessions(
   p_ring_timeout_seconds int DEFAULT 55,
@@ -320,7 +320,7 @@ END
 $cron$;
 
 -- ---------------------------------------------------------------------------
--- 7. RLS — heartbeat updates only for in-call participants on active sessions
+-- 7. RLS - heartbeat updates only for in-call participants on active sessions
 --     (direct table UPDATE; prefer call_session_heartbeat RPC from mobile clients)
 -- ---------------------------------------------------------------------------
 DROP POLICY IF EXISTS call_sessions_heartbeat_update ON public.call_sessions;

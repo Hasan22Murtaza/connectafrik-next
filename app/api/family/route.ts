@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Service role for bootstrap only — auth already verified above.
+    // Service role for bootstrap only - auth already verified above.
     // Avoids INSERT…RETURNING failing SELECT RLS before parent membership exists.
     const service = createServiceClient()
 

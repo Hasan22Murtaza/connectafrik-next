@@ -95,7 +95,7 @@ export function ChatThemePreview({
           color={preferences.outgoingBubble}
           compact={isThumb}
         >
-          {isThumb ? "Ok" : "Doing great — love this look!"}
+          {isThumb ? "Ok" : "Doing great - love this look!"}
         </PreviewBubble>
         {!isThumb ? (
           <PreviewBubble side="in" color={preferences.incomingBubble}>

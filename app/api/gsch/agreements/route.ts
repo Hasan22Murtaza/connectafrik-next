@@ -131,7 +131,7 @@ export async function POST(request: NextRequest) {
       type: 'gsch_agreement_update',
       title: 'New partnership agreement draft',
       message: `"${data.title}" was drafted with your organization.`,
-      data: { agreement_id: data.id },
+      data: { agreement_id: data.id, href: '/global-hub/agreements' },
       excludeUserId: user.id,
     })
 

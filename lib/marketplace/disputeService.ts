@@ -165,7 +165,7 @@ export async function openDispute(
   }
 
   if (order.payout_status === 'completed') {
-    throw new Error('Seller has already been paid — contact support for help')
+    throw new Error('Seller has already been paid - contact support for help')
   }
 
   if (order.status === 'cancelled' || order.status === 'refunded') {

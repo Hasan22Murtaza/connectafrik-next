@@ -68,7 +68,7 @@ export function isAllowedTarget(rawTarget: string | null | undefined): boolean {
 
 /**
  * Build the canonical Universal/App Link for a target screen.
- * This is the HTTPS URL you share publicly — it opens the app if installed,
+ * This is the HTTPS URL you share publicly - it opens the app if installed,
  * otherwise the website (or the smart resolver / store fallback).
  *
  * @example buildUniversalLink('/post/123') -> https://cribstalk.com/post/123

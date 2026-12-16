@@ -202,7 +202,7 @@ export function DeleteAccountPage() {
         <h2>What happens</h2>
         <ul>
           <li>
-            Your posts and public content are removed from CribsTalk — from feeds, search, and your
+            Your posts and public content are removed from CribsTalk - from feeds, search, and your
             profile.
           </li>
           <li>
@@ -220,7 +220,7 @@ export function DeleteAccountPage() {
         <h2>What we keep</h2>
         <p>
           Before the account is closed, an archived copy of your profile, your email address, and
-          records of your uploads — with the stored media files — may be placed in a restricted
+          records of your uploads - with the stored media files - may be placed in a restricted
           store that ordinary CribsTalk systems and staff cannot use for everyday product work. We
           keep it for legal obligations, fraud and abuse investigations, and dispute resolution. It
           is never used to run the Platform, recommend content, or advertise.
@@ -234,7 +234,7 @@ export function DeleteAccountPage() {
         <p>
           You can ask us to erase that archived copy too. Email{' '}
           <a href="mailto:privacy@alloradigitalgroup.com">privacy@alloradigitalgroup.com</a> and we
-          will erase it unless the law requires us to keep it — in which case we will tell you what
+          will erase it unless the law requires us to keep it - in which case we will tell you what
           we must keep and why.
         </p>
         <p>
@@ -588,7 +588,7 @@ export function ParentReportPage() {
       <p>
         Email <a href="mailto:safety@cribstalk.com">safety@cribstalk.com</a> from a parent or
         guardian. Include your name, your relationship to the child, the child’s username if you
-        know it, and what you want us to do — review, delete, or investigate.
+        know it, and what you want us to do - review, delete, or investigate.
       </p>
       <p>
         For a privacy deletion request, you can also email{' '}

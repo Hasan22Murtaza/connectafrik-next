@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "CribsTalk API",
-    "description": "Complete API documentation for the CribsTalk platform — a social network with marketplace, messaging, groups, family controls, stories, admin tools, and more. Covers all routes under /api.",
+    "description": "Complete API documentation for the CribsTalk platform - a social network with marketplace, messaging, groups, family controls, stories, admin tools, and more. Covers all routes under /api.",
     "version": "1.1.0",
     "contact": {
       "name": "CribsTalk Team"
@@ -2019,7 +2019,7 @@
         "operationId": "post_admin_reports_postId_actions",
         "responses": {
           "200": {
-            "description": "Action applied — post report group detail",
+            "description": "Action applied - post report group detail",
             "content": {
               "application/json": {
                 "schema": {
@@ -3704,7 +3704,7 @@
         "operationId": "post_auth_verify-email-otp",
         "responses": {
           "200": {
-            "description": "Verified — shape depends on purpose",
+            "description": "Verified - shape depends on purpose",
             "content": {
               "application/json": {
                 "schema": {

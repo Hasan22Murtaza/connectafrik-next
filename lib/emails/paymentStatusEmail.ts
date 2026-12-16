@@ -87,7 +87,7 @@ export function getPaymentEmailHtml(status: PaymentStatus, details: PaymentEmail
 
   return `
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
-    ${emailLeadHtml(`Hi ${t('{{buyerName}}', vars, true)} — ${t(copy.lead, vars, true)}`)}
+    ${emailLeadHtml(`Hi ${t('{{buyerName}}', vars, true)}, ${t(copy.lead, vars, true)}`)}
     ${emailDetailTableHtml(
       (details.orderNumber
         ? emailDetailRowHtml(labels.orderNumber, t('{{orderNumber}}', vars, true))
@@ -132,6 +132,6 @@ ${filled.next}
 
 ${filled.buttonLabel}: ${href}
 
-— The CribsTalk team
+The CribsTalk team
 `
 }

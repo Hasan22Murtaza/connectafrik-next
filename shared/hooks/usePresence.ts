@@ -22,7 +22,7 @@ export type PresenceListItem = {
 
 const HEARTBEAT_INTERVAL = 45 * 1000
 const DATABASE_HEARTBEAT_INTERVAL = 60 * 1000
-/** During /call, call-session heartbeat already proves liveness — slow profile presence writes. */
+/** During /call, call-session heartbeat already proves liveness - slow profile presence writes. */
 const DATABASE_HEARTBEAT_DURING_CALL_MS = 120_000
 
 function isOnCallRoute(): boolean {
@@ -169,7 +169,7 @@ export const usePresence = () => {
             : { status: 'online' as const, last_active_at: iso }),
         }
 
-        // apiClient reads the shared auth session cache — no getSession per heartbeat.
+        // apiClient reads the shared auth session cache - no getSession per heartbeat.
         await apiClient.patch('/api/users/me', body)
         lastDatabaseStatus.current = status
         lastDatabaseUpdateAt.current = now

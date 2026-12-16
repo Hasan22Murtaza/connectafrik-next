@@ -1,5 +1,5 @@
 /**
- * Singleton inbox badge store — Header + LeftSidebar share one fetch + one realtime channel.
+ * Singleton inbox badge store - Header + LeftSidebar share one fetch + one realtime channel.
  */
 import { supabase } from '@/lib/supabase'
 import { apiClient } from '@/lib/api-client'

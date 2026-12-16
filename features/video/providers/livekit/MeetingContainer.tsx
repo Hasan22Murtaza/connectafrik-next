@@ -1,5 +1,5 @@
 ﻿/**
- * LiveKitMeetingContainer — in-call experience for LiveKit-backed calls.
+ * LiveKitMeetingContainer - in-call experience for LiveKit-backed calls.
  * UI layout matches VideoSDK MeetingContainer (gradient, PiP, grid, overlays).
  */
 'use client';
@@ -204,7 +204,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
     callId: callIdHint || '',
     // Previously gated on connected/connecting_media only, which switched the
     // heartbeat off in exactly the states where the call is struggling (e.g.
-    // reconnecting) — right when the server's 90s reaper most needs to be held
+    // reconnecting) - right when the server's 90s reaper most needs to be held
     // back. Beat whenever the call surface is open and not terminal.
     enabled: isOpen && !!threadId && !!(callIdHint || '').trim() && callStatus !== 'ended',
   });
@@ -277,7 +277,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
    * only confirm the call was over, never bring it back, so a recoverable
    * network blip (once LiveKit's own internal reconnect gave up and fired
    * Disconnected) became a dead call. Only meaningful once we were actually
-   * in a live call — never fires while still connecting/ringing pre-answer.
+   * in a live call - never fires while still connecting/ringing pre-answer.
    */
   const attemptRejoin = useCallback(async () => {
     if (rejoiningRef.current || !isMountedRef.current) return;
@@ -488,7 +488,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
     const onDisconnected = () => {
       // Disconnected means LiveKit's own reconnect attempts are exhausted (or
       // this was an explicit hangup, flagged via suppressSignalRef). Only try
-      // our own app-level rejoin if we were actually in a live call —
+      // our own app-level rejoin if we were actually in a live call -
       // otherwise fall back to the existing teardown/signaling path unchanged.
       const wasLive =
         callStatusRef.current === 'connected' ||
@@ -595,7 +595,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
     return () => clearInterval(timer);
   }, [durationRunning]);
 
-  // Session ended remotely (last participant left / heartbeat) — leave LiveKit.
+  // Session ended remotely (last participant left / heartbeat) - leave LiveKit.
   useEffect(() => {
     if (callStatus !== 'ended' || !room) return;
     suppressSignalRef.current = true;
@@ -1464,7 +1464,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
             <div
               ref={pipWrapRef}
               role="region"
-              aria-label="Your camera preview — drag to move on screen"
+              aria-label="Your camera preview - drag to move on screen"
               title="Drag to move"
               className={`absolute top-16 right-3 z-20 h-28 w-20 touch-none select-none rounded-xl border border-white/20 shadow-2xl ring-1 ring-black/40 sm:top-[4.5rem] sm:h-32 sm:w-24 md:h-44 md:w-32 ${
                 pipDragging
@@ -1518,7 +1518,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
           </div>
         )}
 
-        {/* Video upgrade confirmation prompt (1:1) — same UX as VideoSDK */}
+        {/* Video upgrade confirmation prompt (1:1) - same UX as VideoSDK */}
         {pendingVideoRequest && callStatus === 'connected' && (
           <div className="absolute inset-x-0 top-16 z-40 flex justify-center px-4">
             <div className="bg-black/80 backdrop-blur-md text-white rounded-2xl px-5 py-4 shadow-2xl border border-white/20 max-w-sm w-full text-center">

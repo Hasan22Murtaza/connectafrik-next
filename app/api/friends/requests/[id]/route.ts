@@ -110,7 +110,7 @@ export async function PATCH(
       }
     }
 
-    // Notify the original sender — same notifications.insert shape as post_create
+    // Notify the original sender - same notifications.insert shape as post_create
     if (row.sender_id && row.sender_id !== user.id && (status === 'accepted' || status === 'declined')) {
       const { data: receiverProfile } = await supabase
         .from('profiles')

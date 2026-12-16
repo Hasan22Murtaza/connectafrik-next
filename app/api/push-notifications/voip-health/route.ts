@@ -8,7 +8,7 @@ import { verifyCronRequest } from '@/lib/marketplace/cronAuth'
  * Authorization: Bearer <CRON_SECRET>
  *
  * Answers "why don't iPhones ring?" without reading the server's env file: which APNs settings are
- * present (names and booleans only — never values), which topic VoIP pushes go to, and, for one
+ * present (names and booleans only - never values), which topic VoIP pushes go to, and, for one
  * user, how many iOS devices have a PushKit token on file. Sends nothing to any phone.
  */
 export async function GET(request: NextRequest) {

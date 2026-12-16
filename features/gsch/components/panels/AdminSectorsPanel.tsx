@@ -490,7 +490,7 @@ export default function AdminSectorsPanel() {
                 <GschTableCell>
                   {s.created_at
                     ? new Date(s.created_at).toLocaleDateString()
-                    : '—'}
+                    : '-'}
                 </GschTableCell>
                 <GschTableCell>
                   <GschRowActions

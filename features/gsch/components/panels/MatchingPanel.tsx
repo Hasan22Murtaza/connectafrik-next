@@ -159,7 +159,7 @@ export default function MatchingPanel({
         <h2 className={GSCH_SECTION_TITLE}>Transparent partner matching</h2>
         <p className={`${GSCH_MUTED} mt-2`}>
           Scores use only real profile overlap (weighted_v1). Empty fields contribute
-          zero — nothing is invented. Advanced AI matching is future work; opportunity
+          zero - nothing is invented. Advanced AI matching is future work; opportunity
           affinity is a light secondary insight when city interests share tags with
           published opportunities.
         </p>
@@ -266,7 +266,7 @@ export default function MatchingPanel({
                 match.explanation ||
                 (match.shared_interests?.length
                   ? match.shared_interests.slice(0, 4).join(', ')
-                  : '—')
+                  : '-')
               return (
                 <GschTableRow
                   key={match.id}
@@ -283,11 +283,11 @@ export default function MatchingPanel({
                   </GschTableCell>
                   <GschTableCell>
                     {[city?.country, city?.continent].filter(Boolean).join(' · ') ||
-                      '—'}
+                      '-'}
                   </GschTableCell>
                   <GschTableCell>
                     <span className="tabular-nums font-semibold text-primary">
-                      {Number.isFinite(score) ? score.toFixed(1) : '—'}
+                      {Number.isFinite(score) ? score.toFixed(1) : '-'}
                     </span>
                   </GschTableCell>
                   <GschTableCell className="max-w-[280px]">

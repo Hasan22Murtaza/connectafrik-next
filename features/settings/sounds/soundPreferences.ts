@@ -1,6 +1,6 @@
 /**
  * Device-local call ringtone + message tone preferences.
- * Stored in localStorage (same pattern as chat themes) — not synced to the account.
+ * Stored in localStorage (same pattern as chat themes) - not synced to the account.
  */
 
 import {

@@ -1,4 +1,4 @@
--- GSCH Phase 6 — Dynamic Sector & Sub-Sector Management
+-- GSCH Phase 6 - Dynamic Sector & Sub-Sector Management
 -- Implements centralized taxonomy (suggested as global_sectors / global_sub_sectors /
 -- global_sector_assignments) under the project's gsch_* naming convention.
 -- Additive only. Existing TEXT[] industry columns are preserved for backward compatibility.

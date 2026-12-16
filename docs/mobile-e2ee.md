@@ -49,4 +49,4 @@ Register / claim / revoke via `/api/message-e2ee/request`. Status via `/api/mess
 - [ ] Leave version 2 Megolm rows locked
 - [ ] CLA1 attachments encrypt before upload
 - [ ] Push payloads never include plaintext or ciphertext bodies
-- [ ] Call E2EE remains on `/api/call-e2ee/*` — do not mix key stores
+- [ ] Call E2EE remains on `/api/call-e2ee/*` - do not mix key stores

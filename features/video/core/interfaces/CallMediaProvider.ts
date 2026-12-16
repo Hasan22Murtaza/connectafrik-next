@@ -13,7 +13,7 @@ export interface SendMessageOptions {
   threadId: string;
 }
 
-/** Provider contract — UI and orchestration call only these methods. */
+/** Provider contract - UI and orchestration call only these methods. */
 export interface CallMediaProviderAdapter {
   readonly name: CallMediaProviderName;
   readonly meeting: NormalizedMeeting;

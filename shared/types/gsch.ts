@@ -271,7 +271,7 @@ export const GSCH_OPPORTUNITY_CATEGORIES: {
   { value: 'other', label: 'Other' },
 ]
 
-/** Transparent match weights (sum 100) — for UI disclosure. */
+/** Transparent match weights (sum 100) - for UI disclosure. */
 export const GSCH_MATCH_WEIGHTS_UI = {
   collaboration_interests: 25,
   major_industries: 20,

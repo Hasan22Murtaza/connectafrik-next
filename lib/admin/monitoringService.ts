@@ -175,7 +175,7 @@ async function countRows(
   if (apply) query = apply(query)
   const { count, error } = await query
   if (error) {
-    // Table/column may not exist in every environment — treat as zero.
+    // Table/column may not exist in every environment - treat as zero.
     console.warn(`[monitoring] count failed for ${table}:`, error.message)
     return 0
   }
@@ -192,7 +192,7 @@ function profileName(row: {
 
 function truncate(text: string | null | undefined, max = 72): string {
   const value = (text || '').trim()
-  if (!value) return '—'
+  if (!value) return '-'
   return value.length > max ? `${value.slice(0, max).trimEnd()}…` : value
 }
 

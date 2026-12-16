@@ -1,4 +1,4 @@
--- Global Sister Cities Partnership Hub (GSCH) — Phase 5 (final)
+-- Global Sister Cities Partnership Hub (GSCH) - Phase 5 (final)
 -- Additive only. Agreements, events, analytics support columns, org tiers.
 -- Reuses set_updated_at, gsch_is_platform_admin, gsch_is_org_member.
 
@@ -55,7 +55,7 @@ CREATE TRIGGER trg_gsch_protect_org_subscription
   FOR EACH ROW EXECUTE FUNCTION public.gsch_protect_org_subscription();
 
 -- ---------------------------------------------------------------------------
--- Agreements (intent recording only — NOT legal e-sign)
+-- Agreements (intent recording only - NOT legal e-sign)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.gsch_agreements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

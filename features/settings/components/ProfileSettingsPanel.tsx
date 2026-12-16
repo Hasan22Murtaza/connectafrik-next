@@ -230,7 +230,7 @@ export function ProfileSettingsPanel() {
         disabled={isUploadingAvatar || isDeletingAvatar}
       />
 
-      {/* Profile preview — banner + avatar as one composition */}
+      {/* Profile preview - banner + avatar as one composition */}
       <SettingsCard className="overflow-hidden">
         <div className="relative">
           <div

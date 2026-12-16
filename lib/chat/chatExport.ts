@@ -66,8 +66,8 @@ export function buildChatExportText(
         const name = att.name || kind
         lines.push(
           content
-            ? `  • ${name}${url ? ` — ${url}` : ''}`
-            : `[${when}] ${who}: [${kind}] ${name}${url ? ` — ${url}` : ''}`
+            ? `  • ${name}${url ? ` - ${url}` : ''}`
+            : `[${when}] ${who}: [${kind}] ${name}${url ? ` - ${url}` : ''}`
         )
       }
     } else if (!options.includeMedia && attachments.length > 0 && !content) {

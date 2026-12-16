@@ -206,7 +206,7 @@ export async function approveFamilyVerificationByToken(
   }
 }
 
-/** Gate birthday updates for active Child members — returns true if gated (pending parent). */
+/** Gate birthday updates for active Child members - returns true if gated (pending parent). */
 export async function maybeGateChildBirthdayUpdate(
   supabase: SupabaseClient,
   params: {

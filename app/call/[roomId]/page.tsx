@@ -89,7 +89,7 @@ export default function CallWindowPage() {
   const [wsUrlHint, setWsUrlHint] = useState<string | undefined>(undefined)
   const [e2eeKeyHint, setE2eeKeyHint] = useState<string | undefined>(undefined)
   const [e2eeSealedHint, setE2eeSealedHint] = useState(false)
-  /** True once the same user answered this call on another device — close this ringing window. */
+  /** True once the same user answered this call on another device - close this ringing window. */
   const [answeredElsewhere, setAnsweredElsewhere] = useState(false)
   /** Guards against terminating when the call was accepted on THIS device. */
   const acceptedLocallyRef = useRef(false)
@@ -192,7 +192,7 @@ export default function CallWindowPage() {
           const meta = parseSessionMetadata(row?.metadata)
           const sessionKey = readCallE2eeKey(meta)
           if (sessionKey) setE2eeKeyHint(sessionKey)
-          // Sealed E2EE sessions strip plaintext e2eeKey from metadata — pin
+          // Sealed E2EE sessions strip plaintext e2eeKey from metadata - pin
           // sealedHint from the session flag so join cannot silently go clear.
           if (row?.e2ee === true || meta.e2ee === true) {
             setE2eeSealedHint(true)

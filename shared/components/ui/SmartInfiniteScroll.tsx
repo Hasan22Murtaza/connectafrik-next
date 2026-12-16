@@ -104,7 +104,7 @@ export function SmartInfiniteScroll({
     nextRef.current()
   }, [])
 
-  // Index-based prefetch for snap feeds (reels) — package threshold alone is not enough
+  // Index-based prefetch for snap feeds (reels) - package threshold alone is not enough
   // when each item is a full viewport.
   useEffect(() => {
     if (!enabled || typeof activeIndex !== 'number') return

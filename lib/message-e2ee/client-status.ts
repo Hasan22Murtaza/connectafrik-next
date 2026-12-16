@@ -44,7 +44,7 @@ export const messageE2eeActive = async (): Promise<boolean> => {
   return status.enabled && status.ready
 }
 
-/** True when MESSAGE_E2EE is on — even if crypto storage is not ready yet. */
+/** True when MESSAGE_E2EE is on - even if crypto storage is not ready yet. */
 export const messageE2eeFlagOn = async (): Promise<boolean> => {
   const status = await messageE2eeStatus()
   return status.enabled

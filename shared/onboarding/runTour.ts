@@ -106,7 +106,7 @@ async function resolveVisibleSteps(steps: OnboardingStep[]): Promise<DriveStep[]
   return resolved
 }
 
-/** Returns true when a blocking dialog/modal is open — do not interrupt. */
+/** Returns true when a blocking dialog/modal is open - do not interrupt. */
 export function hasBlockingWorkflow(): boolean {
   if (typeof document === 'undefined') return false
   if (document.querySelector('[role="dialog"][data-state="open"]')) return true

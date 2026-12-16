@@ -309,7 +309,7 @@ export default function YouthOrganizationListPage() {
                             ) : null}
                           </div>
                         ) : (
-                          <span className="text-content-tertiary">—</span>
+                          <span className="text-content-tertiary">-</span>
                         )}
                       </td>
                     </tr>

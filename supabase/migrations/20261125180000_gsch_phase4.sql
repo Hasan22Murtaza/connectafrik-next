@@ -1,4 +1,4 @@
--- Global Sister Cities Partnership Hub (GSCH) — Phase 4
+-- Global Sister Cities Partnership Hub (GSCH) - Phase 4
 -- Additive only. Education, eco-tourism, smart cities, climate marketplace.
 -- Reuses set_updated_at, gsch_is_platform_admin, gsch_is_org_member.
 

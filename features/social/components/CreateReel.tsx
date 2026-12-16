@@ -205,7 +205,7 @@ const CreateReel: React.FC<CreateReelProps> = ({ onSuccess, onCancel }) => {
     }
   }, [])
 
-  // Camera recording functions — reuse active stream when reopening (no repeat permission prompt)
+  // Camera recording functions - reuse active stream when reopening (no repeat permission prompt)
   const startCamera = useCallback(async () => {
     try {
       setCameraError(null)
@@ -598,7 +598,7 @@ const CreateReel: React.FC<CreateReelProps> = ({ onSuccess, onCancel }) => {
               </div>
             ) : recordingMode === 'record' && !videoFile ? (
               <div className="space-y-4">
-                {/* Camera Preview — aspect-ratio-aware */}
+                {/* Camera Preview - aspect-ratio-aware */}
                 <div className="flex justify-center">
                   <div
                     className={`relative bg-black rounded-xl overflow-hidden transition-all duration-300 ${previewStyle.containerClass}`}
@@ -708,7 +708,7 @@ const CreateReel: React.FC<CreateReelProps> = ({ onSuccess, onCancel }) => {
               </div>
             ) : (
               <div className="space-y-4">
-                {/* Video Preview — aspect-ratio-aware */}
+                {/* Video Preview - aspect-ratio-aware */}
                 <div className="flex justify-center">
                   <div
                     className={`relative bg-black rounded-xl overflow-hidden transition-all duration-300 ${previewStyle.containerClass}`}

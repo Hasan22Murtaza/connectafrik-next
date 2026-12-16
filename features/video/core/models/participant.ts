@@ -1,6 +1,6 @@
 import type { ConnectionQuality } from './media';
 
-/** Normalized participant — UI never sees raw SDK objects. */
+/** Normalized participant - UI never sees raw SDK objects. */
 export interface NormalizedParticipant {
   id: string;
   displayName: string;

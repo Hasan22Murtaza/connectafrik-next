@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Unified meeting entry — selects the correct provider runtime.
+ * Unified meeting entry - selects the correct provider runtime.
  * Provider SDK wrappers (MeetingProvider / LiveKitRoom) live in CallModal.
  */
 import React from 'react';

@@ -1270,7 +1270,7 @@ GRANT SELECT, INSERT ON public.youth_audit_logs TO authenticated;
 GRANT ALL ON public.youth_audit_logs TO service_role;
 
 -- ---------------------------------------------------------------------------
--- Extend notifications type check (additive — keeps all prior types)
+-- Extend notifications type check (additive - keeps all prior types)
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
 

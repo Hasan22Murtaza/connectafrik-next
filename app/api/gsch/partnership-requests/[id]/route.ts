@@ -12,6 +12,7 @@ import {
   requireOrgRole,
   writeGschAuditLog,
 } from '@/lib/gsch/auth'
+import { notifyGschOrgOwners } from '@/lib/gsch/notify'
 import type { GschPartnershipType } from '@/shared/types/gsch'
 
 const PARTNERSHIP_TYPES: GschPartnershipType[] = [
@@ -162,6 +163,18 @@ export async function PATCH(
         metadata: { partnership_id: partnership.id },
       })
 
+      await notifyGschOrgOwners(supabase, existing.requesting_organization_id, {
+        type: 'gsch_partnership_response',
+        title: 'Partnership request accepted',
+        message: `"${existing.title}" was accepted.`,
+        data: {
+          request_id: id,
+          partnership_id: partnership.id,
+          href: '/global-hub/partnerships',
+        },
+        excludeUserId: user.id,
+      })
+
       return jsonResponse({ ...updated, partnership_id: partnership.id })
     }
 
@@ -191,6 +204,17 @@ export async function PATCH(
         .single()
 
       if (uErr) return errorResponse(uErr.message, 400)
+
+      await notifyGschOrgOwners(supabase, existing.requesting_organization_id, {
+        type: 'gsch_partnership_response',
+        title: 'Partnership request declined',
+        message: `"${existing.title}" was declined.`,
+        data: {
+          request_id: id,
+          href: '/global-hub/partnerships',
+        },
+        excludeUserId: user.id,
+      })
 
       await writeGschAuditLog(supabase, {
         actor_id: user.id,

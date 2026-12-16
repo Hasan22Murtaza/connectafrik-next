@@ -151,7 +151,7 @@ CREATE TRIGGER trg_screen_time_rules_updated_at
   EXECUTE FUNCTION public.set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- activity_events (aggregate signals only — never message content / E2EE keys)
+-- activity_events (aggregate signals only - never message content / E2EE keys)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.activity_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -534,7 +534,7 @@ GRANT ALL ON public.activity_events TO service_role;
 GRANT ALL ON public.safety_alerts TO service_role;
 
 -- ---------------------------------------------------------------------------
--- Extend notifications type check (additive — keeps all prior types)
+-- Extend notifications type check (additive - keeps all prior types)
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
 

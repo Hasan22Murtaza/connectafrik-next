@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from '@/lib/api-utils'
 import { requireOrgRole, writeGschAuditLog } from '@/lib/gsch/auth'
+import { notifyGschOrgOwners } from '@/lib/gsch/notify'
 import type { GschPartnershipType } from '@/shared/types/gsch'
 
 const PARTNERSHIP_TYPES: GschPartnershipType[] = [
@@ -225,6 +226,23 @@ export async function POST(request: NextRequest) {
         target_city_id: targetCityId,
       },
     })
+
+    if (status === 'pending' && resolvedTargetOrg) {
+      const requestingName =
+        (data as { requesting_organization?: { name?: string } }).requesting_organization
+          ?.name || 'An organization'
+      await notifyGschOrgOwners(supabase, resolvedTargetOrg, {
+        type: 'gsch_partnership_request',
+        title: 'New partnership request',
+        message: `${requestingName} sent a partnership request: ${data.title}.`,
+        data: {
+          request_id: data.id,
+          organization_name: requestingName,
+          href: '/global-hub/partnerships',
+        },
+        excludeUserId: user.id,
+      })
+    }
 
     return jsonResponse({ ...data, direction: 'sent' }, 201)
   } catch (error: any) {

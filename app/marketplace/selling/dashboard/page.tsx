@@ -196,7 +196,7 @@ const SellerDashboardPage: React.FC = () => {
                     <div>
                       <p className="font-semibold text-content">Seller rating</p>
                       <p className="text-2xl font-bold text-content mt-1">
-                        {sellerRating == null ? "—" : sellerRating.toFixed(1)}
+                        {sellerRating == null ? "-" : sellerRating.toFixed(1)}
                       </p>
                     </div>
                   </div>

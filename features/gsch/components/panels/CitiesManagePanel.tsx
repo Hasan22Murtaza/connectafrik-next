@@ -580,7 +580,7 @@ export default function CitiesManagePanel() {
                       ) : null}
                     </GschTableCell>
                     <GschTableCell>
-                      {[city.country, city.continent].filter(Boolean).join(' · ') || '—'}
+                      {[city.country, city.continent].filter(Boolean).join(' · ') || '-'}
                     </GschTableCell>
                     <GschTableCell>
                       <StatusBadge status={city.is_published ? 'published' : 'draft'} />

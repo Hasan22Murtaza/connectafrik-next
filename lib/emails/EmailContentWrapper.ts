@@ -1,9 +1,9 @@
 import { EMAIL_THEME } from './emailTheme'
 
-/** Inner content area of the card — generous padding, matching the template. */
+/** Inner content area of the card — generous editorial padding. */
 export function EmailContentWrapper(content: string): string {
   return `
-    <div class="content" style="padding:24px 40px 12px;background:${EMAIL_THEME.cardBg};">
+    <div class="content" style="padding:32px 40px 28px;background:${EMAIL_THEME.cardBg};">
       ${content}
     </div>`
 }

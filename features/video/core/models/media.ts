@@ -7,7 +7,7 @@ export interface MediaPermissions {
 
 export type ConnectionQuality = 'excellent' | 'good' | 'fair' | 'poor' | 'unknown';
 
-/** Opaque handle — providers attach real tracks internally. */
+/** Opaque handle - providers attach real tracks internally. */
 export interface MediaTrackRef {
   participantId: string;
   kind: MediaTrackKind;

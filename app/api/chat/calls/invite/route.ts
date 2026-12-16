@@ -155,7 +155,7 @@ async function syncInviteAcrossCallId(
           )
         : []
 
-      // Re-invite means they are ringing again — not currently joined.
+      // Re-invite means they are ringing again - not currently joined.
       const parts = (
         Array.isArray(row.participants) ? (row.participants as string[]).filter(Boolean) : []
       ).filter((id) => !idsEqual(id, invitee))

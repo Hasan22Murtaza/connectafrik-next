@@ -34,7 +34,7 @@ export function serializePostLocation(place: {
   return place.name
 }
 
-/** Parse `posts.location` — JSON object string or legacy plain-text place name. */
+/** Parse `posts.location` - JSON object string or legacy plain-text place name. */
 export function parsePostLocation(
   raw: string | null | undefined
 ): PostLocationData | null {

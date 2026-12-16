@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from '@/lib/api-utils'
 import { isPlatformGschAdmin, writeGschAuditLog } from '@/lib/gsch/auth'
+import { notifyGschOrgOwners } from '@/lib/gsch/notify'
 import type { GschVerificationBadge, GschVerificationStatus } from '@/shared/types/gsch'
 
 type Params = { params: Promise<{ id: string }> }
@@ -122,6 +123,36 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         verification_badge: body.verification_badge || null,
       },
     })
+
+    if (['verified', 'rejected', 'additional_info_required'].includes(status)) {
+      const orgName =
+        (verification as { organization?: { name?: string } })?.organization?.name ||
+        'your organization'
+      const title =
+        status === 'verified'
+          ? 'Organization verified'
+          : status === 'rejected'
+            ? 'Verification not approved'
+            : 'More information needed'
+      const message =
+        status === 'verified'
+          ? `${orgName} is now verified on Global Partnership.`
+          : status === 'rejected'
+            ? `Verification for ${orgName} was not approved.`
+            : `Additional information is required to verify ${orgName}.`
+      await notifyGschOrgOwners(supabase, existing.organization_id, {
+        type: 'gsch_verification_status',
+        title,
+        message,
+        data: {
+          verification_id: id,
+          organization_id: existing.organization_id,
+          organization_name: orgName,
+          status,
+          href: '/global-hub/organization',
+        },
+      })
+    }
 
     return jsonResponse(verification)
   } catch (error: any) {

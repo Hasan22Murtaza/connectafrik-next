@@ -94,7 +94,7 @@ export async function POST(
       body.action === 'signed_intent'
         ? [
             body.notes?.trim() || null,
-            'Intent recorded only — not a legally binding electronic signature.',
+            'Intent recorded only - not a legally binding electronic signature.',
           ]
             .filter(Boolean)
             .join(' ')
@@ -114,7 +114,7 @@ export async function POST(
 
     if (error) return errorResponse(error.message, 400)
 
-    // Soft status nudges — never claim legal execution
+    // Soft status nudges - never claim legal execution
     let nextStatus: string | null = null
     if (body.action === 'submitted' && agreement.status === 'draft') {
       nextStatus = 'submitted'

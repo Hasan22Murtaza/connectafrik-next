@@ -482,7 +482,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     currentStory.background_color ||
     (isLinkStory || isTextStory ? '#FFFFFF' : '#000000')
   const lightCanvas = (isLinkStory || isTextStory) && isLightStoryBackground(storyCanvasColor)
-  // Text/link stories use the solid color the user picked — do not overlay auto gradients
+  // Text/link stories use the solid color the user picked - do not overlay auto gradients
   const canvasBgStyle =
     isLinkStory || isTextStory
       ? { backgroundColor: storyCanvasColor }

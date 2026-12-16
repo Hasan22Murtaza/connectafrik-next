@@ -8,7 +8,7 @@ import {
   setUserChatLockPinHash,
 } from '@/lib/chat/chatLock'
 
-/** POST /api/chat/lock/pin — set or replace the user's chat lock PIN. */
+/** POST /api/chat/lock/pin - set or replace the user's chat lock PIN. */
 export async function POST(request: NextRequest) {
   try {
     const { user } = await getAuthenticatedUser(request)

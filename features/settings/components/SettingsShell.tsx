@@ -26,7 +26,7 @@ export function SettingsShell({
 
   return (
     <div className="flex min-h-[calc(100dvh-4.5rem)] bg-background sm:mb-0 mb-10">
-      {/* Secondary nav — Supabase-style pane beside global LeftSidebar */}
+      {/* Secondary nav - Supabase-style pane beside global LeftSidebar */}
       <aside className="sticky top-[73px] hidden h-[calc(100dvh-73px)] w-52 shrink-0 self-start border-r border-border-subtle bg-background md:block lg:w-56">
         <div className="flex h-full flex-col px-3 py-4">
           <h1 className="mb-4 px-2 text-lg font-semibold tracking-tight text-content">

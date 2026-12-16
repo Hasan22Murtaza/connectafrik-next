@@ -54,7 +54,7 @@ const emptyStats: FeedbackStats = {
 }
 
 function formatDate(dateString: string | null | undefined) {
-  if (!dateString) return '—'
+  if (!dateString) return '-'
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -122,7 +122,7 @@ export default function AdminFeedbackPage() {
       setTotal(result.total)
       setStats(result.stats || emptyStats)
     } catch {
-      toast.error('Unable to load feedback — admin access required')
+      toast.error('Unable to load feedback - admin access required')
       setItems([])
       setTotal(0)
     } finally {

@@ -58,7 +58,7 @@ BEGIN
   LIMIT 1;
 
   IF v_creator IS NULL THEN
-    RAISE NOTICE 'youth_leadership_seed: no profiles found — skipping seed';
+    RAISE NOTICE 'youth_leadership_seed: no profiles found - skipping seed';
     RETURN;
   END IF;
 
@@ -503,7 +503,7 @@ BEGIN
     now() + interval '9 days' + interval '90 minutes',
     'online',
     'Accra',
-    'Online only — access details after registration.',
+    'Online only - access details after registration.',
     100,
     'scheduled',
     v_creator
