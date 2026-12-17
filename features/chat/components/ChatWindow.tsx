@@ -133,6 +133,11 @@ import {
   type ScheduledCallRow,
 } from "./ViewScheduleModal";
 import { SendCallLinkModal } from "./SendCallLinkModal";
+import { RecallCallDialog } from "./RecallCallDialog";
+import {
+  ChatActionConfirmationDialog,
+  type ChatActionConfirmation,
+} from "./ChatActionConfirmationDialog";
 import { useUpcomingScheduledCall } from "@/features/chat/hooks/useUpcomingScheduledCall";
 import { ChatThemeScreen, useChatTheme } from "@/features/chat/theme";
 import { isThreadMuted } from "@/lib/chat/chatMute";
@@ -904,6 +909,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [showListsModal, setShowListsModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showScheduleCallModal, setShowScheduleCallModal] = useState(false);
+  const [showRecallCallDialog, setShowRecallCallDialog] = useState(false);
+  const [pendingChatAction, setPendingChatAction] =
+    useState<ChatActionConfirmation | null>(null);
   const [editingScheduledCall, setEditingScheduledCall] =
     useState<ScheduledCallRow | null>(null);
   const [showViewScheduleModal, setShowViewScheduleModal] = useState(false);
@@ -2562,17 +2570,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const blockedByMe = Boolean(thread?.is_block);
   const blockedByOther = Boolean(thread?.blocked_by_other);
 
-  const handleBlockToggle = async () => {
+  const handleBlockToggle = () => {
     if (!thread || !canBlockContact) return;
-    const nextBlocked = !thread.is_block;
-    if (nextBlocked) {
-      const confirmed = await confirm({
-        title: "Block contact",
-        message: `Block ${displayThreadName}? They will not be able to call or message you in this chat.`,
-        confirmLabel: "Block",
-      });
-      if (!confirmed) return;
-    }
+    setPendingChatAction(thread.is_block ? "unblock" : "block");
+  };
+
+  const performBlockToggle = async (nextBlocked: boolean) => {
+    if (!thread || !canBlockContact) return;
     try {
       await setThreadBlocked(threadId, nextBlocked);
       toast.success(nextBlocked ? "Contact blocked" : "Contact unblocked");
@@ -2624,15 +2628,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const handleClearAllMessages = async () => {
     if (!currentUser) return;
     if (clearChatInFlightRef.current) return;
-
-    const confirmed = await confirm({
-      title: "Clear messages",
-      message:
-        "Are you sure you want to clear all messages in this chat? This will only clear them for you.",
-      confirmLabel: "Clear",
-    });
-
-    if (!confirmed) return;
 
     clearChatInFlightRef.current = true;
     let prevMessagesForThread: ChatMessage[] | null = null;
@@ -3407,17 +3402,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     }
   }, [threadId]);
 
-  const handleDeleteChatFromMenu = useCallback(async () => {
+  const handleDeleteChatFromMenu = useCallback(() => {
     if (!currentUser) return;
-    const confirmed = await confirm({
-      title: "Delete chat",
-      message:
-        "Delete this chat? It will be removed from your chats list and your message history will be cleared. The other person will not be affected.",
-      confirmLabel: "Delete",
-    });
-    if (!confirmed) {
-      return;
-    }
+    setPendingChatAction("delete");
+  }, [currentUser]);
+
+  const performDeleteChat = useCallback(async () => {
+    if (!currentUser) return;
     setShowOptionsMenu(false);
     const prevMessages = getMessagesForThread(threadId);
     try {
@@ -3446,8 +3437,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     variant,
     router,
     setMessagesForThread,
-    confirm,
   ]);
+
+  const handleConfirmChatAction = (action: ChatActionConfirmation) => {
+    setPendingChatAction(null);
+    if (action === "clear") {
+      void handleClearAllMessages();
+    } else if (action === "block") {
+      void performBlockToggle(true);
+    } else if (action === "unblock") {
+      void performBlockToggle(false);
+    } else {
+      void performDeleteChat();
+    }
+  };
 
 
 
@@ -3605,7 +3608,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           label: "Clear chat",
           Icon: MinusCircle,
           disabled: visibleMessages.length === 0,
-          onClick: () => void handleClearAllMessages(),
+          onClick: () => setPendingChatAction("clear"),
         },
         {
           id: "exit-group",
@@ -3746,7 +3749,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         label: "Clear chat",
         Icon: MinusCircle,
         disabled: visibleMessages.length === 0,
-        onClick: () => void handleClearAllMessages(),
+        onClick: () => setPendingChatAction("clear"),
       },
       ...(canBlockContact
         ? [
@@ -3810,7 +3813,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     openUserInfoDrawer,
     handleBlockToggle,
     handleLockToggle,
-    handleClearAllMessages,
     handleCloseChatFromMenu,
     handleDeleteChatFromMenu,
     handleLeaveGroup,
@@ -4496,7 +4498,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       onViewScheduledCall={(scheduledCallId) =>
                         openViewSchedule(scheduledCallId)
                       }
-                      onRecallCall={(type) => void handleStartCall(type)}
+                      onRecallCall={() => setShowRecallCallDialog(true)}
                     />
                   </Fragment>
                 );
@@ -5807,6 +5809,17 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         }}
       />
 
+      <RecallCallDialog
+        isOpen={showRecallCallDialog}
+        canStartAudioCall={canStartAudioCall && !messagingBlocked}
+        canStartVideoCall={canStartVideoCall && !messagingBlocked}
+        onClose={() => setShowRecallCallDialog(false)}
+        onSelectCallType={(type) => {
+          setShowRecallCallDialog(false);
+          void handleStartCall(type);
+        }}
+      />
+
       <SendCallLinkModal
         isOpen={showCallLinkModal}
         threadId={threadId}
@@ -5823,6 +5836,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             toast.error("Could not send call link");
           }
         }}
+      />
+
+      <ChatActionConfirmationDialog
+        action={pendingChatAction}
+        contactName={displayThreadName}
+        onCancel={() => setPendingChatAction(null)}
+        onConfirm={handleConfirmChatAction}
       />
 
       {dialog}
