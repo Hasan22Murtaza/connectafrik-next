@@ -489,6 +489,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const bubbleBlockRef = useRef<HTMLDivElement | null>(null);
   const messageMenuRef = useRef<HTMLDivElement | null>(null);
   const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
+  const [replyQuoteExpanded, setReplyQuoteExpanded] = useState(false);
   const [showReactionsModal, setShowReactionsModal] = useState(false);
   const [reactionModalGroups, setReactionModalGroups] = useState<ReactionsModalGroup[]>([]);
   const [mediaViewer, setMediaViewer] = useState<{
@@ -506,6 +507,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   /** Conservative height for reactions + overflow menu so we pick above/below before paint. */
   const ESTIMATED_MENU_HEIGHT = 320;
   const MESSAGE_PREVIEW_LIMIT = 220;
+  const REPLY_QUOTE_PREVIEW_LIMIT = 120;
 
   const computeMenuPlacement = useCallback((): "above" | "below" | "side" => {
     const el = bubbleBlockRef.current;
@@ -1342,6 +1344,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   }, [reactionsEndpoint, fallbackReactionGroups]);
 
   const replyQuote = formatReplyQuote(repliedToMessage);
+  const replyQuoteIsLong = replyQuote.preview.length > REPLY_QUOTE_PREVIEW_LIMIT;
   const mediaOnly =
     !isDeleted &&
     !callPresentation &&
@@ -1758,24 +1761,47 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             ) : null}
 
             {message.reply_to_id && !isDeleted ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onScrollToMessage?.(message.reply_to_id!);
-                }}
-                className={`mb-1.5 block min-w-0 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${
+              <div
+                className={`mb-1.5 min-w-0 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left ${
                   isOwnMessage ? "chat-reply-own" : "chat-reply-in"
                 }`}
-                aria-label={`Jump to message from ${replyQuote.senderName}`}
               >
-                <div className="chat-reply-title min-w-0 truncate text-[13px] font-semibold">
-                  {replyQuote.senderName}
-                </div>
-                <div className="chat-reply-body min-w-0 truncate text-[12px] italic">
-                  {replyQuote.preview}
-                </div>
-              </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onScrollToMessage?.(message.reply_to_id!);
+                  }}
+                  className="block w-full text-left transition hover:opacity-90"
+                  aria-label={`Jump to message from ${replyQuote.senderName}`}
+                >
+                  <div className="chat-reply-title min-w-0 truncate text-[13px] font-semibold">
+                    {replyQuote.senderName}
+                  </div>
+                  <div
+                    className={`chat-reply-body min-w-0 text-[12px] italic ${
+                      replyQuoteExpanded
+                        ? "break-words"
+                        : "line-clamp-2 break-words"
+                    }`}
+                  >
+                    {replyQuote.preview}
+                  </div>
+                </button>
+                {replyQuoteIsLong ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setReplyQuoteExpanded((expanded) => !expanded);
+                    }}
+                    className="mt-1 text-[11px] font-semibold text-content-secondary underline-offset-2 hover:underline"
+                    aria-expanded={replyQuoteExpanded}
+                  >
+                    {replyQuoteExpanded ? "Read less" : "Read more"}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
 
             {isDeleted ? (

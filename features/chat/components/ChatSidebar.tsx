@@ -15,6 +15,7 @@ import { toast } from "react-hot-toast";
 import { ChatRichTextPreview, stripMarkdown } from "@/features/chat/richtext";
 import { extractCribsTalkPostId, extractFirstUrl, extractStickerUrl } from "./messageMediaUtils";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
 import type { ChatListRow } from "@/lib/chat/chatLists";
@@ -56,14 +57,6 @@ function isGroupThread(thread: ChatThread, currentUserId?: string): boolean {
     others.length > 1 ||
     Boolean((thread as { isGroup?: boolean }).isGroup)
   );
-}
-
-function getAvatarInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length > 1) {
-    return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-  }
-  return (words[0] || "U").slice(0, 2).toUpperCase();
 }
 
 /** Pinned-first, then most-recent activity. Mirrors the main thread list ordering. */
@@ -1365,15 +1358,7 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-start gap-3 border-b border-border-subtle px-3 py-3 text-left opacity-80 transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-tertiary font-semibold text-content-secondary">
-                        {getAvatarInitials(displayName)}
-                      </div>
-                    )}
-                  </div>
+                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                   <div className="min-w-0 flex-1">
                     <p className={`truncate text-[14px] ${selected ? "text-content" : "text-content"}`}>{displayName}</p>
                     <p className="truncate text-xs text-content-secondary">Blocked · tap to manage</p>
@@ -1449,15 +1434,7 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                        {getAvatarInitials(displayName)}
-                      </div>
-                    )}
-                  </div>
+                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`min-w-0 truncate text-base ${selected ? "text-content" : "text-content"}`}>{displayName}</span>
@@ -1570,22 +1547,7 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                      {getAvatarInitials(displayName || "User")}
-
-                      {avatarUrl && (
-                        <img
-                          src={avatarUrl}
-                          alt=""
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                          className="absolute inset-0 h-12 w-12 rounded-full object-cover"
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`text-[15px] font-medium ${selected ? "text-content" : "text-content"}`}>
@@ -1743,15 +1705,12 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary-100 font-semibold text-orange-500">
-                        {getAvatarInitials(displayName)}
-                      </div>
-                    )}
-                  </div>
+                  <UserAvatar
+                    name={displayName}
+                    imageUrl={avatarUrl}
+                    className="h-12 w-12"
+                    roundedClassName="rounded-lg"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className={`min-w-0 truncate text-[15px] ${selected ? "text-content" : "text-content"}`}>{displayName}</p>
@@ -1848,19 +1807,7 @@ export default function ChatSidebar({
                             : "bg-transparent hover:bg-surface-hover"
                         }`}
                       >
-                        <div className="relative h-12 w-12 shrink-0">
-                          <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                            {getAvatarInitials(displayName)}
-                            {avatarUrl ? (
-                              <img
-                                src={avatarUrl}
-                                alt=""
-                                onError={(e) => e.currentTarget.remove()}
-                                className="absolute inset-0 h-12 w-12 rounded-full object-cover"
-                              />
-                            ) : null}
-                          </div>
-                        </div>
+                        <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-[15px] font-medium text-content">
@@ -1911,20 +1858,7 @@ export default function ChatSidebar({
                     className={`group cursor-pointer relative flex w-full items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                       }`}
                   >
-                    <div className="h-12 w-12 shrink-0">
-                      <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                        {getAvatarInitials(displayName)}
-
-                        {avatarUrl && (
-                          <img
-                            src={avatarUrl}
-                            alt=""
-                            onError={(e) => e.currentTarget.remove()}
-                            className="absolute inset-0 h-12 w-12 rounded-full object-cover"
-                          />
-                        )}
-                      </div>
-                    </div>
+                    <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className={`min-w-0 truncate text-[15px] ${selected ? "text-content" : "text-content"}`}>{displayName}</span>

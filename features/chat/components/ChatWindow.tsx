@@ -123,6 +123,7 @@ import { ChatDateDivider, ChatUnreadDivider, MessageBubble } from "./MessageBubb
 import { ReportChatUserModal } from "./ReportChatUserModal";
 import { DisappearingMessagesModal } from "./DisappearingMessagesModal";
 import { MuteNotificationsModal } from "./MuteNotificationsModal";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 import { ChatListsModal } from "./ChatListsModal";
 import { ExportChatModal } from "./ExportChatModal";
 import { ScheduleCallModal } from "./ScheduleCallModal";
@@ -402,7 +403,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const router = useRouter();
   const pathname = usePathname();
   const { confirm, dialog } = useConfirmDialog();
-  const { cssVars: chatThemeCssVars } = useChatTheme();
+  const {
+    cssVars: chatThemeCssVars,
+    preferences: chatThemePreferences,
+  } = useChatTheme();
 
   const [forwardingMessage, setForwardingMessage] = useState<ChatMessage | null>(
     null
@@ -599,7 +603,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const isMarketplaceThread = thread?.type === "marketplace";
 
-  const [headerImageFailed, setHeaderImageFailed] = useState(false);
   const [threadMetaOverride, setThreadMetaOverride] = useState<{
     name?: string;
     banner_url?: string | null;
@@ -703,19 +706,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     primaryParticipant,
     currentUser?.id,
   ]);
-
-  useEffect(() => {
-    setHeaderImageFailed(false);
-  }, [headerAvatarUrl]);
-
-  const headerAvatarAvailable = Boolean(headerAvatarUrl) && !headerImageFailed;
-
-  const headerInitial = useMemo(() => {
-    if (isSelfChat) return (currentUser?.name || "You").charAt(0).toUpperCase();
-    if (isGroupThread && thread?.name) return thread.name.charAt(0).toUpperCase();
-    const name = primaryParticipant?.name || thread?.name || "U";
-    return name.charAt(0).toUpperCase();
-  }, [isSelfChat, isGroupThread, currentUser?.name, primaryParticipant?.name, thread?.name]);
 
   const primaryMember = useMemo(() => {
     if (!primaryParticipant?.id) return null;
@@ -3945,7 +3935,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     >
       <div
         className={`chat-theme-surface relative flex min-w-0 flex-1 flex-col bg-white dark:bg-surface ${attachmentMenuOpen ? "overflow-visible" : "overflow-hidden"
-          } ${isPageVariant ? "h-full" : ""}`}
+          } ${isPageVariant ? "h-full" : ""} ${
+            chatThemePreferences.wallpaperId === "default-light"
+              ? "chat-theme-default-wallpaper"
+              : ""
+          } ${
+            chatThemePreferences.outgoingBubble.toLowerCase() === "#fff3e9" &&
+            chatThemePreferences.incomingBubble.toLowerCase() === "#ffffff"
+              ? "chat-theme-default-bubbles"
+              : ""
+          }`}
         style={chatThemeCssVars as React.CSSProperties}
       >
         <div
@@ -3953,20 +3952,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             }`}
         >
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="relative h-10 w-10 shrink-0">
-              {headerAvatarAvailable ? (
-                <img
-                  src={headerAvatarUrl}
-                  alt={displayThreadName}
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-orange-400 "
-                  onError={() => setHeaderImageFailed(true)}
-                />
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-orange-500 ring-2 ring-border-subtle">
-                  {headerInitial}
-                </div>
-              )}
-            </div>
+          <UserAvatar
+            name={displayThreadName}
+            imageUrl={headerAvatarUrl}
+            alt={`${displayThreadName} avatar`}
+            className="h-10 w-10 "
+          />
             <div
               className="min-w-0 cursor-pointer"
               onClick={() => {
@@ -5031,6 +5022,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       ? "Edit message"
                       : "Type a message"
               }
+              containerClassName="chat-composer-input-themed relative flex min-w-0 items-end gap-0.5 rounded-[24px] border border-[#e9edef] bg-white py-0.5 pl-1 pr-1.5 transition focus-within:border-[#d1d7db] dark:border-border dark:bg-surface-secondary"
               showToolbar
               leadingSlot={
                 <>
@@ -5139,7 +5131,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   }
                   className={`absolute inset-0 flex items-center justify-center rounded-full transition active:scale-95 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 animate-[chatFadeIn_140ms_ease-out] ${voiceRecording
                     ? "bg-red-500 text-white hover:bg-red-600"
-                    : "bg-transparent text-[#111b21] hover:bg-[#f0f2f5] dark:text-content dark:hover:bg-surface-hover"
+                    : "bg-transparent text-[#111b21] hover:bg-[#f0f2f5] dark:bg-surface-secondary dark:text-content dark:hover:bg-surface-hover"
                     }`}
                   aria-label={voiceRecording ? "Finish recording and review" : "Voice message"}
                   title={
