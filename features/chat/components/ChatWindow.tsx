@@ -5557,7 +5557,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             }}
             onVoiceCall={() => void handleStartCall("audio")}
             onVideoCall={() => void handleStartCall("video")}
-            onSearchInChat={openMessageSearchFromMenu}
             onOpenMediaGallery={() => {
               setShowParticipantsList(false);
               setShowMediaGallery(true);
