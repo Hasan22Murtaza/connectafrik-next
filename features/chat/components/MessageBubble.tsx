@@ -1877,6 +1877,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                         ? { createdAt: message.created_at, status: messageStatus }
                         : undefined
                     }
+                    isStarred={Boolean(message.is_starred)}
                     onOpenMedia={(items, index) => setMediaViewer({ items, index })}
                     isUploading={isUploading}
                     uploadProgressById={uploadProgressById}

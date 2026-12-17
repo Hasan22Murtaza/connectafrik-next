@@ -8,6 +8,7 @@ import {
   MapPin,
   Pause,
   Play,
+  Star,
   UserRound,
   X,
 } from '@/shared/icons';
@@ -44,6 +45,7 @@ interface MessageAttachmentsProps {
     createdAt: string;
     status: "sending" | "sent" | "delivered" | "read";
   };
+  isStarred?: boolean;
 }
 
 function CircularUploadProgress({
@@ -254,6 +256,7 @@ const VoiceNotePlayer: React.FC<{
   isUploading?: boolean;
   uploadProgress?: number;
   messageMetadata?: MessageAttachmentsProps["messageMetadata"];
+  isStarred?: boolean;
 }> = ({
   att,
   isOwnMessage,
@@ -261,6 +264,7 @@ const VoiceNotePlayer: React.FC<{
   isUploading = false,
   uploadProgress = 0,
   messageMetadata,
+  isStarred = false,
 }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -543,6 +547,12 @@ const VoiceNotePlayer: React.FC<{
               </button>
               {messageMetadata ? (
                 <span className="flex shrink-0 items-center gap-1">
+                  {isStarred ? (
+                    <Star
+                      className="h-3 w-3 fill-current text-amber-500"
+                      aria-label="Starred"
+                    />
+                  ) : null}
                   <span className="tabular-nums">
                     {format(new Date(messageMetadata.createdAt), "h:mm a")}
                   </span>
@@ -661,6 +671,7 @@ const MessageAttachments: React.FC<MessageAttachmentsProps> = ({
   uploadProgressById,
   onCancelUpload,
   messageMetadata,
+  isStarred = false,
 }) => {
   if (!attachments.length) return null;
 
@@ -845,6 +856,7 @@ const MessageAttachments: React.FC<MessageAttachmentsProps> = ({
                 isOwnMessage={isOwnMessage}
                 profileImageUrl={profileImageUrl}
                 messageMetadata={messageMetadata}
+                isStarred={isStarred}
                 isUploading={isUploading}
                 uploadProgress={progressFor(att.id)}
               />
