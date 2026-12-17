@@ -170,6 +170,7 @@ import {
 import { useActiveCallSession } from "@/features/chat/hooks/useActiveCallSession";
 import { useMessageTranslations } from "@/features/chat/hooks/useMessageTranslations";
 import { messageTranslationLanguageLabel } from "@/features/chat/constants/messageTranslationLanguages";
+import { useChatDraft } from "@/features/chat/hooks/useChatDraft";
 
 function getDocumentReplyAttachment(message: ChatMessage | null): ChatAttachment | null {
   return (
@@ -859,7 +860,28 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     return primaryParticipant?.id ?? null;
   }, [isGroupThread, isSelfChat, currentUser?.id, primaryParticipant?.id]);
 
-  const [draft, setDraft] = useState("");
+  const [savedDraft, setSavedDraft, clearSavedDraftIfMatches] = useChatDraft(
+    threadId,
+    currentUser?.id
+  );
+  const [editingDraft, setEditingDraft] = useState<string | null>(null);
+  const [hiddenDraftThreadId, setHiddenDraftThreadId] = useState<string | null>(null);
+  const draft =
+    editingDraft ??
+    (hiddenDraftThreadId === threadId ? "" : savedDraft);
+  const setDraft = useCallback(
+    (value: string) => {
+      if (editingDraft !== null) {
+        setEditingDraft(value);
+      } else {
+        setHiddenDraftThreadId((current) =>
+          current === threadId ? null : current
+        );
+        setSavedDraft(value);
+      }
+    },
+    [editingDraft, setSavedDraft, threadId]
+  );
 
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [webcamOpen, setWebcamOpen] = useState(false);
@@ -1016,6 +1038,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setParticipantRolesById({});
     setLeavingGroup(false);
     setEditingMessage(null);
+    setEditingDraft(null);
     draftBeforeComposerEditRef.current = "";
     setReplyingTo(null);
     setForwardingMessage(null);
@@ -1823,8 +1846,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           msgs.map((m) => (m.id === editingMessage.id ? updated : m))
         );
         setEditingMessage(null);
+        setEditingDraft(null);
         draftBeforeComposerEditRef.current = "";
-        setDraft("");
+        setSavedDraft("");
         composerEditorRef.current?.clear();
         stopTyping();
       } catch {
@@ -1835,7 +1859,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       return;
     }
 
-    const text = draft.trim();
+    const draftSnapshot = draft;
+    const text = draftSnapshot.trim();
     if (richTextIsEmpty(text) && pendingFiles.length === 0) return;
 
     const filesSnapshot = [...pendingFiles];
@@ -1942,8 +1967,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       beginMessageUpload(optimisticId, filesSnapshot);
     }
 
-    setDraft("");
-    composerEditorRef.current?.clear();
+    setHiddenDraftThreadId(threadId);
     setPendingFiles([]);
     setViewOnceEnabled(false);
     setReplyingTo(null);
@@ -1981,6 +2005,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             setMessagesForThread(threadId, msgs);
           }
           fileUploadService.revokePreviews(filesSnapshot);
+          setHiddenDraftThreadId((current) =>
+            current === threadId ? null : current
+          );
           setIsSending(false);
           return;
         }
@@ -2013,6 +2040,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       });
 
       fileUploadService.revokePreviews(filesSnapshot);
+      clearSavedDraftIfMatches(draftSnapshot);
+      setHiddenDraftThreadId((current) =>
+        current === threadId ? null : current
+      );
     } catch (error: any) {
       if (!isUploadCancelledError(error)) {
         const msg =
@@ -2033,6 +2064,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         setMessagesForThread(threadId, msgs);
       }
       fileUploadService.revokePreviews(filesSnapshot);
+      setHiddenDraftThreadId((current) =>
+        current === threadId ? null : current
+      );
     } finally {
       if (optimisticId) clearMessageUpload(optimisticId);
       setIsSending(false);
@@ -2085,9 +2119,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setEditingMessage(null);
     const restored = draftBeforeComposerEditRef.current;
     draftBeforeComposerEditRef.current = "";
-    setDraft(restored);
+    setEditingDraft(null);
+    setSavedDraft(restored);
     composerEditorRef.current?.setMarkdown(restored);
-  }, []);
+  }, [setSavedDraft]);
 
   const beginComposerEdit = useCallback((message: ChatMessage) => {
     draftBeforeComposerEditRef.current = draft;
@@ -2099,7 +2134,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setViewOnceEnabled(false);
     setAttachmentMenuOpen(false);
     const next = message.content ?? "";
-    setDraft(next);
+    setEditingDraft(next);
     requestAnimationFrame(() => {
       composerEditorRef.current?.setMarkdown(next);
       composerEditorRef.current?.focus();
@@ -2135,7 +2170,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       const restore = draftBeforeComposerEditRef.current;
       draftBeforeComposerEditRef.current = "";
       setEditingMessage(null);
-      setDraft(restore);
+      setEditingDraft(null);
+      setSavedDraft(restore);
       composerEditorRef.current?.setMarkdown(restore);
     }
     setForwardingMessage(null);
@@ -2186,12 +2222,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       const restore = draftBeforeComposerEditRef.current;
       draftBeforeComposerEditRef.current = "";
       setEditingMessage(null);
-      setDraft(restore);
+      setEditingDraft(null);
+      setSavedDraft(restore);
       composerEditorRef.current?.setMarkdown(restore);
     }
     setReplyingTo(null);
     setForwardingMessage(message);
-  }, [editingMessage]);
+  }, [editingMessage, setSavedDraft]);
 
   const cancelForwardPicker = useCallback(() => {
     setForwardingMessage(null);

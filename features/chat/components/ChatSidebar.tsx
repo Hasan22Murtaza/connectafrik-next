@@ -14,6 +14,7 @@ import type { ChatParticipant } from "@/shared/types/chat";
 import { toast } from "react-hot-toast";
 import { ChatRichTextPreview, stripMarkdown } from "@/features/chat/richtext";
 import { extractCribsTalkPostId, extractFirstUrl, extractStickerUrl } from "./messageMediaUtils";
+import { useChatDraft } from "@/features/chat/hooks/useChatDraft";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import UserAvatar from "@/shared/components/ui/UserAvatar";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
@@ -30,7 +31,34 @@ function getThreadPreview(content: string): string {
   return content;
 }
 
-function ThreadPreview({ content }: { content: string }) {
+function ThreadPreview({
+  content,
+  threadId,
+  userId,
+  activeThreadId,
+  emptyText,
+}: {
+  content: string;
+  threadId: string;
+  userId?: string;
+  activeThreadId?: string;
+  emptyText?: string;
+}) {
+  const [draft] = useChatDraft(threadId, userId);
+  const draftPreview =
+    threadId === activeThreadId
+      ? ""
+      : stripMarkdown(draft).replace(/\s+/g, " ").trim();
+  if (draftPreview) {
+    return (
+      <span className="block truncate">
+        <span className="font-semibold text-orange-500">Draft: </span>
+        {draftPreview}
+      </span>
+    );
+  }
+  if (!content.trim()) return emptyText ? <span>{emptyText}</span> : null;
+
   const preview = getThreadPreview(content);
   if (extractFirstUrl(preview)) {
     return <span className="block truncate">{stripMarkdown(preview)}</span>;
@@ -1488,8 +1516,14 @@ export default function ChatSidebar({
                       <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
                       
                         <p className="truncate text-sm text-content-secondary">
-                          {sessionUnlocked && thread.last_message_preview ? (
-                            <ThreadPreview content={thread.last_message_preview} />
+                          {sessionUnlocked ? (
+                            <ThreadPreview
+                              content={thread.last_message_preview || ""}
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                              emptyText="Locked chat"
+                            />
                           ) : (
                             "Locked chat"
                           )}
@@ -1638,13 +1672,13 @@ export default function ChatSidebar({
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
                         ) : (
-                          <>
-                            {thread.last_message_preview ? (
-                              <ThreadPreview content={thread.last_message_preview} />
-                            ) : (
-                              "Tap to open chat"
-                            )}
-                          </>
+                          <ThreadPreview
+                            content={thread.last_message_preview || ""}
+                            threadId={thread.id}
+                            userId={currentUser?.id}
+                            activeThreadId={selectedThreadId}
+                            emptyText="Tap to open chat"
+                          />
                         )}
                       </p>
 
@@ -1728,10 +1762,14 @@ export default function ChatSidebar({
                       >
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
-                        ) : thread.last_message_preview ? (
-                          <ThreadPreview content={thread.last_message_preview} />
                         ) : (
-                          "Tap to open chat"
+                          <ThreadPreview
+                            content={thread.last_message_preview || ""}
+                            threadId={thread.id}
+                            userId={currentUser?.id}
+                            activeThreadId={selectedThreadId}
+                            emptyText="Tap to open chat"
+                          />
                         )}
                       </p>
                       {thread.unread_count > 0 ? (
@@ -1815,11 +1853,13 @@ export default function ChatSidebar({
                             </span>
                           </div>
                           <p className="truncate text-sm text-content-secondary">
-                            {thread.last_message_preview ? (
-                              <ThreadPreview content={thread.last_message_preview} />
-                            ) : (
-                              "Favourite chat"
-                            )}
+                            <ThreadPreview
+                              content={thread.last_message_preview || ""}
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                              emptyText="Favourite chat"
+                            />
                           </p>
                         </div>
                       </div>
@@ -1943,9 +1983,20 @@ export default function ChatSidebar({
                           {activeCall ? (
                             `● ${activeCall.callType === 'video' ? 'Video' : 'Audio'} call · ${activeCall.participantCount} in call`
                           ) : thread.last_message_preview ? (
-                            <ThreadPreview content={thread.last_message_preview} />
+                            <ThreadPreview
+                              content={thread.last_message_preview}
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                            />
                           ) : (
-                            "Tap to open chat"
+                            <ThreadPreview
+                              content=""
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                              emptyText="Tap to open chat"
+                            />
                           )}
                         </p>
                         <span
