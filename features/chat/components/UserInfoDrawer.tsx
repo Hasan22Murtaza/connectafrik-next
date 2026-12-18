@@ -21,12 +21,9 @@ import {
 import { apiClient } from "@/lib/api-client";
 import UserAvatar from "@/shared/components/ui/UserAvatar";
 import { getStreamThumbnailUrl } from "@/shared/lib/mediaUrl";
-import {
-  extractStickerUrl,
-  stickerStillFallbackUrl,
-} from "@/features/chat/components/messageMediaUtils";
-import { ChatRichTextRenderer } from "@/features/chat/richtext";
 import { ArrowLeft } from "lucide-react";
+import type { ChatMessage } from "@/features/chat/services/supabaseMessagingService";
+import { MessageBubble } from "./MessageBubble";
 
 type Contact = {
   id: string;
@@ -34,12 +31,21 @@ type Contact = {
   avatarUrl?: string;
 };
 
-type StarredMessage = {
-  id: string;
-  sender_id: string;
-  created_at: string;
-  message_type?: string;
-  preview: string;
+type StarredMessage = Pick<
+  ChatMessage,
+  | "id"
+  | "thread_id"
+  | "sender_id"
+  | "content"
+  | "created_at"
+  | "message_type"
+  | "metadata"
+  | "read_by"
+  | "attachments"
+  | "sender"
+  | "is_starred"
+> & {
+  starred_at: string;
 };
 
 type MediaPreview = {
@@ -111,6 +117,7 @@ export default function UserInfoDrawer({
   const [starredHasMore, setStarredHasMore] = useState(false);
   const [starredPage, setStarredPage] = useState(0);
   const [starredError, setStarredError] = useState<string | null>(null);
+  const [unstarringMessageId, setUnstarringMessageId] = useState<string | null>(null);
   const [mediaPreview, setMediaPreview] = useState<MediaPreview[]>([]);
   const [mediaCount, setMediaCount] = useState(0);
   const [mediaHasMore, setMediaHasMore] = useState(false);
@@ -130,6 +137,7 @@ export default function UserInfoDrawer({
     setStarredPage(0);
     setStarredHasMore(false);
     setStarredError(null);
+    setUnstarringMessageId(null);
     setMediaPreview([]);
     setMediaCount(0);
     setMediaHasMore(false);
@@ -224,6 +232,32 @@ export default function UserInfoDrawer({
       );
     } finally {
       setLoadingMoreStarred(false);
+    }
+  };
+
+  const unstarMessage = async (messageId: string) => {
+    if (unstarringMessageId) return;
+    const requestThreadId = threadId;
+    setUnstarringMessageId(messageId);
+    setStarredError(null);
+    try {
+      await apiClient.post(
+        `/api/chat/threads/${requestThreadId}/messages/${messageId}/star`,
+        { starred: false }
+      );
+      if (activeThreadIdRef.current !== requestThreadId) return;
+      setStarredMessages((current) =>
+        current.filter((message) => message.id !== messageId)
+      );
+    } catch (error: unknown) {
+      if (activeThreadIdRef.current !== requestThreadId) return;
+      setStarredError(
+        error instanceof Error ? error.message : "Could not unstar message"
+      );
+    } finally {
+      if (activeThreadIdRef.current === requestThreadId) {
+        setUnstarringMessageId(null);
+      }
     }
   };
 
@@ -330,7 +364,7 @@ export default function UserInfoDrawer({
         <button
           type="button"
           onClick={onOpenMediaGallery}
-          className="mt-2 w-full bg-surface px-5 py-3.5 text-left transition hover:bg-surface-hover"
+          className="mt-2 w-full bg-surface px-5 py-3.5 text-left"
         >
           <div className="flex items-center gap-3">
             <span className="flex-1 text-[15px] font-medium text-content">
@@ -381,7 +415,7 @@ export default function UserInfoDrawer({
         <button
           type="button"
           onClick={() => setView("starred")}
-          className="mt-2 flex w-full items-center gap-3 bg-surface px-5 py-3.5 text-left transition hover:bg-surface-hover"
+          className="mt-2 flex w-full items-center gap-3 bg-surface px-5 py-3.5 text-left"
         >
           <Star className="h-4 w-4 text-amber-500" aria-hidden />
           <span className="flex-1 text-[15px] font-medium text-content">
@@ -420,7 +454,7 @@ export default function UserInfoDrawer({
         </section>
           </>
         ) : (
-          <section className="bg-surface h-full">
+          <section className=" h-full px-2">
             {starredLoading ? (
               <p className="px-5 py-6 text-center text-sm text-content-tertiary">
                 Loading starred messages…
@@ -446,73 +480,59 @@ export default function UserInfoDrawer({
                 <ul className="overflow-y-auto">
                   {starredMessages.map((message) => {
                     const isOwnMessage = message.sender_id === currentUserId;
-                    const stickerUrl = extractStickerUrl(
-                      message.preview,
-                      message.message_type
-                    );
                     return (
-                        <li
-                          key={message.id}
-                          className={`flex px-3 py-2 ${
+                      <li
+                        key={message.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Show starred message in chat"
+                        onClick={() => onOpenMessage(message.id)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.target === event.currentTarget &&
+                            (event.key === "Enter" || event.key === " ")
+                          ) {
+                            event.preventDefault();
+                            onOpenMessage(message.id);
+                          }
+                        }}
+                        className="cursor-pointer py-2"
+                      >
+                        <MessageBubble
+                          message={{
+                            ...message,
+                            content: message.content,
+                            attachments: message.attachments ?? [],
+                            is_starred: true,
+                          }}
+                          threadId={threadId}
+                          isOwnMessage={isOwnMessage}
+                          currentUserId={currentUserId || ""}
+                          readOnly
+                        />
+                        <div
+                          className={`flex px-1 ${
                             isOwnMessage ? "justify-end" : "justify-start"
                           }`}
                         >
                           <button
                             type="button"
-                            onClick={() => onOpenMessage(message.id)}
-                            aria-label="Show starred message in chat"
-                            className={`max-w-[90%] rounded-2xl px-3 py-2 text-left shadow-sm transition hover:brightness-[0.98] ${
-                              isOwnMessage
-                                ? "rounded-br-md bg-[#fff3e9] text-[#292524] dark:bg-[#3b2a22] dark:text-white"
-                                : "rounded-bl-md border border-border/60 bg-white text-content dark:bg-surface-secondary"
-                            }`}
+                            disabled={unstarringMessageId !== null}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void unstarMessage(message.id);
+                            }}
+                            className="mt-1 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-amber-600 transition hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-400"
+                            aria-label="Unstar message"
+                            title="Unstar message"
                           >
-                            {isOwnMessage ? (
-                              <span className="mb-1 flex items-center gap-1 text-[11px] font-medium text-content-secondary">
-                                <UserRound className="h-3 w-3" aria-hidden />
-                                You
-                              </span>
-                            ) : null}
-                            {stickerUrl ? (
-                              <Image
-                                src={stickerUrl}
-                                alt="Sticker"
-                                width={200}
-                                height={160}
-                                unoptimized
-                                loading="lazy"
-                                onError={(event) => {
-                                  const fallbackUrl = stickerStillFallbackUrl(
-                                    event.currentTarget.src
-                                  );
-                                  if (
-                                    fallbackUrl &&
-                                    event.currentTarget.src !== fallbackUrl
-                                  ) {
-                                    event.currentTarget.src = fallbackUrl;
-                                  }
-                                }}
-                                className="block h-auto max-h-40 w-auto max-w-[180px] object-contain"
-                              />
-                            ) : message.preview ? (
-                              <ChatRichTextRenderer
-                                content={message.preview}
-                                isOwnMessage={isOwnMessage}
-                                inheritColor
-                                className="block"
-                                contentClassName="text-[14px]"
-                              />
-                            ) : (
-                              <span className="block text-[14px]">Message</span>
-                            )}
-                            <time
-                              className="mt-1 block text-right text-[11px] text-content-tertiary"
-                              dateTime={message.created_at}
-                            >
-                              {new Date(message.created_at).toLocaleString()}
-                            </time>
+                            <Star className="h-3.5 w-3.5 fill-current" aria-hidden />
+                            {unstarringMessageId === message.id
+                              ? "Unstarring…"
+                              : "Unstar"}
                           </button>
-                        </li>
+                        </div>
+                      </li>
                     );
                   })}
                 </ul>

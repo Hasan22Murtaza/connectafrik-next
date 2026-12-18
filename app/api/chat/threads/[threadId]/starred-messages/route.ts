@@ -62,12 +62,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
         content,
         created_at,
         message_type,
+        metadata,
+        view_once,
         is_deleted,
         deleted_for,
         expires_at,
-        view_once,
         ciphertext,
-        e2ee_version
+        e2ee_version,
+        sender:profiles!chat_messages_sender_id_fkey(id, username, full_name, avatar_url)
       `)
       .eq('thread_id', threadId)
       .in('id', messageIds)
@@ -77,7 +79,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const { data: attachments, error: attachmentsError } = await serviceClient
       .from('message_attachments')
-      .select('message_id, file_name, file_type')
+      .select('id, message_id, file_name, file_size, file_type, file_url')
       .in('message_id', messageIds)
 
     if (attachmentsError) return errorResponse(attachmentsError.message, 400)
@@ -116,33 +118,79 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
         return [
           (async () => {
-            let preview = ''
+            let content = ''
             if (message.view_once) {
-              preview = 'View-once message'
+              content = 'View-once message'
             } else if (
               audioMessageIds.has(message.id) ||
               ['audio', 'voice', 'voice_note'].includes(
                 String(message.message_type || '').toLowerCase()
               )
             ) {
-              preview = 'Voice message'
+              content = ''
             } else if (message.ciphertext && message.e2ee_version) {
-              preview = 'Encrypted message'
+              content = 'Encrypted message'
             } else {
-              preview = await decodeMessageContent(
+              content = await decodeMessageContent(
                 threadId,
                 String(message.content || '')
               )
             }
 
+            const metadata =
+              message.metadata && typeof message.metadata === 'object' &&
+              !Array.isArray(message.metadata)
+                ? message.metadata
+                : {}
+            const voiceDurationSeconds =
+              typeof metadata.voiceDurationSeconds === 'number' &&
+              Number.isFinite(metadata.voiceDurationSeconds) &&
+              metadata.voiceDurationSeconds > 0
+                ? metadata.voiceDurationSeconds
+                : undefined
+            const messageAttachments = message.view_once
+              ? []
+              : (attachments || [])
+                  .filter((attachment) => attachment.message_id === message.id)
+                  .map((attachment) => {
+                    const mimeType = String(attachment.file_type || '')
+                    return {
+                      id: attachment.id,
+                      name: attachment.file_name || 'Attachment',
+                      url: attachment.file_url || '',
+                      type: mimeType.startsWith('image/')
+                        ? 'image'
+                        : mimeType.startsWith('video/')
+                          ? 'video'
+                          : 'file',
+                      size: Number(attachment.file_size) || 0,
+                      mimeType,
+                      durationSeconds: voiceDurationSeconds,
+                    }
+                  })
+            const sender = Array.isArray(message.sender)
+              ? message.sender[0]
+              : message.sender
+
             return {
               id: message.id,
               thread_id: message.thread_id,
               sender_id: message.sender_id,
+              content,
               created_at: message.created_at,
               starred_at: star.created_at,
               message_type: message.message_type || 'text',
-              preview: preview.slice(0, 280),
+              metadata,
+              read_by: [],
+              attachments: messageAttachments,
+              is_starred: true,
+              sender: sender
+                ? {
+                    id: sender.id,
+                    name: sender.full_name || sender.username || 'Loading...',
+                    avatarUrl: sender.avatar_url || undefined,
+                  }
+                : undefined,
             }
           })(),
         ]

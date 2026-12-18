@@ -421,6 +421,7 @@ interface MessageBubbleProps {
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
+  readOnly?: boolean;
   canJoinScheduledCall?: boolean;
   onJoinScheduledCall?: (opts?: {
     callType?: "audio" | "video";
@@ -473,6 +474,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onJoinScheduledCall,
   onViewScheduledCall,
   onRecallCall,
+  readOnly = false,
 }) => {
   // Declare early - handlers below must not hit TDZ on `isDeleted`.
   const isDeleted = Boolean(message.is_deleted);
@@ -552,11 +554,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
-      if (selectionMode || isDeleted) return;
+      if (readOnly || selectionMode || isDeleted) return;
       e.preventDefault();
       openMessageMenu();
     },
-    [selectionMode, isDeleted, openMessageMenu]
+    [readOnly, selectionMode, isDeleted, openMessageMenu]
   );
 
   useLayoutEffect(() => {
@@ -615,7 +617,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     setTouchStart(e.targetTouches[0].clientX);
     longPressTriggeredRef.current = false;
     clearLongPressTimer();
-    if (selectionMode || isDeleted) return;
+    if (readOnly || selectionMode || isDeleted) return;
     longPressTimerRef.current = setTimeout(() => {
       longPressTriggeredRef.current = true;
       openMessageMenu();
@@ -1270,9 +1272,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     !locationPayload &&
     !(message.attachments && message.attachments.length > 0) &&
     isEmojiOnlyMessage(stripMarkdown(message.content || ""));
+  const metadataPostId = [
+    message.metadata?.post_id,
+    message.metadata?.postId,
+    message.metadata?.shared_post_id,
+    message.metadata?.sharedPostId,
+  ].find(
+    (value): value is string => typeof value === "string" && value.trim().length > 0
+  );
   const sharedPostId =
-    !isDeleted && !locationPayload && message.content
-      ? extractCribsTalkPostId(stripMarkdown(message.content))
+    !isDeleted && !locationPayload
+      ? metadataPostId?.trim() ||
+        (message.content
+          ? extractCribsTalkPostId(stripMarkdown(message.content))
+          : null)
       : null;
   const sourceContent = translationDisplay?.text ?? message.content ?? "";
   const displayContent = sharedPostId
@@ -1515,7 +1528,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 : ""
               }`}
           >
-            {!isDeleted && !isComposerEditingThis ? (
+            {!readOnly && !isDeleted && !isComposerEditingThis ? (
               <div className="absolute right-0 top-0 z-25 opacity-100 visible sm:opacity-0 sm:invisible sm:group-hover:opacity-100 sm:group-hover:visible [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:visible">
                 <button
                   type="button"
