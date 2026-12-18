@@ -36,6 +36,7 @@ import {
   PhoneIncoming,
   PhoneMissed,
   PhoneOutgoing,
+  Pin,
   Reply,
   Share2,
   Smile,
@@ -53,6 +54,9 @@ import {
   disappearingSystemContentForViewer,
   normalizeDisappearingDurationSec,
 } from "@/lib/chat/chatDisappearingMessages";
+import {
+  pinSystemContentForViewer,
+} from "@/lib/chat/chatPinnedMessages";
 import { formatScheduledCallWhen } from "@/lib/chat/scheduledCallMessages";
 import {
   isScheduledCallEnded,
@@ -395,6 +399,8 @@ interface MessageBubbleProps {
   onEnterSelection?: (message: ChatMessage) => void;
   onToggleSelect?: (message: ChatMessage) => void;
   onToggleStar?: (message: ChatMessage) => void;
+  /** When set, show Pin/Unpin in the overflow menu. */
+  onTogglePin?: (message: ChatMessage) => void;
   /** Group chats: start a 1:1 reply quoting this message */
   onReplyPrivately?: (message: ChatMessage) => void;
   /** Group chats: open a 1:1 chat with the sender */
@@ -454,6 +460,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onEnterSelection,
   onToggleSelect,
   onToggleStar,
+  onTogglePin,
   onReplyPrivately,
   onMessageSender,
   showSenderHeader = false,
@@ -736,7 +743,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     canSelect ||
     canReplyPrivately ||
     canMessageSender ||
-    Boolean(onReply);
+    Boolean(onReply) ||
+    Boolean(onToggleStar) ||
+    Boolean(onTogglePin);
 
   // const handleContextMenu = (e: React.MouseEvent) => {
   //   e.preventDefault();
@@ -1013,6 +1022,19 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           },
         ]
         : []),
+      ...(onTogglePin && !isDeleted && !isViewOnce
+        ? [
+          {
+            id: "pin",
+            label: message.is_pinned ? "Unpin" : "Pin",
+            Icon: Pin,
+            onClick: () => {
+              onTogglePin(message);
+              setShowMenu(false);
+            },
+          },
+        ]
+        : []),
       ...(canEditMessage
         ? [
           {
@@ -1101,6 +1123,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     onDelete,
     onShowInfo,
     onToggleStar,
+    onTogglePin,
     onReplyPrivately,
     onMessageSender,
     canReplyPrivately,
@@ -1115,6 +1138,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     canSaveOrOpen,
     canSelect,
     isDeleted,
+    isViewOnce,
     handleReply,
     handleCopyText,
     handleForwardClick,
@@ -1170,6 +1194,43 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" aria-hidden />
           <span>{systemText}</span>
         </div>
+      </div>
+    );
+  }
+
+  if (message.message_type === "message_pinned") {
+    const meta = (message.metadata || {}) as {
+      event?: string | null
+      actor_name?: string | null
+      pinned_message_id?: string | null
+    }
+    const actorName =
+      typeof meta.actor_name === "string" && meta.actor_name.trim()
+        ? meta.actor_name.trim()
+        : message.sender?.name || null
+    const pinned = meta.event !== "unpinned"
+    const systemText = pinSystemContentForViewer({
+      actorName,
+      pinned,
+      isOwnMessage,
+    })
+    const targetId =
+      typeof meta.pinned_message_id === "string" && meta.pinned_message_id.trim()
+        ? meta.pinned_message_id.trim()
+        : null
+    return (
+      <div className="mb-2 flex justify-center animate-[chatMsgIn_200ms_ease-out]">
+        <button
+          type="button"
+          disabled={!targetId || !onScrollToMessage}
+          onClick={() => {
+            if (targetId && onScrollToMessage) onScrollToMessage(targetId);
+          }}
+          className="flex max-w-[min(92%,22rem)] items-start gap-2 rounded-[8px] border border-[#e9edef] bg-white px-3 py-2 text-left text-[12px] leading-snug text-[#54656f] shadow-[0_1px_0.5px_rgba(11,20,26,0.08)] transition-colors hover:bg-surface-secondary disabled:cursor-default dark:border-border dark:bg-surface dark:text-content-secondary dark:hover:bg-surface-hover"
+        >
+          <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" aria-hidden />
+          <span>{systemText}</span>
+        </button>
       </div>
     );
   }
@@ -2010,6 +2071,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 }
               >
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-0">
+                  {message.is_pinned ? (
+                    <Pin
+                      className={`h-3 w-3 shrink-0 ${
+                        visualMediaOnly ? "text-white/90" : "text-primary-600"
+                      }`}
+                      aria-label="Pinned"
+                    />
+                  ) : null}
                   {message.is_starred ? (
                     <Star
                       className={`h-3 w-3 shrink-0 ${

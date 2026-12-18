@@ -21,6 +21,7 @@ import {
   normalizeDisappearingDurationSec,
   purgeExpiredMessagesForThread,
 } from '@/lib/chat/chatDisappearingMessages'
+import { loadPinnedMessagesForThread } from '@/lib/chat/chatPinnedMessages'
 import { isEncodedMessage } from '@/lib/chat/messageCodec'
 import { isMessageE2eeEnabledForUser } from '@/lib/message-e2ee/flag'
 
@@ -265,38 +266,85 @@ export async function GET(request: NextRequest, context: RouteContext) {
     // Filter delete-for-me in app code (PostgREST uuid[] contains filters are unreliable).
     const list = pageRows.filter((m: any) => !isDeletedForUser(m?.deleted_for, user.id))
 
+    // Full pin banner payload only on the initial page. Cursor/offset pages only need
+    // is_pinned flags for rows in that page (keeps pagination cheap and stable).
+    const isInitialPage = !useCursor && page === 0 && keyword.length === 0
+    const pinnedBundlePromise = isInitialPage
+      ? loadPinnedMessagesForThread(serviceClient, threadId, user.id).catch(
+          (err: unknown) => {
+            console.error('loadPinnedMessagesForThread:', err)
+            return {
+              pins: [] as Array<{
+                message_id: string
+                pinned_by: string | null
+                pinned_at: string | null
+              }>,
+              pinned_messages: [] as Array<Record<string, unknown>>,
+              can_pin: false,
+            }
+          }
+        )
+      : Promise.resolve(null)
+
     if (list.length === 0) {
+      const pinnedBundle = await pinnedBundlePromise
       return jsonResponse({
         data: [],
         page,
         pageSize: limit,
         hasMore: false,
         nextCursor: null,
+        ...(pinnedBundle
+          ? {
+              pinned_messages: pinnedBundle.pinned_messages,
+              can_pin: pinnedBundle.can_pin,
+            }
+          : {}),
       })
     }
 
     const messageIds = list.map((m: any) => m.id)
-    const [readsRes, attachmentsRes, reactionsRes, starsRes] = await Promise.all([
-      serviceClient.from('message_reads').select('message_id, user_id').in('message_id', messageIds),
-      serviceClient
-        .from('message_attachments')
-        .select('id, message_id, file_name, file_size, file_type, file_url')
-        .in('message_id', messageIds),
-      serviceClient.from('message_reactions').select('message_id, emoji, user_id').in('message_id', messageIds),
-      serviceClient
-        .from('chat_message_stars')
-        .select('message_id')
-        .eq('user_id', user.id)
-        .in('message_id', messageIds),
-    ])
+    const [readsRes, attachmentsRes, reactionsRes, starsRes, pinnedBundle, pagePinsRes] =
+      await Promise.all([
+        serviceClient.from('message_reads').select('message_id, user_id').in('message_id', messageIds),
+        serviceClient
+          .from('message_attachments')
+          .select('id, message_id, file_name, file_size, file_type, file_url')
+          .in('message_id', messageIds),
+        serviceClient.from('message_reactions').select('message_id, emoji, user_id').in('message_id', messageIds),
+        serviceClient
+          .from('chat_message_stars')
+          .select('message_id')
+          .eq('user_id', user.id)
+          .in('message_id', messageIds),
+        pinnedBundlePromise,
+        // Lightweight pin flags for this page (also used when full bundle is skipped).
+        serviceClient
+          .from('chat_pinned_messages')
+          .select('message_id, pinned_by, pinned_at')
+          .eq('thread_id', threadId)
+          .in('message_id', messageIds),
+      ])
 
     if (reactionsRes.error) return errorResponse(reactionsRes.error.message, 400)
     if (starsRes.error) return errorResponse(starsRes.error.message, 400)
+    if (pagePinsRes.error) return errorResponse(pagePinsRes.error.message, 400)
 
     const starredMessageIds = new Set(
       (starsRes.data || [])
         .map((row: { message_id?: string }) => row.message_id)
         .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    )
+    const pinByMessageId = new Map(
+      (pagePinsRes.data || [])
+        .filter((row: { message_id?: string }) => typeof row.message_id === 'string')
+        .map((row: { message_id: string; pinned_by?: string; pinned_at?: string }) => [
+          row.message_id,
+          {
+            pinned_by: row.pinned_by ?? null,
+            pinned_at: row.pinned_at ?? null,
+          },
+        ])
     )
 
     const readByMessage = new Map<string, string[]>()
@@ -337,12 +385,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
           user_reacted: details.user_reacted,
         }))
         .sort((a, b) => b.count - a.count)
+      const pin = pinByMessageId.get(m.id)
       return sanitizeViewOnceMessage({
         ...m,
         read_by: filterReadByForViewer(readByMessage.get(m.id) || [], user.id, readRelationships),
         attachments: attachmentsByMessage.get(m.id) || [],
         reactions,
         is_starred: starredMessageIds.has(m.id),
+        is_pinned: Boolean(pin),
+        pinned_by: pin?.pinned_by ?? null,
+        pinned_at: pin?.pinned_at ?? null,
       })
     })
     // Preserve natural chat display (oldest -> newest) inside the fetched page.
@@ -359,6 +411,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
       pageSize: limit,
       hasMore,
       nextCursor,
+      ...(pinnedBundle
+        ? {
+            pinned_messages: pinnedBundle.pinned_messages,
+            can_pin: pinnedBundle.can_pin,
+          }
+        : {}),
     })
   } catch (error: any) {
     if (error.message === 'Unauthorized' || error.message === 'Missing Authorization header') {
