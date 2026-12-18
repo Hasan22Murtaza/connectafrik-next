@@ -77,6 +77,21 @@ export const familyService = {
       payload
     ),
 
+  createChildAccount: (
+    familyId: string,
+    payload: {
+      email: string
+      password: string
+      username: string
+      first_name: string
+      last_name: string
+      birthday: string
+      gender: string
+      custom_gender?: string
+    }
+  ) =>
+    apiClient.post<{ membership: FamilyMember }>(`/api/family/${familyId}/children`, payload),
+
   acceptInvitation: (id: string, token?: string) =>
     apiClient.post<{ membership: FamilyMember }>(`/api/family/invitations/${id}/accept`, {
       token,
@@ -142,6 +157,22 @@ export const familyService = {
       }>
     >(`/api/family/members/${memberId}/friend-requests`),
 
+  listFriends: (memberId: string) =>
+    apiClient.get<
+      Array<{
+        id: string
+        friend_id: string
+        friends_since: string
+        friend: { id: string; username: string | null; full_name: string | null; avatar_url: string | null } | null
+      }>
+    >(`/api/family/members/${memberId}/friends`),
+
   approveFriendRequest: (memberId: string, requestId: string) =>
     apiClient.post(`/api/family/members/${memberId}/friend-requests/${requestId}/approve`, {}),
+
+  rejectFriendRequest: (memberId: string, requestId: string) =>
+    apiClient.post(`/api/family/members/${memberId}/friend-requests/${requestId}/reject`, {}),
+
+  removeFriend: (memberId: string, friendUserId: string) =>
+    apiClient.delete(`/api/family/members/${memberId}/friends/${friendUserId}`),
 }

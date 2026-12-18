@@ -58,6 +58,7 @@ Notifications for:
 | Scope item | Status on `FamilyCircleAccounts` |
 | --- | --- |
 | Family create / invite / child–teen roles | Implemented |
+| Parent creates child account (email + password, no email verify) | Implemented |
 | Friend-request approval | Implemented |
 | Messaging / calling / groups / marketplace toggles | Implemented |
 | Screen-time limits, allowed window, bedtime | Implemented |
