@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "@/shared/icons";
+import { Phone, UserPlus, Video, X } from "@/shared/icons";
 import { apiClient } from "@/lib/api-client";
 import {
   formatChatParticipantRoleLabel,
@@ -11,8 +11,17 @@ import {
 import { chatUserIdsEqual } from "@/features/chat/services/supabaseMessagingService";
 import { fileUploadService } from "@/shared/services/fileUploadService";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 import { toast } from "react-hot-toast";
 import AddChatGroupMembersModal from "./AddChatGroupMembersModal";
+
+const NO_COVER_IMAGE = "/assets/images/no-cover.svg";
+
+function handleMediaPreviewError(event: React.SyntheticEvent<HTMLImageElement>) {
+  if (!event.currentTarget.src.endsWith(NO_COVER_IMAGE)) {
+    event.currentTarget.src = NO_COVER_IMAGE;
+  }
+}
 
 type GroupMember = {
   id: string;
@@ -40,7 +49,6 @@ interface GroupInfoDrawerProps {
   onClose: () => void;
   onVoiceCall: () => void;
   onVideoCall: () => void;
-  onSearchInChat: () => void;
   onOpenMediaGallery: () => void;
   onLeaveGroup: () => void;
   onMetaUpdated?: (meta: {
@@ -60,7 +68,6 @@ export default function GroupInfoDrawer({
   onClose,
   onVoiceCall,
   onVideoCall,
-  onSearchInChat,
   onOpenMediaGallery,
   onLeaveGroup,
   onMetaUpdated,
@@ -300,19 +307,13 @@ export default function GroupInfoDrawer({
 
   if (!open) return null;
 
-  const initial = (localName || "G").charAt(0).toUpperCase();
-
-  const actionBtn = (
-    label: string,
-    onClick: () => void,
-    disabled?: boolean
-  ) => (
+  const actionBtn = (label: string, icon: React.ReactNode, onClick: () => void) => (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
-      className="rounded-xl px-3.5 py-2 text-[13px] font-medium text-content-secondary transition hover:bg-surface-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex flex-col justify-center  items-center gap-1.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-content-secondary transition hover:bg-surface-hover hover:text-content"
     >
+      {icon}
       {label}
     </button>
   );
@@ -346,19 +347,11 @@ export default function GroupInfoDrawer({
                 }}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left"
               >
-                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-surface-secondary">
-                  {p.avatarUrl ? (
-                    <img
-                      src={p.avatarUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-content-secondary">
-                      {label.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                </div>
+                <UserAvatar
+                  name={label}
+                  imageUrl={p.avatarUrl}
+                  className="h-10 w-10"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-[15px] text-content">
@@ -483,19 +476,11 @@ export default function GroupInfoDrawer({
             {/* Profile */}
             <div className="bg-surface px-5 pb-5 pt-6 text-center">
               <div className="relative mx-auto h-[112px] w-[112px]">
-                <div className="h-full w-full overflow-hidden rounded-full bg-surface-secondary">
-                  {localBanner ? (
-                    <img
-                      src={localBanner}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-4xl font-semibold text-content-secondary">
-                      {initial}
-                    </div>
-                  )}
-                </div>
+                <UserAvatar
+                  name={localName || "Group"}
+                  imageUrl={localBanner}
+                  className="h-full w-full text-4xl"
+                />
                 {isAdmin ? (
                   <button
                     type="button"
@@ -576,20 +561,20 @@ export default function GroupInfoDrawer({
                 </button>
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-                {actionBtn("Voice call", () => {
+              <div className="mt-5 flex  items-center justify-center gap-1.5">
+                {actionBtn("Voice call", <Phone className="h-4 w-4" aria-hidden />, () => {
                   onClose();
                   onVoiceCall();
                 })}
-                {actionBtn("Video call", () => {
+                {actionBtn("Video call", <Video className="h-4 w-4" aria-hidden />, () => {
                   onClose();
                   onVideoCall();
                 })}
-                {actionBtn("Add", () => setShowAddMembers(true), !isAdmin)}
-                {actionBtn("Search", () => {
-                  onClose();
-                  onSearchInChat();
-                })}
+                {isAdmin
+                  ? actionBtn("Add friends", <UserPlus className="h-4 w-4" aria-hidden />, () =>
+                      setShowAddMembers(true)
+                    )
+                  : null}
               </div>
             </div>
 
@@ -621,9 +606,10 @@ export default function GroupInfoDrawer({
                       {item.kind === "video" ? (
                         <div className="relative h-full w-full">
                           <img
-                            src={item.thumbnail_url || item.url}
+                            src={item.thumbnail_url || item.url || NO_COVER_IMAGE}
                             alt=""
                             className="h-full w-full object-cover"
+                            onError={handleMediaPreviewError}
                           />
                           <span className="absolute bottom-1 right-1 rounded bg-black/55 px-1 py-0.5 text-[9px] font-medium uppercase tracking-wide text-white">
                             Video
@@ -631,9 +617,10 @@ export default function GroupInfoDrawer({
                         </div>
                       ) : (
                         <img
-                          src={item.thumbnail_url || item.url}
+                          src={item.thumbnail_url || item.url || NO_COVER_IMAGE}
                           alt=""
                           className="h-full w-full object-cover"
+                          onError={handleMediaPreviewError}
                         />
                       )}
                     </div>
@@ -673,7 +660,7 @@ export default function GroupInfoDrawer({
                 disabled={leavingGroup}
                 className="w-full px-5 py-3.5 text-left text-[15px] font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-500/10"
               >
-                {leavingGroup ? "Leaving…" : "Leave group"}
+                {leavingGroup ? "Exiting…" : "Exit group"}
               </button>
             </div>
           </>

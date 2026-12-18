@@ -15,7 +15,8 @@ import {
   MessageCircle,
   ChevronDown,
   Eye,
-  Link2
+  Link2,
+  Loader2
 } from '@/shared/icons'
 import {
   Story,
@@ -54,6 +55,7 @@ const STORY_DURATION = {
   VIDEO: 15000,
   LINK: 8000,
 } as const
+const VIDEO_LOADING_INDICATOR_DELAY = 500
 
 const QUICK_REACTIONS = [
   { type: 'like', emoji: '👍' },
@@ -92,6 +94,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const [isPaused, setIsPaused] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [isVideoLoading, setIsVideoLoading] = useState(false)
+  const [showVideoLoader, setShowVideoLoader] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [activeReaction, setActiveReaction] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
@@ -244,6 +248,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     progressRef.current = 0
     progressAtPauseRef.current = 0
     setIsVideoPlaying(false)
+    setIsVideoLoading(currentStory.media_type === 'video' && Boolean(currentStory.media_url))
+    setShowVideoLoader(false)
     setIsPaused(false)
     setShowMenu(false)
     setReplyText('')
@@ -301,6 +307,19 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       active = false
     }
   }, [isOpen, currentStory, user, storyLink])
+
+  useEffect(() => {
+    if (!isOpen || !isVideoLoading || isPaused) {
+      setShowVideoLoader(false)
+      return
+    }
+
+    const timeout = window.setTimeout(
+      () => setShowVideoLoader(true),
+      VIDEO_LOADING_INDICATOR_DELAY
+    )
+    return () => window.clearTimeout(timeout)
+  }, [isOpen, currentStory?.id, isPaused, isVideoLoading])
 
   useEffect(() => {
     if (!isOpen || !storyLink?.url) {
@@ -676,53 +695,75 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                 )}
               </div>
             ) : currentStory.media_type === 'video' && currentStreamUrl ? (
-              <video
-                ref={videoRef}
-                src={isHlsUrl(currentStreamUrl) ? undefined : currentStreamUrl}
-                poster={storyThumbnail || undefined}
-                className="absolute inset-0 w-full h-full object-contain"
-                autoPlay
-                loop
-                muted={isMuted || !isVideoPlaying}
-                playsInline
-                preload={resolveVideoPreload('story', { isActive: true })}
-                onLoadedMetadata={(event) => {
-                  const duration = event.currentTarget.duration
-                  if (!Number.isFinite(duration) || duration <= 0) return
-                  const durationMs = Math.min(duration, 60) * 1000
-                  storyDuration.current = durationMs
-                  progressStartedAtRef.current = Date.now() - (progressRef.current / 100) * durationMs
-                }}
-                onCanPlay={(event) => {
-                  const video = event.currentTarget
-                  if (isPaused || !video.paused) return
-                  video.muted = true
-                  void video.play().catch((error: unknown) => {
-                    console.warn('Story video playback could not start:', error)
-                  })
-                }}
-                onPlaying={() => {
-                  videoRetryRef.current = 0
-                  setIsVideoPlaying(true)
-                }}
-                onWaiting={() => setIsVideoPlaying(false)}
-                onStalled={() => setIsVideoPlaying(false)}
-                onPause={() => setIsVideoPlaying(false)}
-                onError={() => {
-                  setIsVideoPlaying(false)
-                  const video = videoRef.current
-                  if (
-                    !video ||
-                    (isHlsUrl(currentStreamUrl) && !canPlayHlsNatively(video)) ||
-                    videoRetryRef.current >= 12
-                  ) return
-                  videoRetryRef.current += 1
-                  void retryVideoLoad(video, {
-                    maxAttempts: 1,
-                    baseDelayMs: Math.min(videoRetryRef.current * 1000, 5000),
-                  })
-                }}
-              />
+              <>
+                <video
+                  ref={videoRef}
+                  src={isHlsUrl(currentStreamUrl) ? undefined : currentStreamUrl}
+                  poster={storyThumbnail || undefined}
+                  className="absolute inset-0 w-full h-full object-contain"
+                  autoPlay
+                  loop
+                  muted={isMuted}
+                  playsInline
+                  preload={resolveVideoPreload('story', { isActive: true })}
+                  onLoadedMetadata={(event) => {
+                    const duration = event.currentTarget.duration
+                    if (!Number.isFinite(duration) || duration <= 0) return
+                    const durationMs = Math.min(duration, 60) * 1000
+                    storyDuration.current = durationMs
+                    progressStartedAtRef.current = Date.now() - (progressRef.current / 100) * durationMs
+                  }}
+                  onCanPlay={(event) => {
+                    const video = event.currentTarget
+                    if (isPaused || !video.paused) return
+                    void video.play().catch((error: unknown) => {
+                      console.warn('Story video playback could not start:', error)
+                    })
+                  }}
+                  onPlaying={() => {
+                    videoRetryRef.current = 0
+                    setIsVideoPlaying(true)
+                    setIsVideoLoading(false)
+                    setShowVideoLoader(false)
+                  }}
+                  onWaiting={() => {
+                    setIsVideoPlaying(false)
+                    setIsVideoLoading(true)
+                  }}
+                  onStalled={() => {
+                    setIsVideoPlaying(false)
+                    setIsVideoLoading(true)
+                  }}
+                  onPause={() => setIsVideoPlaying(false)}
+                  onError={() => {
+                    setIsVideoPlaying(false)
+                    setIsVideoLoading(true)
+                    const video = videoRef.current
+                    if (
+                      !video ||
+                      (isHlsUrl(currentStreamUrl) && !canPlayHlsNatively(video)) ||
+                      videoRetryRef.current >= 12
+                    ) return
+                    videoRetryRef.current += 1
+                    void retryVideoLoad(video, {
+                      maxAttempts: 1,
+                      baseDelayMs: Math.min(videoRetryRef.current * 1000, 5000),
+                    })
+                  }}
+                />
+                {showVideoLoader && !isPaused && (
+                  <div
+                    role="status"
+                    aria-label="Preparing video"
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                  >
+                    <div className="flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-sm">
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <span>Preparing video...</span>
+                    </div>
+                  </div>
+                )}
+              </>
             ) : currentStory.media_type === 'video' ? (
               <div className="absolute inset-0 flex items-center justify-center bg-black text-sm text-white/70">
                 Video unavailable
@@ -778,21 +819,6 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                     className={`h-full rounded-full transition-all duration-100 ${chromeBarFill}`}
                     style={{ width: idx < currentIndex ? '100%' : idx === currentIndex ? `${progress}%` : '0%' }}
                   />
-                  {idx === currentIndex &&
-                    currentStory.media_type === 'video' &&
-                    !isVideoPlaying &&
-                    !isPaused && (
-                      <div
-                        role="status"
-                        aria-label="Loading video"
-                        className="pointer-events-none absolute inset-0"
-                        style={{
-                          backgroundImage: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)',
-                          backgroundSize: '200% 100%',
-                          animation: 'shimmer 1.5s ease-in-out infinite',
-                        }}
-                      />
-                    )}
                 </div>
               ))}
             </div>

@@ -321,6 +321,9 @@
 .dark .chat-theme-surface .chat-messages-pane {
   background-color: var(--chat-wallpaper-color, var(--surface-canvas));
 }
+.dark .chat-theme-surface.chat-theme-default-wallpaper .chat-messages-pane {
+  background-color: var(--surface-canvas);
+}
 .chat-theme-surface .chat-messages-pane::before {
   content: "";
   pointer-events: none;
@@ -342,14 +345,23 @@
   color: var(--chat-date-text, #54656f);
   border-color: var(--chat-date-border, #e9edef);
 }
-.chat-theme-surface .chat-composer-themed {
-  background-color: var(--chat-composer-bg, #f0f2f5);
+.dark .chat-date-chip {
+  background-color: var(--surface-secondary);
+  color: var(--content-secondary);
+  border-color: var(--border-strong);
 }
+
 .chat-theme-surface .chat-composer-input-themed {
   background-color: var(--chat-composer-input-bg, #ffffff);
 }
+.dark .chat-theme-surface .chat-composer-input-themed {
+  background-color: var(--surface-secondary);
+}
 .chat-theme-surface .chat-composer-icon-themed {
   color: var(--chat-composer-icon, #54656f);
+}
+.dark .chat-theme-surface .chat-composer-icon-themed {
+  color: var(--content-primary);
 }
 .chat-theme-surface .chat-composer-icon-themed.chat-composer-icon-active {
   color: var(--interactive-primary);
@@ -387,6 +399,42 @@
 }
 .chat-reply-in .chat-reply-body {
   color: var(--chat-bubble-in-reply-body, #667781);
+  text-wrap: auto;
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own {
+  --chat-bubble-own-file: #3b2a22;
+  --chat-bubble-own-file-hover: #4a342a;
+  background-color: #3b2a22;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in {
+  background-color: var(--surface-tertiary);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own .chat-rt-content,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own .chat-msg-text,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in .chat-rt-content,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in .chat-msg-text {
+  color: #ffffff;
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own .chat-msg-meta,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in .chat-msg-meta {
+  color: rgba(255, 255, 255, 0.75);
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own .chat-reply-own,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in .chat-reply-in {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-left-color: rgba(255, 255, 255, 0.45);
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own .chat-reply-title,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in .chat-reply-title {
+  color: #ffffff;
+}
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-own .chat-reply-body,
+.dark .chat-theme-surface.chat-theme-default-bubbles .chat-bubble-in .chat-reply-body {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* Compact typography for /chat page only (does not affect dock chat or other routes) */

@@ -142,7 +142,7 @@ const LeftSidebar = () => {
       }}
     >
       <div
-        className={`flex h-full flex-col border-r border-[#e4e6eb] dark:border-[#415474] bg-white ${
+        className={`flex h-full flex-col border-r border-[#E9ECEF] dark:border-border bg-white ${
           hoverExpanded
             ? "absolute inset-y-0 left-0 z-40 w-48 shadow-lg"
             : "relative w-full"
@@ -197,7 +197,7 @@ const LeftSidebar = () => {
 
         <div
           ref={controlRef}
-          className="relative shrink-0 border-t border-[#e4e6eb] p-2 dark:border-[#415474]"
+          className="relative shrink-0 border-t border-[#E9ECEF]  dark:border-border"
         >
           <button
             type="button"

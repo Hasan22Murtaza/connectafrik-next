@@ -557,7 +557,7 @@ const ChatRichTextEditor = forwardRef<ChatRichTextEditorHandle, ChatRichTextEdit
               contentEditable={!disabled}
               suppressContentEditableWarning
               spellCheck
-              className={`chat-rt-editor max-h-32 min-h-[40px] w-full overflow-y-auto overflow-x-hidden bg-transparent px-1 py-2 text-[15px] leading-snug text-content outline-none focus:outline-none empty:before:content-[''] sm:max-h-40 ${editorClassName}`}
+              className={`chat-rt-editor max-h-32 min-h-[36px] w-full overflow-y-auto overflow-x-hidden bg-transparent px-1 py-2 text-[15px] leading-snug text-content outline-none focus:outline-none empty:before:content-[''] sm:max-h-40 ${editorClassName}`}
               style={{ minHeight: `${Math.max(1, minRows) * 24 + 16}px` }}
               onFocus={() => {
                 if (blurHideTimer.current) {

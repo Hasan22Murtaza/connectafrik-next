@@ -14,7 +14,9 @@ import type { ChatParticipant } from "@/shared/types/chat";
 import { toast } from "react-hot-toast";
 import { ChatRichTextPreview, stripMarkdown } from "@/features/chat/richtext";
 import { extractCribsTalkPostId, extractFirstUrl, extractStickerUrl } from "./messageMediaUtils";
+import { useChatDraft } from "@/features/chat/hooks/useChatDraft";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
+import UserAvatar from "@/shared/components/ui/UserAvatar";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
 import type { ChatListRow } from "@/lib/chat/chatLists";
@@ -29,7 +31,34 @@ function getThreadPreview(content: string): string {
   return content;
 }
 
-function ThreadPreview({ content }: { content: string }) {
+function ThreadPreview({
+  content,
+  threadId,
+  userId,
+  activeThreadId,
+  emptyText,
+}: {
+  content: string;
+  threadId: string;
+  userId?: string;
+  activeThreadId?: string;
+  emptyText?: string;
+}) {
+  const [draft] = useChatDraft(threadId, userId);
+  const draftPreview =
+    threadId === activeThreadId
+      ? ""
+      : stripMarkdown(draft).replace(/\s+/g, " ").trim();
+  if (draftPreview) {
+    return (
+      <span className="block truncate">
+        <span className="font-semibold text-orange-500">Draft: </span>
+        {draftPreview}
+      </span>
+    );
+  }
+  if (!content.trim()) return emptyText ? <span>{emptyText}</span> : null;
+
   const preview = getThreadPreview(content);
   if (extractFirstUrl(preview)) {
     return <span className="block truncate">{stripMarkdown(preview)}</span>;
@@ -56,14 +85,6 @@ function isGroupThread(thread: ChatThread, currentUserId?: string): boolean {
     others.length > 1 ||
     Boolean((thread as { isGroup?: boolean }).isGroup)
   );
-}
-
-function getAvatarInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length > 1) {
-    return words.slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-  }
-  return (words[0] || "U").slice(0, 2).toUpperCase();
 }
 
 /** Pinned-first, then most-recent activity. Mirrors the main thread list ordering. */
@@ -1365,15 +1386,7 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-start gap-3 border-b border-border-subtle px-3 py-3 text-left opacity-80 transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-tertiary font-semibold text-content-secondary">
-                        {getAvatarInitials(displayName)}
-                      </div>
-                    )}
-                  </div>
+                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                   <div className="min-w-0 flex-1">
                     <p className={`truncate text-[14px] ${selected ? "text-content" : "text-content"}`}>{displayName}</p>
                     <p className="truncate text-xs text-content-secondary">Blocked · tap to manage</p>
@@ -1449,15 +1462,7 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                        {getAvatarInitials(displayName)}
-                      </div>
-                    )}
-                  </div>
+                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`min-w-0 truncate text-base ${selected ? "text-content" : "text-content"}`}>{displayName}</span>
@@ -1511,8 +1516,14 @@ export default function ChatSidebar({
                       <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
                       
                         <p className="truncate text-sm text-content-secondary">
-                          {sessionUnlocked && thread.last_message_preview ? (
-                            <ThreadPreview content={thread.last_message_preview} />
+                          {sessionUnlocked ? (
+                            <ThreadPreview
+                              content={thread.last_message_preview || ""}
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                              emptyText="Locked chat"
+                            />
                           ) : (
                             "Locked chat"
                           )}
@@ -1570,22 +1581,7 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                      {getAvatarInitials(displayName || "User")}
-
-                      {avatarUrl && (
-                        <img
-                          src={avatarUrl}
-                          alt=""
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                          className="absolute inset-0 h-12 w-12 rounded-full object-cover"
-                        />
-                      )}
-                    </div>
-                  </div>
+                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`text-[15px] font-medium ${selected ? "text-content" : "text-content"}`}>
@@ -1676,13 +1672,13 @@ export default function ChatSidebar({
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
                         ) : (
-                          <>
-                            {thread.last_message_preview ? (
-                              <ThreadPreview content={thread.last_message_preview} />
-                            ) : (
-                              "Tap to open chat"
-                            )}
-                          </>
+                          <ThreadPreview
+                            content={thread.last_message_preview || ""}
+                            threadId={thread.id}
+                            userId={currentUser?.id}
+                            activeThreadId={selectedThreadId}
+                            emptyText="Tap to open chat"
+                          />
                         )}
                       </p>
 
@@ -1743,15 +1739,12 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <div className="h-12 w-12 shrink-0">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
-                    ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary-100 font-semibold text-orange-500">
-                        {getAvatarInitials(displayName)}
-                      </div>
-                    )}
-                  </div>
+                  <UserAvatar
+                    name={displayName}
+                    imageUrl={avatarUrl}
+                    className="h-12 w-12"
+                    roundedClassName="rounded-lg"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className={`min-w-0 truncate text-[15px] ${selected ? "text-content" : "text-content"}`}>{displayName}</p>
@@ -1769,10 +1762,14 @@ export default function ChatSidebar({
                       >
                         {activeCall ? (
                           `● ${activeCall.callType === "video" ? "Video" : "Audio"} call · ${activeCall.participantCount} in call`
-                        ) : thread.last_message_preview ? (
-                          <ThreadPreview content={thread.last_message_preview} />
                         ) : (
-                          "Tap to open chat"
+                          <ThreadPreview
+                            content={thread.last_message_preview || ""}
+                            threadId={thread.id}
+                            userId={currentUser?.id}
+                            activeThreadId={selectedThreadId}
+                            emptyText="Tap to open chat"
+                          />
                         )}
                       </p>
                       {thread.unread_count > 0 ? (
@@ -1848,19 +1845,7 @@ export default function ChatSidebar({
                             : "bg-transparent hover:bg-surface-hover"
                         }`}
                       >
-                        <div className="relative h-12 w-12 shrink-0">
-                          <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                            {getAvatarInitials(displayName)}
-                            {avatarUrl ? (
-                              <img
-                                src={avatarUrl}
-                                alt=""
-                                onError={(e) => e.currentTarget.remove()}
-                                className="absolute inset-0 h-12 w-12 rounded-full object-cover"
-                              />
-                            ) : null}
-                          </div>
-                        </div>
+                        <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-[15px] font-medium text-content">
@@ -1868,11 +1853,13 @@ export default function ChatSidebar({
                             </span>
                           </div>
                           <p className="truncate text-sm text-content-secondary">
-                            {thread.last_message_preview ? (
-                              <ThreadPreview content={thread.last_message_preview} />
-                            ) : (
-                              "Favourite chat"
-                            )}
+                            <ThreadPreview
+                              content={thread.last_message_preview || ""}
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                              emptyText="Favourite chat"
+                            />
                           </p>
                         </div>
                       </div>
@@ -1911,20 +1898,7 @@ export default function ChatSidebar({
                     className={`group cursor-pointer relative flex w-full items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                       }`}
                   >
-                    <div className="h-12 w-12 shrink-0">
-                      <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 font-semibold text-orange-500">
-                        {getAvatarInitials(displayName)}
-
-                        {avatarUrl && (
-                          <img
-                            src={avatarUrl}
-                            alt=""
-                            onError={(e) => e.currentTarget.remove()}
-                            className="absolute inset-0 h-12 w-12 rounded-full object-cover"
-                          />
-                        )}
-                      </div>
-                    </div>
+                    <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className={`min-w-0 truncate text-[15px] ${selected ? "text-content" : "text-content"}`}>{displayName}</span>
@@ -2009,9 +1983,20 @@ export default function ChatSidebar({
                           {activeCall ? (
                             `● ${activeCall.callType === 'video' ? 'Video' : 'Audio'} call · ${activeCall.participantCount} in call`
                           ) : thread.last_message_preview ? (
-                            <ThreadPreview content={thread.last_message_preview} />
+                            <ThreadPreview
+                              content={thread.last_message_preview}
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                            />
                           ) : (
-                            "Tap to open chat"
+                            <ThreadPreview
+                              content=""
+                              threadId={thread.id}
+                              userId={currentUser?.id}
+                              activeThreadId={selectedThreadId}
+                              emptyText="Tap to open chat"
+                            />
                           )}
                         </p>
                         <span
