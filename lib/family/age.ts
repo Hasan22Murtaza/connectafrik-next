@@ -1,6 +1,9 @@
 import type { FamilyMemberRole } from '@/shared/types/family'
 import { isChildOrTeenRole } from './auth'
 
+/** Min age to create a self-serve CribsTalk account (Terms of Service). */
+export const SIGNUP_MIN_AGE = 13
+
 /** Min age to create a family / open Family settings. */
 export const FAMILY_PARENT_MIN_AGE = 18
 
@@ -31,6 +34,16 @@ export function ageFromBirthday(
   }
   return age >= 0 ? age : null
 }
+
+export function meetsSignupMinAge(
+  birthday: string | null | undefined,
+  now: Date = new Date()
+): boolean {
+  const age = ageFromBirthday(birthday, now)
+  return age !== null && age >= SIGNUP_MIN_AGE
+}
+
+export const SIGNUP_AGE_ERROR = 'Oops! Please use a valid age to sign up.'
 
 export function isAdultForFamily(
   birthday: string | null | undefined,

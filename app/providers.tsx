@@ -7,6 +7,7 @@ import { ChatThemeProvider } from '@/features/chat/theme'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
 import { ThemedToaster } from '@/shared/components/theme/ThemedToaster'
 import ScreenTimeGate from '@/features/family/components/ScreenTimeGate'
+import BirthdayGate from '@/features/profile/components/BirthdayGate'
 import SignupEmailConfirmHandler from './components/SignupEmailConfirmHandler'
 import DeepLinkHandler from './components/DeepLinkHandler'
 
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <SignupEmailConfirmHandler />
             <DeepLinkHandler />
             {children}
+            <BirthdayGate />
             <ScreenTimeGate />
             <ThemedToaster />
           </ChatThemeProvider>
