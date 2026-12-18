@@ -278,6 +278,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
                 message_id: string
                 pinned_by: string | null
                 pinned_at: string | null
+                expires_at: string | null
               }>,
               pinned_messages: [] as Array<Record<string, unknown>>,
               can_pin: false,
@@ -321,7 +322,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         // Lightweight pin flags for this page (also used when full bundle is skipped).
         serviceClient
           .from('chat_pinned_messages')
-          .select('message_id, pinned_by, pinned_at')
+          .select('message_id, pinned_by, pinned_at, expires_at')
           .eq('thread_id', threadId)
           .in('message_id', messageIds),
       ])
@@ -335,16 +336,34 @@ export async function GET(request: NextRequest, context: RouteContext) {
         .map((row: { message_id?: string }) => row.message_id)
         .filter((id): id is string => typeof id === 'string' && id.length > 0)
     )
+    const nowMs = Date.now()
     const pinByMessageId = new Map(
       (pagePinsRes.data || [])
-        .filter((row: { message_id?: string }) => typeof row.message_id === 'string')
-        .map((row: { message_id: string; pinned_by?: string; pinned_at?: string }) => [
-          row.message_id,
-          {
-            pinned_by: row.pinned_by ?? null,
-            pinned_at: row.pinned_at ?? null,
-          },
-        ])
+        .filter((row: { message_id?: string; expires_at?: string | null }) => {
+          if (typeof row.message_id !== 'string') return false
+          if (
+            typeof row.expires_at === 'string' &&
+            Date.parse(row.expires_at) <= nowMs
+          ) {
+            return false
+          }
+          return true
+        })
+        .map(
+          (row: {
+            message_id: string
+            pinned_by?: string
+            pinned_at?: string
+            expires_at?: string | null
+          }) => [
+            row.message_id,
+            {
+              pinned_by: row.pinned_by ?? null,
+              pinned_at: row.pinned_at ?? null,
+              expires_at: row.expires_at ?? null,
+            },
+          ]
+        )
     )
 
     const readByMessage = new Map<string, string[]>()
@@ -395,6 +414,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         is_pinned: Boolean(pin),
         pinned_by: pin?.pinned_by ?? null,
         pinned_at: pin?.pinned_at ?? null,
+        pin_expires_at: pin?.expires_at ?? null,
       })
     })
     // Preserve natural chat display (oldest -> newest) inside the fetched page.

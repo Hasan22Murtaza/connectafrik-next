@@ -14,6 +14,14 @@ function formatPinnedDate(iso: string | undefined): string {
   return format(date, "MMM d, yyyy");
 }
 
+function formatPinExpiry(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) return null;
+  if (isToday(date)) return `until ${format(date, "h:mm a")}`;
+  return `until ${format(date, "MMM d")}`;
+}
+
 function previewForPinnedMessage(message: ChatMessage): string {
   if (message.e2ee_version === 2 || message.e2ee_version === 3) {
     if (message.e2ee_locked || !message.content?.trim() || message.content === "Encrypted message") {
@@ -89,6 +97,7 @@ export default function PinnedMessagesBar({
   })();
   const preview = latest ? previewForPinnedMessage(latest) : "";
   const dateLabel = formatPinnedDate(latest?.created_at);
+  const expiryLabel = formatPinExpiry(latest?.pin_expires_at);
   const multi = ordered.length > 1;
 
   return (
@@ -132,6 +141,11 @@ export default function PinnedMessagesBar({
                   {dateLabel ? (
                     <span className="shrink-0 font-normal text-content-tertiary">
                       · {dateLabel}
+                    </span>
+                  ) : null}
+                  {expiryLabel ? (
+                    <span className="shrink-0 font-normal text-content-tertiary">
+                      · {expiryLabel}
                     </span>
                   ) : null}
                 </span>

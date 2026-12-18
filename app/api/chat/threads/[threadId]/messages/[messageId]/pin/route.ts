@@ -6,8 +6,10 @@ import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import {
   MAX_PINNED_MESSAGES_PER_THREAD,
   canPinMessagesInThread,
+  computePinExpiresAt,
   insertPinSystemMessage,
   isPinnableMessageType,
+  normalizePinDurationSec,
 } from '@/lib/chat/chatPinnedMessages'
 
 type RouteContext = { params: Promise<{ threadId: string; messageId: string }> }
@@ -53,6 +55,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
         : {}
     const isViewOnce = message.view_once === true || meta.view_once === true
 
+    let pinExpiresAt: string | null = null
+
     if (pinned) {
       if (isViewOnce) {
         return errorResponse('View-once messages cannot be pinned', 400)
@@ -61,12 +65,34 @@ export async function POST(request: NextRequest, context: RouteContext) {
         return errorResponse('This message type cannot be pinned', 400)
       }
 
-      const { count, error: countError } = await serviceClient
+      const durationSec = normalizePinDurationSec(
+        body.duration_sec ?? body.durationSec ?? 0
+      )
+      if (durationSec === null) {
+        return errorResponse('duration_sec must be 24 hours, 7 days, or Always (0)', 400)
+      }
+      pinExpiresAt = computePinExpiresAt(durationSec)
+
+      const nowIso = new Date().toISOString()
+      await serviceClient
         .from('chat_pinned_messages')
-        .select('id', { count: 'exact', head: true })
+        .delete()
+        .eq('thread_id', threadId)
+        .not('expires_at', 'is', null)
+        .lte('expires_at', nowIso)
+
+      const { data: activePins, error: countError } = await serviceClient
+        .from('chat_pinned_messages')
+        .select('id, expires_at')
         .eq('thread_id', threadId)
 
       if (countError) return errorResponse(countError.message, 400)
+      const nowMs = Date.parse(nowIso)
+      const activeCount = (activePins || []).filter((row) => {
+        if (!row.expires_at) return true
+        const ms = Date.parse(row.expires_at)
+        return Number.isFinite(ms) && ms > nowMs
+      }).length
 
       const { data: alreadyPinned } = await serviceClient
         .from('chat_pinned_messages')
@@ -75,7 +101,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         .eq('message_id', messageId)
         .maybeSingle()
 
-      if (!alreadyPinned && (count ?? 0) >= MAX_PINNED_MESSAGES_PER_THREAD) {
+      if (!alreadyPinned && activeCount >= MAX_PINNED_MESSAGES_PER_THREAD) {
         return errorResponse(
           `You can pin up to ${MAX_PINNED_MESSAGES_PER_THREAD} messages. Unpin one first.`,
           400
@@ -88,6 +114,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
           message_id: messageId,
           pinned_by: user.id,
           pinned_at: new Date().toISOString(),
+          expires_at: pinExpiresAt,
         },
         { onConflict: 'thread_id,message_id' }
       )
@@ -111,6 +138,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return jsonResponse({
       message_id: messageId,
       is_pinned: pinned,
+      pin_expires_at: pinned ? pinExpiresAt : null,
       system_message: systemMessage,
     })
   } catch (error: unknown) {

@@ -86,6 +86,8 @@ export interface ChatMessage {
   is_pinned?: boolean
   pinned_at?: string | null
   pinned_by?: string | null
+  /** When set, the pin auto-removes after this time. Null/undefined = Always. */
+  pin_expires_at?: string | null
   view_once?: boolean
   view_once_opened?: boolean
   view_once_opened_at?: string | null
@@ -1047,6 +1049,12 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
     is_pinned: Boolean(message.is_pinned),
     pinned_at: typeof message.pinned_at === 'string' ? message.pinned_at : null,
     pinned_by: typeof message.pinned_by === 'string' ? message.pinned_by : null,
+    pin_expires_at:
+      typeof message.pin_expires_at === 'string'
+        ? message.pin_expires_at
+        : typeof message.expires_at_pin === 'string'
+          ? message.expires_at_pin
+          : null,
     ciphertext: message.ciphertext ?? null,
     sender_device_id: message.sender_device_id ?? null,
     e2ee_version: message.e2ee_version ?? null,
@@ -1541,10 +1549,12 @@ export const supabaseMessagingService = {
   async setMessagePinned(
     threadId: string,
     messageId: string,
-    pinned: boolean
+    pinned: boolean,
+    options?: { durationSec?: number }
   ): Promise<{
     message_id: string
     is_pinned: boolean
+    pin_expires_at?: string | null
     system_message?: ChatMessage | null
   }> {
     if (!threadId?.trim() || !messageId?.trim()) {
@@ -1553,8 +1563,12 @@ export const supabaseMessagingService = {
     const res = await apiClient.post<{
       message_id: string
       is_pinned: boolean
+      pin_expires_at?: string | null
       system_message?: Record<string, unknown> | null
-    }>(`/api/chat/threads/${threadId}/messages/${messageId}/pin`, { pinned })
+    }>(`/api/chat/threads/${threadId}/messages/${messageId}/pin`, {
+      pinned,
+      ...(pinned ? { duration_sec: options?.durationSec ?? 0 } : {}),
+    })
     const systemRaw = res?.system_message
     const systemMessage = systemRaw && (systemRaw as { id?: string }).id
       ? await showStoredMessage(systemRaw)
@@ -1565,6 +1579,7 @@ export const supabaseMessagingService = {
     return {
       message_id: res?.message_id || messageId,
       is_pinned: Boolean(res?.is_pinned),
+      pin_expires_at: res?.pin_expires_at ?? null,
       system_message: systemMessage,
     }
   },

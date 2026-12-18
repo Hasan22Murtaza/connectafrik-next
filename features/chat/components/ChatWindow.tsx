@@ -107,9 +107,13 @@ import {
   formatChatParticipantRoleLabel,
   isChatAdminRole,
 } from "@/lib/chat/chatThreadAdmin";
-import { isPinnableMessageType } from "@/lib/chat/chatPinnedMessages";
+import {
+  isPinnableMessageType,
+  type PinDurationSec,
+} from "@/lib/chat/chatPinnedMessages";
 import ChatAttachmentMenu from "./ChatAttachmentMenu";
 import GroupInfoDrawer from "./GroupInfoDrawer";
+import PinDurationModal from "./PinDurationModal";
 import PinnedMessagesBar from "./PinnedMessagesBar";
 import UserInfoDrawer from "./UserInfoDrawer";
 import AddChatGroupMembersModal from "./AddChatGroupMembersModal";
@@ -952,6 +956,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [pinnedLoading, setPinnedLoading] = useState(false);
   const [pinnedError, setPinnedError] = useState<string | null>(null);
   const [serverCanPin, setServerCanPin] = useState<boolean | null>(null);
+  const [pinDurationMessage, setPinDurationMessage] =
+    useState<ChatMessage | null>(null);
+  const [pinDurationSaving, setPinDurationSaving] = useState(false);
   const [showMediaGallery, setShowMediaGallery] = useState(false);
   const [showParticipantsList, setShowParticipantsList] = useState(false);
   const [showUserInfo, setShowUserInfo] = useState(false);
@@ -1071,6 +1078,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setPinnedMessages([]);
     setPinnedError(null);
     setServerCanPin(null);
+    setPinDurationMessage(null);
+    setPinDurationSaving(false);
   }, [threadId]);
 
   // Sync hasMore from the initial page-0 load; never assume older pages exist.
@@ -3516,6 +3525,67 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     return isCurrentUserGroupAdmin;
   }, [serverCanPin, isGroupThread, isCurrentUserGroupAdmin]);
 
+  const applyPinChange = useCallback(
+    async (
+      message: ChatMessage,
+      nextPinned: boolean,
+      durationSec: PinDurationSec = 0
+    ) => {
+      const nowIso = new Date().toISOString();
+      const previousPinned = pinnedMessages;
+      const expiresAt =
+        nextPinned && durationSec > 0
+          ? new Date(Date.now() + durationSec * 1000).toISOString()
+          : null;
+
+      setPinnedMessages((prev) => {
+        if (nextPinned) {
+          const existing = prev.find((m) => m.id === message.id);
+          if (existing) {
+            return [
+              {
+                ...existing,
+                is_pinned: true,
+                pinned_at: nowIso,
+                pinned_by: currentUser?.id ?? null,
+                pin_expires_at: expiresAt,
+              },
+              ...prev.filter((m) => m.id !== message.id),
+            ];
+          }
+          return [
+            {
+              ...message,
+              is_pinned: true,
+              pinned_at: nowIso,
+              pinned_by: currentUser?.id ?? null,
+              pin_expires_at: expiresAt,
+            },
+            ...prev,
+          ];
+        }
+        return prev.filter((m) => m.id !== message.id);
+      });
+
+      try {
+        await supabaseMessagingService.setMessagePinned(
+          threadId,
+          message.id,
+          nextPinned,
+          nextPinned ? { durationSec } : undefined
+        );
+        toast.success(nextPinned ? "Message pinned" : "Message unpinned");
+      } catch (error: unknown) {
+        setPinnedMessages(previousPinned);
+        toast.error(
+          error instanceof Error ? error.message : "Could not update pin"
+        );
+        throw error;
+      }
+    },
+    [pinnedMessages, currentUser?.id, threadId]
+  );
+
   const handleTogglePin = useCallback(
     async (message: ChatMessage) => {
       if (!message?.id || message.id.startsWith("optimistic:")) return;
@@ -3533,68 +3603,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         return;
       }
 
-      const nextPinned = !currentlyPinned;
+      if (!currentlyPinned) {
+        setPinDurationMessage(message);
+        return;
+      }
+
       const confirmed = await confirm({
-        title: nextPinned ? "Pin message" : "Unpin message",
-        message: nextPinned
-          ? "Pin this message so everyone in the chat can find it quickly?"
-          : "Remove this pin? The original message will stay in the chat.",
-        confirmLabel: nextPinned ? "Pin" : "Unpin",
+        title: "Unpin message",
+        message: "Remove this pin? The original message will stay in the chat.",
+        confirmLabel: "Unpin",
         variant: "primary",
       });
       if (!confirmed) return;
-
-      const nowIso = new Date().toISOString();
-      const previousPinned = pinnedMessages;
-      setPinnedMessages((prev) => {
-        if (nextPinned) {
-          const existing = prev.find((m) => m.id === message.id);
-          if (existing) {
-            return [
-              {
-                ...existing,
-                is_pinned: true,
-                pinned_at: nowIso,
-                pinned_by: currentUser?.id ?? null,
-              },
-              ...prev.filter((m) => m.id !== message.id),
-            ];
-          }
-          return [
-            {
-              ...message,
-              is_pinned: true,
-              pinned_at: nowIso,
-              pinned_by: currentUser?.id ?? null,
-            },
-            ...prev,
-          ];
-        }
-        return prev.filter((m) => m.id !== message.id);
-      });
-
-      try {
-        await supabaseMessagingService.setMessagePinned(
-          threadId,
-          message.id,
-          nextPinned
-        );
-        toast.success(nextPinned ? "Message pinned" : "Message unpinned");
-      } catch (error: unknown) {
-        setPinnedMessages(previousPinned);
-        toast.error(
-          error instanceof Error ? error.message : "Could not update pin"
-        );
-      }
+      await applyPinChange(message, false);
     },
     [
       canPinMessages,
       isGroupThread,
       confirm,
-      threadId,
-      currentUser?.id,
-      pinnedMessages,
       pinnedMessageIds,
+      applyPinChange,
     ]
   );
 
@@ -6025,6 +6053,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           onClose={() => setShowReportUserModal(false)}
         />
       ) : null}
+
+      <PinDurationModal
+        isOpen={Boolean(pinDurationMessage)}
+        saving={pinDurationSaving}
+        onClose={() => {
+          if (!pinDurationSaving) setPinDurationMessage(null);
+        }}
+        onConfirm={async (durationSec) => {
+          if (!pinDurationMessage) return;
+          setPinDurationSaving(true);
+          try {
+            await applyPinChange(pinDurationMessage, true, durationSec);
+            setPinDurationMessage(null);
+          } catch {
+            /* toast handled in applyPinChange */
+          } finally {
+            setPinDurationSaving(false);
+          }
+        }}
+      />
 
       <DisappearingMessagesModal
         isOpen={showDisappearingModal}

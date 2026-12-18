@@ -8,6 +8,39 @@ export const MESSAGE_PINNED = 'message_pinned'
 /** WhatsApp-style cap on pinned messages per thread. */
 export const MAX_PINNED_MESSAGES_PER_THREAD = 3
 
+export const PIN_DURATION_OPTIONS = [
+  { value: 24 * 60 * 60, label: '24 hours' },
+  { value: 7 * 24 * 60 * 60, label: '7 days' },
+  { value: 0, label: 'Always' },
+] as const
+
+export type PinDurationSec = (typeof PIN_DURATION_OPTIONS)[number]['value']
+
+const ALLOWED_PIN_DURATIONS = new Set<number>(
+  PIN_DURATION_OPTIONS.map((o) => o.value)
+)
+
+export function normalizePinDurationSec(raw: unknown): PinDurationSec | null {
+  if (raw === null || raw === undefined || raw === '') return null
+  const n = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(n) || !ALLOWED_PIN_DURATIONS.has(n)) return null
+  return n as PinDurationSec
+}
+
+export function computePinExpiresAt(
+  durationSec: PinDurationSec | null | undefined,
+  from: Date = new Date()
+): string | null {
+  if (!durationSec || durationSec <= 0) return null
+  return new Date(from.getTime() + durationSec * 1000).toISOString()
+}
+
+export function pinDurationLabel(durationSec: number | null | undefined): string {
+  if (!durationSec) return 'Always'
+  const match = PIN_DURATION_OPTIONS.find((o) => o.value === durationSec)
+  return match?.label ?? 'Always'
+}
+
 const NON_PINNABLE_MESSAGE_TYPES = new Set([
   'initiated',
   'ringing',
@@ -190,26 +223,51 @@ export async function loadPinnedMessagesForThread(
   threadId: string,
   userId: string
 ): Promise<{
-  pins: Array<{ message_id: string; pinned_by: string | null; pinned_at: string | null }>
+  pins: Array<{
+    message_id: string
+    pinned_by: string | null
+    pinned_at: string | null
+    expires_at: string | null
+  }>
   pinned_messages: Array<Record<string, unknown>>
   can_pin: boolean
 }> {
   const can_pin = await canPinMessagesInThread(serviceClient, userId, threadId)
 
+  const nowIso = new Date().toISOString()
+
+  // Opportunistically drop expired pins for this thread.
+  await serviceClient
+    .from('chat_pinned_messages')
+    .delete()
+    .eq('thread_id', threadId)
+    .not('expires_at', 'is', null)
+    .lte('expires_at', nowIso)
+
   const { data: pinRows, error: pinsError } = await serviceClient
     .from('chat_pinned_messages')
-    .select('message_id, pinned_by, pinned_at')
+    .select('message_id, pinned_by, pinned_at, expires_at')
     .eq('thread_id', threadId)
     .order('pinned_at', { ascending: false })
-    .limit(MAX_PINNED_MESSAGES_PER_THREAD)
+    .limit(MAX_PINNED_MESSAGES_PER_THREAD + 5)
 
   if (pinsError) throw pinsError
 
-  const pins = (pinRows || []).map((row) => ({
-    message_id: row.message_id as string,
-    pinned_by: (row.pinned_by as string | null) ?? null,
-    pinned_at: (row.pinned_at as string | null) ?? null,
-  }))
+  const nowMs = Date.parse(nowIso)
+  const pins = (pinRows || [])
+    .filter((row) => {
+      const expiresAt = row.expires_at as string | null
+      if (!expiresAt) return true
+      const ms = Date.parse(expiresAt)
+      return Number.isFinite(ms) && ms > nowMs
+    })
+    .slice(0, MAX_PINNED_MESSAGES_PER_THREAD)
+    .map((row) => ({
+      message_id: row.message_id as string,
+      pinned_by: (row.pinned_by as string | null) ?? null,
+      pinned_at: (row.pinned_at as string | null) ?? null,
+      expires_at: (row.expires_at as string | null) ?? null,
+    }))
 
   if (pins.length === 0) {
     return { pins: [], pinned_messages: [], can_pin }
@@ -333,7 +391,7 @@ export async function loadPinnedMessagesForThread(
           ? message.sender[0]
           : message.sender
 
-        return {
+            return {
           id: message.id,
           thread_id: message.thread_id,
           sender_id: message.sender_id,
@@ -341,6 +399,7 @@ export async function loadPinnedMessagesForThread(
           created_at: message.created_at,
           pinned_at: pin.pinned_at,
           pinned_by: pin.pinned_by,
+          pin_expires_at: pin.expires_at,
           message_type: message.message_type || 'text',
           metadata,
           read_by: [],
