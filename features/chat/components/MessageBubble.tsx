@@ -359,7 +359,7 @@ function CallStatusChip({
         }}
         disabled={!onRecallCall}
         aria-label={`${label}. Call back`}
-        className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-content-secondary dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
+        className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-content-secondary  transition  hover:bg-gray-50 hover:text-primary-700 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-content-secondary dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
       >
         <CallIcon
           className={`h-3.5 w-3.5 ${status === "missed" ? "text-red-600" : "text-primary-600"}`}
@@ -421,6 +421,7 @@ interface MessageBubbleProps {
   // showTail?: boolean;
   /** Last bubble in a consecutive same-sender cluster */
   isClusterEnd?: boolean;
+  readOnly?: boolean;
   canJoinScheduledCall?: boolean;
   onJoinScheduledCall?: (opts?: {
     callType?: "audio" | "video";
@@ -473,6 +474,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onJoinScheduledCall,
   onViewScheduledCall,
   onRecallCall,
+  readOnly = false,
 }) => {
   // Declare early - handlers below must not hit TDZ on `isDeleted`.
   const isDeleted = Boolean(message.is_deleted);
@@ -489,6 +491,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const bubbleBlockRef = useRef<HTMLDivElement | null>(null);
   const messageMenuRef = useRef<HTMLDivElement | null>(null);
   const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
+  const [replyQuoteExpanded, setReplyQuoteExpanded] = useState(false);
   const [showReactionsModal, setShowReactionsModal] = useState(false);
   const [reactionModalGroups, setReactionModalGroups] = useState<ReactionsModalGroup[]>([]);
   const [mediaViewer, setMediaViewer] = useState<{
@@ -506,6 +509,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   /** Conservative height for reactions + overflow menu so we pick above/below before paint. */
   const ESTIMATED_MENU_HEIGHT = 320;
   const MESSAGE_PREVIEW_LIMIT = 220;
+  const REPLY_QUOTE_PREVIEW_LIMIT = 120;
 
   const computeMenuPlacement = useCallback((): "above" | "below" | "side" => {
     const el = bubbleBlockRef.current;
@@ -550,11 +554,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
-      if (selectionMode || isDeleted) return;
+      if (readOnly || selectionMode || isDeleted) return;
       e.preventDefault();
       openMessageMenu();
     },
-    [selectionMode, isDeleted, openMessageMenu]
+    [readOnly, selectionMode, isDeleted, openMessageMenu]
   );
 
   useLayoutEffect(() => {
@@ -613,7 +617,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     setTouchStart(e.targetTouches[0].clientX);
     longPressTriggeredRef.current = false;
     clearLongPressTimer();
-    if (selectionMode || isDeleted) return;
+    if (readOnly || selectionMode || isDeleted) return;
     longPressTimerRef.current = setTimeout(() => {
       longPressTriggeredRef.current = true;
       openMessageMenu();
@@ -1268,9 +1272,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     !locationPayload &&
     !(message.attachments && message.attachments.length > 0) &&
     isEmojiOnlyMessage(stripMarkdown(message.content || ""));
+  const metadataPostId = [
+    message.metadata?.post_id,
+    message.metadata?.postId,
+    message.metadata?.shared_post_id,
+    message.metadata?.sharedPostId,
+  ].find(
+    (value): value is string => typeof value === "string" && value.trim().length > 0
+  );
   const sharedPostId =
-    !isDeleted && !locationPayload && message.content
-      ? extractCribsTalkPostId(stripMarkdown(message.content))
+    !isDeleted && !locationPayload
+      ? metadataPostId?.trim() ||
+        (message.content
+          ? extractCribsTalkPostId(stripMarkdown(message.content))
+          : null)
       : null;
   const sourceContent = translationDisplay?.text ?? message.content ?? "";
   const displayContent = sharedPostId
@@ -1342,6 +1357,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   }, [reactionsEndpoint, fallbackReactionGroups]);
 
   const replyQuote = formatReplyQuote(repliedToMessage);
+  const replyQuoteIsLong = replyQuote.preview.length > REPLY_QUOTE_PREVIEW_LIMIT;
   const mediaOnly =
     !isDeleted &&
     !callPresentation &&
@@ -1512,7 +1528,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 : ""
               }`}
           >
-            {!isDeleted && !isComposerEditingThis ? (
+            {!readOnly && !isDeleted && !isComposerEditingThis ? (
               <div className="absolute right-0 top-0 z-25 opacity-100 visible sm:opacity-0 sm:invisible sm:group-hover:opacity-100 sm:group-hover:visible [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:visible">
                 <button
                   type="button"
@@ -1758,24 +1774,47 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             ) : null}
 
             {message.reply_to_id && !isDeleted ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onScrollToMessage?.(message.reply_to_id!);
-                }}
-                className={`mb-1.5 block min-w-0 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left transition hover:opacity-90 ${
+              <div
+                className={`mb-1.5 min-w-0 max-w-full overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left ${
                   isOwnMessage ? "chat-reply-own" : "chat-reply-in"
                 }`}
-                aria-label={`Jump to message from ${replyQuote.senderName}`}
               >
-                <div className="chat-reply-title min-w-0 truncate text-[13px] font-semibold">
-                  {replyQuote.senderName}
-                </div>
-                <div className="chat-reply-body min-w-0 truncate text-[12px] italic">
-                  {replyQuote.preview}
-                </div>
-              </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onScrollToMessage?.(message.reply_to_id!);
+                  }}
+                  className="block w-full text-left transition hover:opacity-90"
+                  aria-label={`Jump to message from ${replyQuote.senderName}`}
+                >
+                  <div className="chat-reply-title min-w-0 truncate text-[13px] font-semibold">
+                    {replyQuote.senderName}
+                  </div>
+                  <div
+                    className={`chat-reply-body min-w-0 text-[12px] italic ${
+                      replyQuoteExpanded
+                        ? "break-words"
+                        : "line-clamp-2 break-words"
+                    }`}
+                  >
+                    {replyQuote.preview}
+                  </div>
+                </button>
+                {replyQuoteIsLong ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setReplyQuoteExpanded((expanded) => !expanded);
+                    }}
+                    className="mt-1 text-[11px] font-semibold text-content-secondary underline-offset-2 hover:underline"
+                    aria-expanded={replyQuoteExpanded}
+                  >
+                    {replyQuoteExpanded ? "Read less" : "Read more"}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
 
             {isDeleted ? (
@@ -1851,6 +1890,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                         ? { createdAt: message.created_at, status: messageStatus }
                         : undefined
                     }
+                    isStarred={Boolean(message.is_starred)}
                     onOpenMedia={(items, index) => setMediaViewer({ items, index })}
                     isUploading={isUploading}
                     uploadProgressById={uploadProgressById}

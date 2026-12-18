@@ -83,7 +83,6 @@ export async function retryVideoLoad(
     await new Promise((r) => setTimeout(r, baseDelayMs * attempt))
     try {
       const resumeAt = Number.isFinite(video.currentTime) ? video.currentTime : 0
-      video.load()
       if (resumeAt > 0.25) {
         const onMeta = () => {
           try {
@@ -95,6 +94,7 @@ export async function retryVideoLoad(
         }
         video.addEventListener('loadedmetadata', onMeta)
       }
+      video.load()
       return true
     } catch {
       /* try again */
