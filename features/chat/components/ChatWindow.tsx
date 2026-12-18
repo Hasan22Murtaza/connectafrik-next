@@ -3644,6 +3644,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           id: "clear",
           label: "Clear chat",
           Icon: MinusCircle,
+          tone: "danger",
           disabled: visibleMessages.length === 0,
           onClick: () => setPendingChatAction("clear"),
         },
@@ -3767,7 +3768,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       },
     ];
 
-    const afterMore: ChatHeaderOptionsMenuItem[] = [
+    const moreActions: ChatHeaderOptionsMenuItem[] = [
       ...(reportableUserId
         ? [
             {
@@ -3785,9 +3786,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         id: "clear",
         label: "Clear chat",
         Icon: MinusCircle,
+        tone: "danger",
         disabled: visibleMessages.length === 0,
         onClick: () => setPendingChatAction("clear"),
       },
+    ];
+
+    const afterMore: ChatHeaderOptionsMenuItem[] = [
       ...(canBlockContact
         ? [
             {
@@ -3828,6 +3833,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       more: [
         { id: "more-general", items: moreGeneral },
         { id: "calling", items: calling },
+        { id: "more-actions", items: moreActions },
       ],
     };
   }, [

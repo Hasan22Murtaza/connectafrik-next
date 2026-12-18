@@ -446,14 +446,80 @@ const VoiceNotePlayer: React.FC<{
   const uploadPending = clampedUploadProgress < 2;
 
   return (
-    <div
-      className={`w-[250px] max-w-full min-w-0 rounded-2xl px-2 py-1.5 text-[#667085] shadow-[0_1px_2px_rgba(11,20,26,0.08)] dark:text-content-secondary ${
-        isOwnMessage
-          ? "bg-[#fff3e9] dark:bg-[var(--chat-bubble-own-file)]"
-          : "bg-white dark:bg-surface-secondary"
-      }`}
-    >
+    <div className="w-[250px] max-w-full min-w-0 px-2 py-1.5 text-content-secondary">
       <div className="flex min-w-0 items-center gap-2.5">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt=""
+              className="h-10 w-10 rounded-full object-cover"
+            />
+          ) : (
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/10">
+              <UserRound className="h-4 w-4" aria-hidden />
+            </span>
+          )}
+          <span
+            className={`absolute -bottom-0.5 -left-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 bg-blue-500 text-white ${
+              isOwnMessage
+                ? "border-[var(--chat-bubble-own)]"
+                : "border-[var(--chat-bubble-in)]"
+            }`}
+          >
+            <Mic className="h-[10px] w-[10px]" aria-hidden />
+          </span>
+          {playing ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                cyclePlaybackRate();
+              }}
+              className="absolute -right-2 -top-1 z-10 rounded-full bg-surface px-1 py-0.5 text-[10px] font-semibold leading-none text-content shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              aria-label={`Playback speed ${playbackRate}x. Change playback speed`}
+              title="Change playback speed"
+            >
+              {playbackRate}x
+            </button>
+          ) : null}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex h-9 min-w-0 flex-col justify-center text-[#9ca3af] dark:text-content-tertiary">
+            <WaveBars
+              progress={progressValue}
+              current={current}
+              duration={duration}
+              onSeek={seek}
+              onStart={startPlayback}
+              disabled={isUploading}
+            />
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
+              <span className="shrink-0 tabular-nums">
+                {formatMediaDuration(playing || current > 0 ? current : duration)}
+              </span>
+              {messageMetadata ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  {isStarred ? (
+                    <Star
+                      className="h-3 w-3 fill-current text-amber-500"
+                      aria-label="Starred"
+                    />
+                  ) : null}
+                  <span className="tabular-nums">
+                    {format(new Date(messageMetadata.createdAt), "h:mm a")}
+                  </span>
+                  <MessageStatusIndicator
+                    status={messageMetadata.status}
+                    isOwnMessage={isOwnMessage}
+                  />
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
           {isUploading ? (
             <svg
@@ -516,74 +582,6 @@ const VoiceNotePlayer: React.FC<{
               <Play className="ml-0.5 h-4 w-4 fill-current" />
             )}
           </button>
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex h-9 min-w-0 flex-col justify-center text-[#9ca3af] dark:text-content-tertiary">
-            <WaveBars
-              progress={progressValue}
-              current={current}
-              duration={duration}
-              onSeek={seek}
-              onStart={startPlayback}
-              disabled={isUploading}
-            />
-            <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
-              <span className="shrink-0 tabular-nums">
-                {formatMediaDuration(playing || current > 0 ? current : duration)}
-              </span>
-              <button
-                type="button"
-                disabled={isUploading}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  cyclePlaybackRate();
-                }}
-                className="shrink-0 rounded px-1 py-0.5 font-medium text-content-secondary transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10"
-                aria-label={`Playback speed ${playbackRate}x. Change playback speed`}
-                title="Change playback speed"
-              >
-                {playbackRate}x
-              </button>
-              {messageMetadata ? (
-                <span className="flex shrink-0 items-center gap-1">
-                  {isStarred ? (
-                    <Star
-                      className="h-3 w-3 fill-current text-amber-500"
-                      aria-label="Starred"
-                    />
-                  ) : null}
-                  <span className="tabular-nums">
-                    {format(new Date(messageMetadata.createdAt), "h:mm a")}
-                  </span>
-                  <MessageStatusIndicator
-                    status={messageMetadata.status}
-                    isOwnMessage={isOwnMessage}
-                  />
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </div>
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
-          {profileImageUrl ? (
-            <img
-              src={profileImageUrl}
-              alt=""
-              className="h-10 w-10 rounded-full object-cover"
-            />
-          ) : (
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/10">
-              <UserRound className="h-4 w-4" aria-hidden />
-            </span>
-          )}
-          <span
-            className={`absolute -bottom-0.5 -left-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 bg-blue-500 text-white ${
-              isOwnMessage ? "border-[#fff3e9] dark:border-[#3b2a22]" : "border-white dark:border-surface-secondary"
-            }`}
-          >
-            <Mic className="h-[10px] w-[10px]" aria-hidden />
-          </span>
         </span>
       </div>
     </div>

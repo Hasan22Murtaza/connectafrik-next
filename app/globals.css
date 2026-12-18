@@ -345,6 +345,11 @@
   color: var(--chat-date-text, #54656f);
   border-color: var(--chat-date-border, #e9edef);
 }
+.dark .chat-date-chip {
+  background-color: var(--surface-secondary);
+  color: var(--content-secondary);
+  border-color: var(--border-strong);
+}
 
 .chat-theme-surface .chat-composer-input-themed {
   background-color: var(--chat-composer-input-bg, #ffffff);
@@ -354,6 +359,9 @@
 }
 .chat-theme-surface .chat-composer-icon-themed {
   color: var(--chat-composer-icon, #54656f);
+}
+.dark .chat-theme-surface .chat-composer-icon-themed {
+  color: var(--content-primary);
 }
 .chat-theme-surface .chat-composer-icon-themed.chat-composer-icon-active {
   color: var(--interactive-primary);

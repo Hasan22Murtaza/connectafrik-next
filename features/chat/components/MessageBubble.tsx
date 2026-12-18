@@ -359,7 +359,7 @@ function CallStatusChip({
         }}
         disabled={!onRecallCall}
         aria-label={`${label}. Call back`}
-        className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-content-secondary shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-content-secondary dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
+        className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-content-secondary  transition  hover:bg-gray-50 hover:text-primary-700 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-surface disabled:hover:text-content-secondary dark:hover:bg-primary-500/10 dark:hover:text-primary-300"
       >
         <CallIcon
           className={`h-3.5 w-3.5 ${status === "missed" ? "text-red-600" : "text-primary-600"}`}

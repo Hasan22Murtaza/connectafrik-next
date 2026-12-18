@@ -91,16 +91,17 @@ export function RecallCallDialog({
             type="button"
             disabled={!canStartAudioCall}
             onClick={() => onSelectCallType("audio")}
-            className="flex items-center justify-center gap-2 rounded-xl border border-border px-3 py-3 text-sm font-medium text-content transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-xl border border-border px-3 py-3 text-sm font-medium text-content transition-colors hover:bg-primary-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Phone className="h-4 w-4" aria-hidden />
             Audio call
           </button>
+
           <button
             type="button"
             disabled={!canStartVideoCall}
             onClick={() => onSelectCallType("video")}
-            className="flex items-center justify-center gap-2 rounded-xl border border-border px-3 py-3 text-sm font-medium text-content transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-xl border border-border px-3 py-3 text-sm font-medium text-content transition-colors hover:bg-primary-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Video className="h-4 w-4" aria-hidden />
             Video call
