@@ -30,6 +30,11 @@ const DynamicFriendsRequiredCallDialog = dynamic(
   { ssr: false }
 )
 
+const DynamicAiAssistantRoot = dynamic(
+  () => import('@/features/ai-assistant/components/AiAssistantRoot'),
+  { ssr: false }
+)
+
 export default function GlobalComponents() {
   const { user } = useAuth()
   const pathname = usePathname()
@@ -44,6 +49,7 @@ export default function GlobalComponents() {
       {user && !isCallPage && <DynamicGlobalCallNotification />}
       {user && <DynamicGlobalMessageTone />}
       {user && <DynamicFriendsRequiredCallDialog />}
+      {user && !isCallPage && <DynamicAiAssistantRoot />}
     </>
   )
 }
