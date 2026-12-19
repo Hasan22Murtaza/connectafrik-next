@@ -165,6 +165,12 @@ const FeedPage: React.FC = () => {
     return `${process.env.NEXT_PUBLIC_APP_URL}/post/${shareModalState.postId}`
   }, [shareModalState.postId])
 
+  const discoverFilters = filtersOpen ? (
+    <div className="mt-3 border-t border-border-subtle pt-3">
+      <FeedDiscoverFilters category={category} onChange={setCategory} />
+    </div>
+  ) : null
+
   const renderPosts = () => {
     if (loading) {
       return (
@@ -269,91 +275,78 @@ const FeedPage: React.FC = () => {
 
           <section className="my-3">
             {authLoading ? (
-              <div className="flex w-full items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3">
-                <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-surface-tertiary" />
-                <div className="h-10 min-w-0 flex-1 animate-pulse rounded-full bg-surface-input" />
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen((open) => !open)}
-                  className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
-                  aria-expanded={filtersOpen}
-                >
-                  Discover More
-                  {category !== 'all' ? ' (1)' : ''}
-                </button>
-              </div>
-            ) : !user ? (
-              <div className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border bg-surface-secondary py-3 p-2 shadow-card">
-                <p className="min-w-0 flex-1 px-2 text-sm text-content-secondary">
-                  Sign in to share your thoughts with the community.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen((open) => !open)}
-                  className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
-                  aria-expanded={filtersOpen}
-                >
-                  Discover More
-                  {category !== 'all' ? ' (1)' : ''}
-                </button>
-              </div>
-            ) : isComposerOpen ? (
-              <div className="space-y-2">
-                <CreatePost
-                  onSubmit={handleCreatePost}
-                  onCancel={() => setIsComposerOpen(false)}
-                />
-                <div className="flex justify-end">
+              <div className="w-full rounded-2xl border border-border-subtle bg-surface p-3">
+                <div className="flex items-center gap-3">
+                  <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-surface-tertiary" />
+                  <div className="h-10 min-w-0 flex-1 animate-pulse rounded-full bg-surface-input" />
                   <button
                     type="button"
                     onClick={() => setFiltersOpen((open) => !open)}
-                    className="btn-primary text-sm"
+                    className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
+                    aria-expanded={filtersOpen}
+                  >
+                    Discover More
+                  </button>
+                </div>
+                {discoverFilters}
+              </div>
+            ) : !user ? (
+              <div className="w-full rounded-xl border border-dashed border-border bg-surface-secondary p-3">
+                <div className="flex items-center gap-3">
+                  <p className="min-w-0 flex-1 px-2 text-sm text-content-secondary">
+                    Sign in to share your thoughts with the community.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen((open) => !open)}
+                    className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
                     aria-expanded={filtersOpen}
                   >
                     Discover More
                     {category !== 'all' ? ' (1)' : ''}
                   </button>
                 </div>
+                {discoverFilters}
               </div>
             ) : (
-              <div className="flex w-full items-center gap-3 rounded-xl border border-border-subtle bg-surface py-3 p-2 shadow-card transition-all hover:shadow hover:border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsComposerOpen(true)}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                >
-                  {profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt={profile.full_name} className="h-10 w-10 rounded-full object-cover shrink-0" />
-                  ) : (
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br bg-primary-600 text-white font-semibold text-sm shrink-0">
-                      {profile?.full_name?.charAt(0).toUpperCase() || 'U'}
-                    </span>
-                  )}
-                  <div className="flex-1 min-w-0 rounded-full bg-surface-input px-4 py-2.5">
-                    <p className="truncate text-sm sm:text-base text-content-secondary">What&apos;s on your mind, {profile?.full_name?.split(' ')[0] || 'there'}?</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen((open) => !open)}
-                  className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
-                  aria-expanded={filtersOpen}
-                >
-                  Discover More
-                  {category !== 'all' ? ' (1)' : ''}
-                </button>
+              <div className="w-full rounded-xl border border-border-subtle bg-surface p-2 transition-all ">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsComposerOpen(true)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt={profile.full_name} className="h-10 w-10 rounded-full object-cover shrink-0" />
+                    ) : (
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br bg-primary-600 text-white font-semibold text-sm shrink-0">
+                        {profile?.full_name?.charAt(0).toUpperCase() || 'U'}
+                      </span>
+                    )}
+                    <div className="flex-1 min-w-0 rounded-full bg-surface-input px-4 py-2.5">
+                      <p className="truncate text-sm sm:text-base text-content-secondary">What&apos;s on your mind, {profile?.full_name?.split(' ')[0] || 'there'}?</p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen((open) => !open)}
+                    className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
+                    aria-expanded={filtersOpen}
+                  >
+                    Discover More
+                  </button>
+                </div>
+                {discoverFilters}
               </div>
             )}
-
-            {filtersOpen ? (
-              <div className="mt-3">
-                <FeedDiscoverFilters
-                  category={category}
-                  onChange={setCategory}
-                />
-              </div>
-            ) : null}
           </section>
+
+          {user && isComposerOpen ? (
+            <CreatePost
+              onSubmit={handleCreatePost}
+              onCancel={() => setIsComposerOpen(false)}
+            />
+          ) : null}
 
           <FeedVideoAutoplayProvider>
             {renderPosts()}
