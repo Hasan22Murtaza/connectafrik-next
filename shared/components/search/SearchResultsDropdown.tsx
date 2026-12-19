@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { User, Users, Loader2, ShoppingBag } from '@/shared/icons'
 import type { SearchResults } from '@/shared/services/searchService'
 import { formatCount } from '@/shared/utils/formatUtils'
+import { getPostCategoryLabel } from '@/shared/constants/postCategories'
 
 interface SearchResultsDropdownProps {
   results: SearchResults | null
@@ -80,7 +81,7 @@ const PostResultItem: React.FC<{
         {post.content.substring(0, 50)}
       </div>
       <div className="text-sm text-content-secondary truncate">
-        {post.author.full_name} · {post.category}
+        {post.author.full_name} · {getPostCategoryLabel(post.category)}
       </div>
     </div>
   </Link>

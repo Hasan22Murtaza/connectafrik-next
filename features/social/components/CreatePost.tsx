@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import { MapPin, Send, X, Film, ChevronDown, Save, Loader2, Navigation, ArrowLeft, Search, Ban, Images, Globe, Users, Lock, Smile, UserPlus } from '@/shared/icons'
+import { MapPin, Send, X, Film, ChevronDown, Save, Loader2, Navigation, ArrowLeft, Search, Ban, Images, Smile, UserPlus } from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { useFileUpload } from '@/shared/hooks/useFileUpload'
 import VideoUploader from '@/shared/components/ui/VideoUploader'
 import toast from 'react-hot-toast'
-import { CULTURE_SUBCATEGORIES, type CultureSubcategorySlug } from '@/shared/constants/culture'
-import { POLITICS_SUBCATEGORIES, type PoliticsSubcategorySlug } from '@/shared/constants/politics'
+import { POST_CATEGORIES, normalizePostCategory, type PostCategory } from '@/shared/constants/postCategories'
 import { POST_BACKGROUND_PRESETS, getPostBackgroundPreset } from '@/features/social/constants/postBackgrounds'
 import { parsePostLocation, serializePostLocation } from '@/features/social/utils/postLocation'
 import { sanitizePostFeeling, type PostFeeling } from '@/features/social/utils/postFeeling'
@@ -25,7 +24,7 @@ import { isHlsUrl } from '@/shared/lib/cdnHls'
 import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
 
 type MediaType = 'image' | 'video' | 'none'
-type Category = 'politics' | 'culture' | 'general'
+type Category = PostCategory
 
 export interface PostSubmitData {
   /** Only used when editing group_posts (still has title + content). */
@@ -61,18 +60,10 @@ export interface EditPostData {
   tagged_users?: TaggedPerson[]
 }
 
-const VISIBILITY_ICONS = {
-  public: Globe,
-  friends: Users,
-  only_me: Lock,
-} as const
-
 interface CreatePostProps {
   onSubmit: (postData: PostSubmitData) => void | Promise<void>
   onCancel?: () => void
   defaultCategory?: Category
-  culturePageMode?: boolean
-  politicsPageMode?: boolean
   /** When true, first line → title, rest → content (group_posts table). */
   groupPostEdit?: boolean
   editData?: EditPostData
@@ -103,12 +94,6 @@ const isExistingVideoUrl = (url: string) => isBunnyStreamVideoUrl(url)
 const MAX_FILES = 4
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024
 const MAX_BACKGROUND_CHARACTERS = 250
-
-const CATEGORIES = [
-  { value: 'general' as const, label: 'General', icon: '💬', active: 'bg-surface-secondary border-border-strong text-content' },
-  { value: 'politics' as const, label: 'Politics', icon: '🏛️', active: 'bg-red-50 border-red-400 text-red-700' },
-  { value: 'culture' as const, label: 'Culture', icon: '🎭', active: 'bg-emerald-50 border-emerald-400 text-emerald-700' },
-]
 
 const formatFileSize = (bytes: number): string => {
   if (bytes === 0) return '0 B'
@@ -190,8 +175,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   onSubmit,
   onCancel,
   defaultCategory,
-  culturePageMode,
-  politicsPageMode,
   groupPostEdit,
   editData,
 }) => {
@@ -204,13 +187,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
   const [content, setContent] = useState(() => mergeEditContent(editData))
   const [category, setCategory] = useState<Category>(
-    editData?.category ?? (culturePageMode ? 'culture' : politicsPageMode ? 'politics' : (defaultCategory ?? 'general'))
-  )
-  const [cultureSubcategory, setCultureSubcategory] = useState<CultureSubcategorySlug | ''>(
-    (editData?.category === 'culture' && editData?.tags?.[0] || '') as CultureSubcategorySlug | ''
-  )
-  const [politicsSubcategory, setPoliticsSubcategory] = useState<PoliticsSubcategorySlug | ''>(
-    (editData?.category === 'politics' && editData?.tags?.[0] || '') as PoliticsSubcategorySlug | ''
+    normalizePostCategory(editData?.category ?? defaultCategory ?? 'general')
   )
   const [mediaFiles, setMediaFiles] = useState<File[]>([])
   const [existingMediaUrls, setExistingMediaUrls] = useState<string[]>(editData?.media_urls ?? [])
@@ -219,7 +196,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [showVideoUploader, setShowVideoUploader] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadProgress, setUploadProgress] = useState('')
-  const [showSubcategories, setShowSubcategories] = useState(false)
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(
     selectedLocationFromEdit(editData?.location)
   )
@@ -245,6 +221,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
     )
   )
   const [showVisibilityMenu, setShowVisibilityMenu] = useState(false)
+  const [showCategoryMenu, setShowCategoryMenu] = useState(false)
   const [selectedFeeling, setSelectedFeeling] = useState<PostFeeling | null>(() =>
     sanitizePostFeeling(editData?.feeling)
   )
@@ -267,7 +244,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const hasMedia = totalMediaCount > 0 || !!videoUrl || existingVideoUrls.length > 0
   const hasLocation = !!selectedLocation
   const hasFeeling = !!selectedFeeling
-  const effectiveCategory = culturePageMode ? 'culture' : politicsPageMode ? 'politics' : category
+  const effectiveCategory = category
   /** Text-only posts need 10+ chars; photo/video, check-in, or feeling can omit caption. */
   const isFormValid =
     (hasMedia || hasLocation || hasFeeling || content.trim().length >= 10) && !isSubmitting && !uploading
@@ -275,20 +252,78 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const selectedBgPreset = selectedBackgroundId ? getPostBackgroundPreset(selectedBackgroundId) : null
   const selectedVisibility =
     POST_VISIBILITY_OPTIONS.find((o) => o.value === visibility) ?? POST_VISIBILITY_OPTIONS[0]
-  const VisibilityIcon = VISIBILITY_ICONS[visibility] ?? Globe
-  /** Full-screen Facebook-style shell when parent passes onCancel (feed, edit, culture, politics). */
+  const selectedCategory =
+    POST_CATEGORIES.find((option) => option.value === category) ?? POST_CATEGORIES[0]
+  /** Full-screen Facebook-style shell when parent passes onCancel (feed, edit). */
   const useModalShell = typeof onCancel === 'function'
 
-  const visibilityPicker = !groupPostEdit ? (
-    <div className="relative mt-1.5">
+  const categoryPicker = !groupPostEdit ? (
+    <div className="relative">
       <button
         type="button"
-        onClick={() => setShowVisibilityMenu((v) => !v)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-content-secondary transition-colors hover:bg-surface-hover"
+        onClick={() => {
+          setShowCategoryMenu((v) => !v)
+          setShowVisibilityMenu(false)
+        }}
+        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-content-secondary transition-colors hover:bg-surface-hover"
+        aria-haspopup="listbox"
+        aria-expanded={showCategoryMenu}
+        aria-label="Post category"
+      >
+        {selectedCategory.label}
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showCategoryMenu ? 'rotate-180' : ''}`} />
+      </button>
+      {showCategoryMenu && (
+        <>
+          <button
+            type="button"
+            className="fixed inset-0 z-40 cursor-default"
+            aria-label="Close category menu"
+            onClick={() => setShowCategoryMenu(false)}
+          />
+          <div
+            role="listbox"
+            className="absolute right-0 top-full z-50 mt-1 min-w-[10.5rem] overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
+          >
+            {POST_CATEGORIES.map((option) => {
+              const active = category === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    setCategory(option.value)
+                    setShowCategoryMenu(false)
+                  }}
+                  className={`flex w-full items-center px-3 py-2.5 text-left transition-colors hover:bg-surface-hover ${active ? 'bg-surface-secondary/80' : ''
+                    }`}
+                >
+                  <span className={`text-sm font-medium ${active ? 'text-orange-700' : 'text-content'}`}>
+                    {option.label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  ) : null
+
+  const visibilityPicker = !groupPostEdit ? (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setShowVisibilityMenu((v) => !v)
+          setShowCategoryMenu(false)
+        }}
+        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-content-secondary transition-colors hover:bg-surface-hover"
         aria-haspopup="listbox"
         aria-expanded={showVisibilityMenu}
       >
-        <VisibilityIcon className="h-3.5 w-3.5" />
         {selectedVisibility.label}
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showVisibilityMenu ? 'rotate-180' : ''}`} />
       </button>
@@ -305,7 +340,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
             className="absolute right-0 top-full z-50 mt-1 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
           >
             {POST_VISIBILITY_OPTIONS.map((option) => {
-              const Icon = VISIBILITY_ICONS[option.value]
               const active = visibility === option.value
               return (
                 <button
@@ -317,10 +351,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     setVisibility(option.value)
                     setShowVisibilityMenu(false)
                   }}
-                  className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover ${active ? 'bg-surface-secondary/80' : ''
+                  className={`flex w-full items-center px-3 py-2.5 text-left transition-colors hover:bg-surface-hover ${active ? 'bg-surface-secondary/80' : ''
                     }`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-orange-600' : 'text-content-tertiary'}`} />
                   <span className={`text-sm font-medium ${active ? 'text-orange-700' : 'text-content'}`}>
                     {option.label}
                   </span>
@@ -379,13 +412,16 @@ const CreatePost: React.FC<CreatePostProps> = ({
   }, [isEditMode, profile?.post_visibility])
 
   useEffect(() => {
-    if (!showVisibilityMenu) return
+    if (!showVisibilityMenu && !showCategoryMenu) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowVisibilityMenu(false)
+      if (e.key === 'Escape') {
+        setShowVisibilityMenu(false)
+        setShowCategoryMenu(false)
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [showVisibilityMenu])
+  }, [showVisibilityMenu, showCategoryMenu])
 
   useEffect(() => {
     if (!useModalShell) return
@@ -603,9 +639,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
     if (!hasMedia && !hasLocation && !hasFeeling && trimmed.length < 10) {
       return toast.error('Your post must be at least 10 characters long')
     }
-    if (effectiveCategory === 'culture' && !cultureSubcategory) return toast.error('Please select a cultural category')
-    if (effectiveCategory === 'politics' && !politicsSubcategory) return toast.error('Please select a political topic')
-
     setIsSubmitting(true)
     let media_urls = [...existingMediaUrls]
 
@@ -629,17 +662,11 @@ const CreatePost: React.FC<CreatePostProps> = ({
             ? 'image'
             : 'none'
 
-      const tags =
-        effectiveCategory === 'culture' && cultureSubcategory ? [cultureSubcategory]
-          : effectiveCategory === 'politics' && politicsSubcategory ? [politicsSubcategory]
-            : undefined
-
       const text = trimmed
       const payload: PostSubmitData = {
         category: effectiveCategory,
         media_type,
         media_urls: media_urls.length > 0 ? media_urls : undefined,
-        tags,
         location: selectedLocation
           ? serializePostLocation({
             name: selectedLocation.name,
@@ -663,9 +690,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
       if (!isEditMode) {
         setContent('')
-        setCategory(culturePageMode ? 'culture' : politicsPageMode ? 'politics' : 'general')
-        setCultureSubcategory('')
-        setPoliticsSubcategory('')
+        setCategory(defaultCategory ?? 'general')
         setMediaFiles([])
         setExistingMediaUrls([])
         setVideoUrl('')
@@ -737,8 +762,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
       >
         {useModalShell ? (
           <>
-            <div className="relative flex shrink-0 px-4 py-3 border-b border-gray-200 ">
-              <h2 id="create-post-dialog-title" className=" text-lg font-semibold text-content">
+            <div className="relative flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3">
+              <h2 id="create-post-dialog-title" className="text-lg font-semibold text-content">
                 {isEditMode ? 'Edit post' : 'Create post'}
               </h2>
               <button
@@ -747,13 +772,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   if (!isSubmitting && !uploading) onCancel?.()
                 }}
                 disabled={isSubmitting || uploading}
-                className="absolute right-2 top-1/2 -translate-y-1/2  p-2 text-content transition-colors  hover:text-gray-500 disabled:opacity-50"
+                className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content disabled:opacity-50"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex shrink-0 items-start gap-3 border-b border-border-subtle px-4 py-3">
+            <div className="flex shrink-0 items-center gap-3 px-4 py-3">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-gray-100" />
               ) : (
@@ -779,7 +804,10 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   </p>
                   <p className="shrink-0 text-xs text-secondary">@{profile?.username}</p>
                 </div>
-                {visibilityPicker}
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  {categoryPicker}
+                  {visibilityPicker}
+                </div>
 
               </div>
             </div>
@@ -803,7 +831,12 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   </>
                 )}
               </p>
-              {visibilityPicker ?? (
+              {categoryPicker || visibilityPicker ? (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  {categoryPicker}
+                  {visibilityPicker}
+                </div>
+              ) : (
                 <p className="text-xs text-content-tertiary leading-tight mt-0.5">{isEditMode ? 'Editing post' : 'Share with the community'}</p>
               )}
             </div>
@@ -812,56 +845,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
         <form noValidate onSubmit={handleSubmit} className={useModalShell ? 'flex min-h-0 flex-1 flex-col' : undefined}>
           <div className={useModalShell ? 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain' : undefined}>
-            {!culturePageMode && !politicsPageMode && (
-              <div className="px-3 sm:px-4 py-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {CATEGORIES.map(({ value, label, icon, active }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => {
-                        setCategory(value)
-                        if (value !== 'culture') setCultureSubcategory('')
-                        if (value !== 'politics') setPoliticsSubcategory('')
-                        setShowSubcategories(value === 'culture' || value === 'politics')
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all duration-200 ${category === value ? active : 'border-border text-content-secondary hover:bg-surface-hover hover:border-gray-300'
-                        }`}
-                    >
-                      <span className="text-sm">{icon}</span>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(culturePageMode || category === 'culture') && (
-              <SubcategoryPicker
-                label="Cultural category"
-                items={CULTURE_SUBCATEGORIES}
-                selected={cultureSubcategory}
-                onSelect={(slug) => { setCultureSubcategory(slug as CultureSubcategorySlug); setShowSubcategories(false) }}
-                show={showSubcategories}
-                onToggle={() => setShowSubcategories(!showSubcategories)}
-                activeStyle="border-emerald-400 bg-emerald-50 text-emerald-700"
-                badgeStyle="bg-emerald-100 text-emerald-700"
-              />
-            )}
-
-            {(politicsPageMode || category === 'politics') && (
-              <SubcategoryPicker
-                label="Political topic"
-                items={POLITICS_SUBCATEGORIES}
-                selected={politicsSubcategory}
-                onSelect={(slug) => { setPoliticsSubcategory(slug as PoliticsSubcategorySlug); setShowSubcategories(false) }}
-                show={showSubcategories}
-                onToggle={() => setShowSubcategories(!showSubcategories)}
-                activeStyle="border-red-400 bg-red-50 text-red-700"
-                badgeStyle="bg-red-100 text-red-700"
-              />
-            )}
-
             <div className="px-3 sm:px-4">
               <div
                 className={`rounded-xl transition-all ${selectedBgPreset ? 'px-3 py-3 sm:px-4 sm:py-4 ring-1 ring-black/10' : ''}`}
@@ -1411,47 +1394,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
 }
 
 export default CreatePost
-
-function SubcategoryPicker({
-  label, items, selected, onSelect, show, onToggle, activeStyle, badgeStyle,
-}: {
-  label: string
-  items: readonly { slug: string; name: string; icon: string }[]
-  selected: string
-  onSelect: (slug: string) => void
-  show: boolean
-  onToggle: () => void
-  activeStyle: string
-  badgeStyle: string
-}) {
-  const selectedItem = items.find((c) => c.slug === selected)
-
-  return (
-    <div className="px-3 sm:px-4 pb-2">
-      <button type="button" onClick={onToggle} className="inline-flex items-center gap-1 text-xs font-medium text-content-secondary hover:text-content mb-2 transition-colors">
-        <span>{label}</span>
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${show ? 'rotate-180' : ''}`} />
-        {selectedItem && <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${badgeStyle}`}>{selectedItem.name}</span>}
-      </button>
-      {show && (
-        <div className="flex flex-wrap gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-          {items.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              onClick={() => onSelect(cat.slug)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all duration-150 ${selected === cat.slug ? activeStyle : 'border-border text-content-secondary hover:bg-surface-hover'
-                }`}
-            >
-              <span>{cat.icon}</span>
-              {cat.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 function MediaGrid({ children }: { children: React.ReactNode }) {
   const count = React.Children.count(children)

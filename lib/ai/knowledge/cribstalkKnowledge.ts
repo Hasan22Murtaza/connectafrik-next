@@ -75,6 +75,7 @@ Useful links:
     title: 'Feed and posts',
     content: `
 - Feed is at /feed. Create a post from the create-post composer on the feed.
+- When creating or editing a post, choose a category: General, Politics, Culture, Religion, or Social Issues. General is the default.
 - Posts can include text and media depending on what the composer supports.
 - Interact with posts: like, comment, share, save.
 - Edit or delete your own posts from the post menu when available.

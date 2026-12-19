@@ -16206,17 +16206,17 @@
             "name": "category",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "general",
+                "politics",
+                "culture",
+                "religion",
+                "social_issues",
+                "all"
+              ]
             },
-            "description": "Filter by category (e.g. culture, politics, general)"
-          },
-          {
-            "name": "subcategory",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by subcategory tag (for culture/politics)"
+            "description": "Filter by category: general, politics, culture, religion, or social_issues"
           }
         ],
         "responses": {
@@ -16389,55 +16389,6 @@
             }
           }
         ]
-      }
-    },
-    "/posts/stats": {
-      "get": {
-        "tags": [
-          "Posts"
-        ],
-        "summary": "Get post statistics by category",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "category",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "culture",
-                "politics"
-              ]
-            },
-            "description": "Category to get stats for"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Post stats",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError"
-          }
-        }
       }
     },
     "/posts/{id}": {

@@ -27,8 +27,6 @@ const APP_CHROME_PREFIXES = [
   "/reels",
   "/stories",
   "/my-orders",
-  "/culture",
-  "/politics",
   "/youth-leadership",
   "/global-hub",
   "/user/",

@@ -15,6 +15,7 @@ import { apiClient } from '@/lib/api-client'
 import toast from 'react-hot-toast'
 import { formatDistanceToNow } from 'date-fns'
 import { UserProfileWithVisibility, MutualFriend, Friend } from '@/shared/types'
+import type { PostCategory } from '@/shared/constants/postCategories'
 import {
   canViewProfile, canComment, canFollow, canSendMessage,
   getVisibleProfileFields, type VisibleProfileFieldsInput,
@@ -31,7 +32,7 @@ import { CheckCheckIcon, Fullscreen } from 'lucide-react'
 
 interface PostWithAuthor {
   id: string; content: string
-  category: 'politics' | 'culture' | 'general'
+  category: PostCategory
   author_id: string; created_at: string
   likes_count: number; comments_count: number; shares_count: number; views_count: number
   media_urls: string[] | null
@@ -755,7 +756,7 @@ const UserProfilePage: React.FC = () => {
     catch { toast.error('Failed to delete post') }
   }, [user, profile])
 
-  const handleEdit = useCallback(async (postId: string, updates: { content: string; category: 'politics' | 'culture' | 'general'; media_urls?: string[]; media_type?: string; tags?: string[]; background_id?: string | null }) => {
+  const handleEdit = useCallback(async (postId: string, updates: { content: string; category: PostCategory; media_urls?: string[]; media_type?: string; tags?: string[]; background_id?: string | null }) => {
     // PostCard already saves to DB; just update local state
     updatePost(postId, (p: any) => ({ ...p, ...updates }))
   }, [updatePost])

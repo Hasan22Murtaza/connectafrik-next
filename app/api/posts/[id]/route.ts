@@ -11,6 +11,7 @@ import {
 import { POST_SELECT, formatPostsForClient } from '../format-posts-response'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
+import { isPostCategory } from '@/shared/constants/postCategories'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -106,6 +107,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     for (const key of allowedFields) {
       if (body[key] !== undefined) {
         updates[key] = body[key]
+      }
+    }
+
+    if (updates.category !== undefined) {
+      if (!isPostCategory(updates.category)) {
+        return errorResponse('Invalid category', 400)
       }
     }
 

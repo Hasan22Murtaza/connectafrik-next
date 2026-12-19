@@ -38,6 +38,7 @@ import { PostDetailVideo } from "@/features/social/components/PostDetailVideo";
 import { PostLocationCheckIn } from "@/features/social/components/PostLocationCheckIn";
 import { parsePostLocation } from "@/features/social/utils/postLocation";
 import { sanitizePostFeeling } from "@/features/social/utils/postFeeling";
+import { getPostCategoryLabel, type PostCategory } from "@/shared/constants/postCategories";
 import {
   isBunnyStreamVideoUrl,
   isImageMediaUrl,
@@ -46,7 +47,7 @@ import {
 interface Post {
   id: string;
   content: string;
-  category: "politics" | "culture" | "general";
+  category: PostCategory;
   author_id: string;
   author: {
     id: string;
@@ -101,7 +102,7 @@ interface Post {
 type RepostedPost = {
   id: string;
   content: string;
-  category: "politics" | "culture" | "general";
+  category: PostCategory;
   media_urls: string[] | null;
   media_type?: string | null;
   background_id?: string | null;
@@ -126,7 +127,7 @@ interface PostCardProps {
   onDelete?: (postId: string) => void;
   onEdit?: (postId: string, updates: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_urls?: string[]
     media_type?: string
     tags?: string[]
@@ -520,7 +521,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
       const response = await apiClient.patch<{
         data: {
           content: string;
-          category: "politics" | "culture" | "general";
+          category: PostCategory;
           media_urls?: string[];
           media_type?: string;
           tags?: string[];
@@ -892,6 +893,12 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                     </time>
                     <span aria-hidden>·</span>
                     <span className="truncate">@{post.author.username}</span>
+                    {post.category && post.category !== "general" ? (
+                      <>
+                        <span aria-hidden>·</span>
+                        <span>{getPostCategoryLabel(post.category)}</span>
+                      </>
+                    ) : null}
                     {isDetail && (
                       <>
                         <span aria-hidden>·</span>
@@ -921,6 +928,16 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                     <span className="text-content-secondary truncate text-xs sm:text-sm">
                       @{post.author.username}
                     </span>
+                    {post.category && post.category !== "general" ? (
+                      <>
+                        <span aria-hidden className="text-content-tertiary">
+                          ·
+                        </span>
+                        <span className="text-content-secondary text-xs sm:text-sm">
+                          {getPostCategoryLabel(post.category)}
+                        </span>
+                      </>
+                    ) : null}
                     {isDetail && (
                       <>
                         <span aria-hidden className="text-content-tertiary">

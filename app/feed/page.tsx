@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useMemo, useState } from 'react'
-import { Globe, TrendingUp, Users } from '@/shared/icons'
+import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { usePosts } from '@/shared/hooks/usePosts'
@@ -21,24 +21,16 @@ import { getResolvedFeedInlineIndices } from '@/lib/social/feedInlinePlacement'
 import { FeedVideoAutoplayProvider } from '@/features/social/context/FeedVideoAutoplayContext'
 import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
 import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
-
-const FEED_CATEGORIES = [
-  { id: 'all' as const, label: 'All Posts', icon: Globe },
-  { id: 'politics' as const, label: 'Politics', icon: TrendingUp },
-  { id: 'culture' as const, label: 'Culture', icon: Users },
-]
-
-type CategoryFilter = typeof FEED_CATEGORIES[number]['id'] | 'general'
+import type { PostCategory } from '@/shared/constants/postCategories'
 
 const FeedPage: React.FC = () => {
   const { user, loading: authLoading } = useAuth()
   const { profile } = useProfile()
   const [searchTerm, setSearchTerm] = useState('')
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all')
   const [shareModalState, setShareModalState] = useState<{ open: boolean; postId: string | null }>({ open: false, postId: null })
   const [isComposerOpen, setIsComposerOpen] = useState(false)
 
-  const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts(activeCategory)
+  const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts()
   const handleEmojiReaction = useEmojiReaction({ onLikesCountChange: updatePostLikesCount, trackEngagement: true })
 
   // Posts are already sorted by created_at DESC from the database
@@ -54,8 +46,8 @@ const FeedPage: React.FC = () => {
 
   /** Seeded placement for PYMK + Reels strips (different pseudo-random gaps, no overlap). */
   const feedInlineSeed = useMemo(
-    () => `${user?.id ?? 'guest'}|${activeCategory}|${searchTerm.trim() || '_'}|feed-inline-v1`,
-    [user?.id, activeCategory, searchTerm]
+    () => `${user?.id ?? 'guest'}|${searchTerm.trim() || '_'}|feed-inline-v1`,
+    [user?.id, searchTerm]
   )
 
   const { pymkAfterIndex, reelsAfterIndex } = useMemo(
@@ -68,7 +60,7 @@ const FeedPage: React.FC = () => {
 
   const handleCreatePost = useCallback(async (postData: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_type: 'image' | 'video' | 'none'
     media_urls?: string[]
     location?: string
@@ -147,7 +139,7 @@ const FeedPage: React.FC = () => {
 
   const handleEdit = useCallback((postId: string, updates: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_urls?: string[]
     media_type?: string
     tags?: string[]
@@ -306,33 +298,14 @@ const FeedPage: React.FC = () => {
 
           <StoriesBar />
 
-
-          <section className="rounded-2xl shadow-card bg-surface p-4 my-3">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-content">Browse by category</h2>
-              
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {FEED_CATEGORIES.map(({ id, label, icon: Icon }) => {
-                const isActive = activeCategory === id
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveCategory(id)}
-                    className={`flex items-center gap-1 rounded-full border sm:px-4 px-3 sm:py-1 py-2 text-sm transition-colors focus:outline-none  cursor-pointer ${
-                      isActive
-                        ? 'border-border-strong bg-surface-secondary text-content'
-                        : 'border-border  text-content-secondary hover:border-border-strong hover:text-content hover:bg-surface-hover'
-                    }`}
-                  >
-                    <Icon className="h-3 w-3" />
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-          </section>
+          <div className="my-3 flex justify-end">
+            <Link
+              href="/groups?view=discover"
+              className="btn-primary text-sm"
+            >
+              Discover More
+            </Link>
+          </div>
 
           <FeedVideoAutoplayProvider>
             {renderPosts()}

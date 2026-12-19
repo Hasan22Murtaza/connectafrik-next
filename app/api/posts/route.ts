@@ -14,6 +14,7 @@ import {
   postVisibilityFromProfileDefault,
 } from '@/shared/utils/visibilityUtils'
 import type { PostVisibility } from '@/shared/types'
+import { isPostCategory, normalizePostCategory } from '@/shared/constants/postCategories'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 
@@ -56,7 +57,6 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '0', 10)
     const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || String(PAGE_SIZE), 10) || PAGE_SIZE, 1), PAGE_SIZE)
     const category = searchParams.get('category') || undefined
-    const subcategory = searchParams.get('subcategory') || undefined
 
     let query = supabase
       .from('posts')
@@ -65,11 +65,10 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
 
     if (category && category !== 'all') {
+      if (!isPostCategory(category)) {
+        return errorResponse('Invalid category', 400)
+      }
       query = query.eq('category', category)
-    }
-
-    if ((category === 'culture' || category === 'politics') && subcategory) {
-      query = query.contains('tags', [subcategory])
     }
 
     const from = page * limit
@@ -139,6 +138,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (category != null && category !== '' && !isPostCategory(category)) {
+      return errorResponse('Invalid category', 400)
+    }
+
     const isTextOnly = urls.length === 0 && mt === 'none'
     const resolvedBackgroundId = isTextOnly ? sanitizePostBackgroundId(background_id) : null
 
@@ -156,7 +159,7 @@ export async function POST(request: NextRequest) {
       .from('posts')
       .insert({
         content: trimmedContent,
-        category: category || 'general',
+        category: normalizePostCategory(category),
         media_type: mt,
         media_urls: urls,
         tags: tags || [],

@@ -60,22 +60,10 @@
   "categories": ["social", "community", "news"],
   "shortcuts": [
     {
-      "name": "Politics",
-      "short_name": "Politics",
-      "description": "View political discussions",
-      "url": "/politics",
-      "icons": [
-        {
-          "src": "/assets/icons/icon-96x96.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "Culture",
-      "short_name": "Culture", 
-      "description": "Explore cultural heritage",
-      "url": "/culture",
+      "name": "Feed",
+      "short_name": "Feed",
+      "description": "Open the CribsTalk feed",
+      "url": "/feed",
       "icons": [
         {
           "src": "/assets/icons/icon-96x96.png",

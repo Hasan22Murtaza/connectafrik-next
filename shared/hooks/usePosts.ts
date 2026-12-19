@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiClient, ApiError } from '@/lib/api-client'
 import type { PostVisibility, ProfileVisibilityLevel } from '@/shared/types'
+import type { PostCategory } from '@/shared/constants/postCategories'
 
 const PAGE_SIZE = 10
 
 export interface Post {
   id: string
   content: string
-  category: 'politics' | 'culture' | 'general'
+  category: PostCategory
   author_id: string
   author: {
     id: string
@@ -52,7 +53,7 @@ export interface Post {
   reposted_post?: {
     id: string
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_urls: string[] | null
     media_type?: string | null
     background_id?: string | null
@@ -67,11 +68,6 @@ export interface Post {
     } | null
   } | null
   is_reposted?: boolean
-}
-
-export interface UsePostsOptions {
-  cultureSubcategory?: string
-  politicsSubcategory?: string
 }
 
 interface PostsListResponse {
@@ -103,10 +99,8 @@ const appendUniqueById = <T extends { id: string }>(prev: T[], next: T[]): T[] =
   return unique.length ? [...prev, ...unique] : prev
 }
 
-export const usePosts = (category?: string, options?: UsePostsOptions) => {
+export const usePosts = (category?: string) => {
   const { user } = useAuth()
-  const cultureSubcategory = options?.cultureSubcategory
-  const politicsSubcategory = options?.politicsSubcategory
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -152,15 +146,6 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
         params.category = category
       }
 
-      const subcategory =
-        category === 'culture' ? cultureSubcategory :
-        category === 'politics' ? politicsSubcategory :
-        undefined
-
-      if (subcategory) {
-        params.subcategory = subcategory
-      }
-
       const response = await apiClient.get<PostsListResponse>('/api/posts', params)
 
       // Ignore obsolete responses (category change / rapid refetch)
@@ -195,7 +180,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
         inFlightRef.current = false
       }
     }
-  }, [category, cultureSubcategory, politicsSubcategory, user?.id])
+  }, [category, user?.id])
 
   useEffect(() => {
     pageRef.current = 0
@@ -213,7 +198,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
 
   const createPost = async (postData: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_type: 'image' | 'video' | 'none'
     media_urls?: string[]
     tags?: string[]
@@ -361,7 +346,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
 
   const updatePost = (postId: string, updates: string | {
     content?: string
-    category?: 'politics' | 'culture' | 'general'
+    category?: PostCategory
     media_urls?: string[]
     media_type?: string
     tags?: string[]

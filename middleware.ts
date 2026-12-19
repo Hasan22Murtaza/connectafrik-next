@@ -213,8 +213,6 @@ export async function middleware(request: NextRequest) {
     '/reels',
     '/stories',
     '/my-orders',
-    '/culture',
-    '/politics',
     '/youth-leadership',
     '/global-hub',
   ]
