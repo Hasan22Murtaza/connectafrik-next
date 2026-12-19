@@ -49,7 +49,7 @@ export default function GlobalComponents() {
       {user && !isCallPage && <DynamicGlobalCallNotification />}
       {user && <DynamicGlobalMessageTone />}
       {user && <DynamicFriendsRequiredCallDialog />}
-      {user && !isCallPage && <DynamicAiAssistantRoot />}
+      {user && !isCallPage && !isChatPage && <DynamicAiAssistantRoot />}
     </>
   )
 }
