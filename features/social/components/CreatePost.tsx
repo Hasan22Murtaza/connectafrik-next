@@ -302,7 +302,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
           />
           <div
             role="listbox"
-            className="absolute right-0 top-full z-50 mt-1 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
+            className="absolute right-0 top-full z-50 mt-1 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-surface"
           >
             {POST_VISIBILITY_OPTIONS.map((option) => {
               const Icon = VISIBILITY_ICONS[option.value]
@@ -726,8 +726,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
       <div
         className={
           useModalShell
-            ? 'fixed bottom-0 left-0 right-0 z-[10051] flex min-h-0 max-h-[92dvh] flex-col overflow-hidden rounded-xl  bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)] sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:max-h-[min(88vh,720px)] sm:w-full sm:max-w-[650px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:shadow-2xl'
-            : 'relative overflow-visible rounded-xl border border-border-subtle bg-surface shadow-sm'
+            ? 'fixed bottom-0 left-0 right-0 z-[10051] flex min-h-0 max-h-[92dvh] flex-col overflow-hidden rounded-xl bg-surface sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2 sm:max-h-[min(88vh,720px)] sm:w-full sm:max-w-[650px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl'
+            : 'relative overflow-visible rounded-xl border border-border-subtle bg-surface'
         }
         {...(useModalShell ? { 'data-edit-modal': '' } : {})}
         role={useModalShell ? 'dialog' : undefined}
@@ -892,9 +892,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
                       type="button"
                       title="Text backgrounds"
                       onClick={() => setShowBackgroundModal(true)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-gradient-to-br from-pink-500 via-amber-300 to-cyan-400 shadow-sm transition-transform active:scale-95"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-gradient-to-br from-pink-500 via-amber-300 to-cyan-400 transition-transform active:scale-95"
                     >
-                      <span className="font-serif text-sm font-bold leading-none text-white drop-shadow-sm">Aa</span>
+                      <span className="font-serif text-sm font-bold leading-none text-white">Aa</span>
                     </button>
                   )}
                 </div>
@@ -1050,7 +1050,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     <button
                       type="button"
                       onClick={clearLocation}
-                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/90 shadow-sm flex items-center justify-center text-content-secondary hover:bg-surface hover:text-red-500 transition-colors"
+                      className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-surface/90 text-content-secondary transition-colors hover:bg-surface hover:text-red-500"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1184,7 +1184,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   type="submit"
                   disabled={!isFormValid}
                   className={`w-full rounded-lg py-2.5 px-4 text-sm font-semibold transition-all duration-200 ${isFormValid
-                      ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)] shadow-sm'
+                      ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)]'
                       : 'cursor-not-allowed bg-surface-secondary text-content-tertiary'
                     }`}
                 >
@@ -1205,7 +1205,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   type="submit"
                   disabled={!isFormValid}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-5 py-2 text-sm font-semibold transition-all duration-200 ${isFormValid
-                      ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)] shadow-sm hover:shadow'
+                      ? 'bg-[var(--african-orange)] text-white hover:bg-[var(--african-orange-dark)]'
                       : 'cursor-not-allowed bg-surface-secondary text-content-tertiary'
                     }`}
                 >

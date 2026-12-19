@@ -84,7 +84,7 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="relative w-[90px] sm:w-[112px] h-[170px] sm:h-[180px] rounded-[22px] overflow-hidden shadow-md hover:shadow-lg transition-shadow cursor-pointer">
+      <div className="relative h-[170px] w-[90px] cursor-pointer overflow-hidden rounded-[22px] border border-white/10 transition-colors sm:h-[180px] sm:w-[112px]">
         {isTextStory ? (
           <div
             className="absolute inset-0 flex items-center justify-center p-2 sm:p-3"
@@ -92,7 +92,7 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
           >
             {storyText && (
               <p
-                className="noto-color-emoji-regular text-center font-medium text-[10px] sm:text-xs line-clamp-4 sm:line-clamp-5 drop-shadow"
+                className="noto-color-emoji-regular line-clamp-4 text-center text-[10px] font-medium sm:line-clamp-5 sm:text-xs"
                 style={{ color: storyTextColor }}
               >
                 {storyText}
@@ -177,7 +177,7 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
         )}
 
         <div className="absolute bottom-2 sm:bottom-3 left-1.5 sm:left-2 right-1.5 sm:right-2 z-10">
-          <p className="text-white text-[10px] sm:text-xs font-semibold truncate drop-shadow-lg">{displayName}</p>
+          <p className="truncate text-[10px] font-semibold text-white sm:text-xs">{displayName}</p>
         </div>
       </div>
     </button>
@@ -223,7 +223,7 @@ const StoryUploadProgressRing: React.FC<{ progress: number | null }> = ({ progre
 const StoryUploadPercentage: React.FC<{ progress: number | null }> = ({ progress }) => (
   progress === null ? null : (
     <span className="absolute inset-0 flex items-center justify-center">
-      <span className="rounded-full bg-black/70 px-1 py-0.5 text-[8px] font-bold leading-none text-white shadow">
+      <span className="rounded-full bg-black/70 px-1 py-0.5 text-[8px] font-bold leading-none text-white">
         {Math.round(progress)}%
       </span>
     </span>
@@ -270,7 +270,7 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
-        <div className="relative w-[90px] sm:w-[112px] h-[160px] sm:h-[180px] rounded-[22px] overflow-hidden  hover:shadow-lg transition-shadow">
+        <div className="relative h-[160px] w-[90px] overflow-hidden rounded-[22px] transition-colors sm:h-[180px] sm:w-[112px]">
           <button onClick={onView} className="absolute inset-0 cursor-pointer">
             {isTextStory ? (
               <div
@@ -279,7 +279,7 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
               >
                 {latestStoryText && (
                   <p
-                    className="noto-color-emoji-regular line-clamp-5 text-center text-[10px] font-medium drop-shadow sm:text-xs"
+                    className="noto-color-emoji-regular line-clamp-5 text-center text-[10px] font-medium sm:text-xs"
                     style={{ color: latestStoryTextColor }}
                   >
                     {latestStoryText}
@@ -353,14 +353,14 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
             <button
               type="button"
               onClick={onCreate}
-              className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 z-20 w-6 h-6 sm:w-7 sm:h-7 bg-primary-500 hover:bg-primary-600 rounded-full flex items-center justify-center border-2 border-white shadow-lg transition-colors"
+              className="absolute right-1.5 top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-primary-500 transition-colors hover:bg-primary-600 sm:right-2 sm:top-2 sm:h-7 sm:w-7"
             >
               <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
             </button>
           )}
 
           <div className="absolute bottom-2 sm:bottom-3 left-1.5 sm:left-2 right-1.5 sm:right-2 z-10 pointer-events-none">
-            <p className="text-white text-[10px] sm:text-xs font-semibold truncate drop-shadow-lg">
+            <p className="truncate text-[10px] font-semibold text-white sm:text-xs">
               {uploadStatus ? 'Uploading story...' : 'Your story'}
             </p>
           </div>
@@ -371,11 +371,11 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
 
   return (
     <div className="flex-shrink-0 w-[116px] sm:w-[128px]">
-      <div className="relative h-[170px] sm:h-[180px] rounded-[22px] overflow-hidden bg-surface border border-border-subtle shadow-sm">
+      <div className="relative h-[170px] overflow-hidden rounded-[22px] border border-border-subtle bg-surface sm:h-[180px]">
         <button type="button" onClick={hasStories ? onView : undefined} className="absolute inset-x-0 top-0 h-[136px] sm:h-[148px] text-left">
           <div className="absolute inset-x-0 top-0 h-[96px] sm:h-[108px]" />
           <div className="absolute top-3 sm:top-4 left-1/2 -translate-x-1/2">
-            <div className="relative w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full p-[3px] bg-white shadow-sm">
+            <div className="relative h-[54px] w-[54px] rounded-full bg-white p-[3px] sm:h-[60px] sm:w-[60px]">
               <UserAvatar name={userName} imageUrl={avatarUrl} className="h-full w-full text-lg" />
               {uploadStatus && (
                 <>
@@ -386,7 +386,7 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
             </div>
           </div>
           {!uploadStatus && (
-            <div className="absolute top-[48px] right-7 w-6 h-6 rounded-full bg-[#ff6900] border-2 border-white flex items-center justify-center shadow-sm">
+            <div className="absolute right-7 top-[48px] flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#ff6900]">
               <Plus className="w-3.5 h-3.5 text-white" />
             </div>
           )}
@@ -675,7 +675,7 @@ const StoriesBar: React.FC = () => {
         {showLeftArrow && (
           <button
             onClick={() => scroll('left')}
-            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-surface rounded-full shadow-lg items-center justify-center hover:bg-surface-secondary transition-colors border border-border"
+            className="absolute left-2 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-surface-secondary sm:flex"
           >
             <ChevronLeft className="w-6 h-6 text-content-secondary" />
           </button>
@@ -684,7 +684,7 @@ const StoriesBar: React.FC = () => {
         {showRightArrow && (
           <button
             onClick={() => scroll('right')}
-            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-surface rounded-full shadow-lg items-center justify-center hover:bg-surface-secondary transition-colors border border-border"
+            className="absolute right-2 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-surface-secondary sm:flex"
           >
             <ChevronRight className="w-6 h-6 text-content-secondary" />
           </button>

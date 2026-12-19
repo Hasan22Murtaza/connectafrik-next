@@ -160,7 +160,7 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({ onEmojiSelect, onClose, isOpe
             <button
               key={emoji}
               onClick={() => onEmojiSelect(emoji)}
-              className="flex h-10 w-10 items-center noto-color-emoji-regular justify-center rounded-full bg-gray-50 text-xl transition hover:bg-gray-100"
+              className="flex h-10 w-10 items-center noto-color-emoji-regular text-xl transition "
             >
               {emoji}
             </button>

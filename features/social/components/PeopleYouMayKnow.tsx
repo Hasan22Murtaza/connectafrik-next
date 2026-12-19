@@ -135,7 +135,7 @@ export const PeopleYouMayKnow: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-md shadow-gray-200/60">
+      <div className="overflow-hidden rounded-xl border border-border bg-surface">
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <div className="flex items-center gap-2">
             <div className="h-5 w-5 rounded bg-primary-100 animate-pulse" />
@@ -145,7 +145,7 @@ export const PeopleYouMayKnow: React.FC = () => {
         </div>
         <div className="flex gap-3 overflow-hidden px-4 pb-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="w-[168px] shrink-0 animate-pulse rounded-xl border border-border overflow-hidden shadow-sm">
+            <div key={i} className="w-[168px] shrink-0 animate-pulse overflow-hidden rounded-xl border border-border">
               <div className="aspect-square bg-surface-tertiary" />
               <div className="space-y-2 p-3">
                 <div className="h-3.5 w-3/4 rounded bg-surface-tertiary" />
@@ -165,7 +165,7 @@ export const PeopleYouMayKnow: React.FC = () => {
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-md ">
+      <div className="overflow-hidden rounded-xl border border-border bg-surface">
         <div className="flex items-center justify-between px-4 pt-4 pb-1">
           <h3 className="text-[15px] font-bold text-content flex items-center gap-2">
             <Users className="w-5 h-5 text-primary-600 shrink-0" />
@@ -183,7 +183,7 @@ export const PeopleYouMayKnow: React.FC = () => {
             </button>
 
             {showOptions && (
-              <div className="absolute right-0 top-11 z-30 min-w-44 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
+              <div className="absolute right-0 top-11 z-30 min-w-44 rounded-xl border border-border bg-surface p-1.5">
                 <button
                   type="button"
                   onClick={handleHideSuggestions}
@@ -201,7 +201,7 @@ export const PeopleYouMayKnow: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollStrip('left')}
-              className="flex absolute left-1 sm:left-2 top-[calc(50%-12px)] -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 bg-surface rounded-full shadow-md items-center justify-center hover:bg-surface-hover transition-colors border border-border"
+              className="absolute left-1 top-[calc(50%-12px)] z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-surface-hover sm:left-2 sm:h-9 sm:w-9"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-primary-600" />
@@ -211,7 +211,7 @@ export const PeopleYouMayKnow: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollStrip('right')}
-              className="flex absolute right-1 sm:right-2 top-[calc(50%-12px)] -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 bg-surface rounded-full shadow-md items-center justify-center hover:bg-surface-hover transition-colors border border-border"
+              className="absolute right-1 top-[calc(50%-12px)] z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-surface-hover sm:right-2 sm:h-9 sm:w-9"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-primary-600" />

@@ -763,7 +763,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             ? "flex h-full items-center justify-center bg-surface p-6"
             : isDetail
             ? "bg-surface rounded-none sm:rounded-2xl p-4"
-            : "bg-surface shadow-card mb-3 rounded-2xl p-4"
+            : "rounded-2xl border border-border-subtle bg-surface mb-3 p-4"
         }
       >
         <p className="text-sm text-content">Post hidden.</p>
@@ -790,7 +790,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
           ? `flex h-full min-h-0 flex-col overflow-hidden bg-surface p-3 sm:p-4 ${className}`
           : isDetail
           ? `bg-surface rounded-none sm:rounded-2xl p-3 sm:p-4 ${className}`
-          : `bg-surface shadow-card mb-3 duration-200 rounded-2xl p-3 sm:p-4 ${
+          : `mb-3 rounded-2xl border border-border-subtle bg-surface p-3 duration-200 sm:p-4 ${
               (post.media_urls || []).some((url) => isImageFile(url) || isVideoFile(url))
                 ? "cursor-pointer"
                 : ""
@@ -975,7 +975,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
               id={postOptionsMenuId}
               role="menu"
               aria-label={isOwnPost ? "Your post actions" : "Post actions"}
-              className="absolute right-0 top-full z-50 mt-1 px-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg  bg-surface py-1 shadow-card"
+              className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg border border-border-subtle bg-surface px-1 py-1"
             >
               {isOwnPost ? (
                 <>
@@ -1246,8 +1246,8 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             const minH = preset ? (longBody ? "min-h-[120px]" : "min-h-[220px]") : "min-h-[250px]";
             const pad = preset && longBody ? "p-6 sm:p-8" : "p-8";
             const textClass = preset
-              ? `${preset.textClass} ${longBody ? "text-base sm:text-lg font-medium text-left max-w-none" : "text-xl sm:text-2xl md:text-3xl font-semibold text-center"} leading-relaxed whitespace-pre-wrap break-words drop-shadow-lg`
-              : "text-xl sm:text-2xl md:text-3xl font-semibold text-white text-center leading-relaxed whitespace-pre-wrap break-words drop-shadow-lg";
+              ? `${preset.textClass} ${longBody ? "text-base sm:text-lg font-medium text-left max-w-none" : "text-xl sm:text-2xl md:text-3xl font-semibold text-center"} leading-relaxed whitespace-pre-wrap break-words`
+              : "text-xl sm:text-2xl md:text-3xl font-semibold text-white text-center leading-relaxed whitespace-pre-wrap break-words";
             const readToggleClass = preset
               ? `${preset.textClass} mt-2 text-sm font-semibold opacity-90 underline-offset-2 hover:underline`
               : "mt-2 text-sm font-semibold text-white opacity-90 underline-offset-2 hover:underline";
@@ -1284,7 +1284,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                   router.push(`/post/${post.reposted_post!.id}`);
                 }
               }}
-              className="mb-3 rounded-xl border border-border bg-gray-50 p-3 cursor-pointer hover:bg-surface-secondary/80 transition-colors"
+              className="mb-3 cursor-pointer rounded-xl border border-border p-3 transition-colors"
             >
               {post.reposted_post.author ? (
                 <div className="flex items-center gap-2 mb-2 min-w-0">

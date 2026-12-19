@@ -65,7 +65,7 @@ function ReelThumb({ reel }: { reel: Reel; isFirst?: boolean }) {
 
   return (
     <div
-      className={`relative shrink-0 ${THUMB_WIDTH} aspect-[9/16] rounded-xl overflow-hidden bg-surface-tertiary shadow-sm ring-1 ring-black/5 group/thumb`}
+      className={`relative shrink-0 ${THUMB_WIDTH} aspect-[9/16] overflow-hidden rounded-xl border border-border-subtle bg-surface-tertiary group/thumb`}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
@@ -94,7 +94,7 @@ function ReelThumb({ reel }: { reel: Reel; isFirst?: boolean }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 pointer-events-none" />
         {showPlayIcon && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <Play className="h-10 w-10 text-white drop-shadow-md" fill="currentColor" strokeWidth={0} />
+            <Play className="h-10 w-10 text-white" fill="currentColor" strokeWidth={0} />
           </div>
         )}
       </Link>
@@ -176,7 +176,7 @@ export function FeedReelsStrip() {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-md ">
+    <div className="overflow-hidden rounded-xl border border-border bg-surface">
       <div className="flex items-center justify-between px-4 pt-4 pb-1">
         <h3 className="text-[15px] font-bold text-content flex items-center gap-2">
           <Clapperboard className="w-5 h-5 text-primary-600 shrink-0" />
@@ -197,7 +197,7 @@ export function FeedReelsStrip() {
           {showOptions && (
             <div
               role="menu"
-              className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+              className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-border bg-surface p-1.5"
             >
               <Link
                 href="/reels/explore"
@@ -228,7 +228,7 @@ export function FeedReelsStrip() {
           <button
             type="button"
             onClick={() => scrollStrip('left')}
-            className="flex absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 bg-surface rounded-full shadow-md items-center justify-center hover:bg-surface-hover transition-colors border border-border"
+            className="absolute left-1 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-surface-hover sm:left-2 sm:h-9 sm:w-9"
             aria-label="Scroll left"
           >
             <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-primary-600" />
@@ -238,7 +238,7 @@ export function FeedReelsStrip() {
           <button
             type="button"
             onClick={() => scrollStrip('right')}
-            className="flex absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 bg-surface rounded-full shadow-md items-center justify-center hover:bg-surface-hover transition-colors border border-border"
+            className="absolute right-1 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-surface-hover sm:right-2 sm:h-9 sm:w-9"
             aria-label="Scroll right"
           >
             <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-primary-600" />

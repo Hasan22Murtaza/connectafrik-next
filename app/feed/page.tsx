@@ -260,23 +260,20 @@ const FeedPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen max-w-full 4xl:max-w-screen-2xl mx-auto ">
+    <div className="mx-auto min-h-screen w-full min-w-0 max-w-screen-2xl">
 
       <FeedLayout>
-        <div className="w-full ">
-          {/* <div className="overflow-hidden rounded-2xl border border-gray-200 bg-gradient-to-r from-orange-100 to-green-100"> */}
-            <Advertisement type="banner" placement="feed-top" className="rounded-2xl" />
-          {/* </div> */}
+        <div className="w-full min-w-0 space-y-4">
+          <Advertisement type="banner" placement="feed-top" className="rounded-2xl" />
 
-
-          <section className="my-3">
+          <section>
             {authLoading ? (
-              <div className="flex w-full items-center gap-3 rounded-xl border border-border-subtle bg-surface py-3 p-2 shadow-card">
+              <div className="flex w-full items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3">
                 <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-surface-tertiary" />
                 <div className="h-10 min-w-0 flex-1 animate-pulse rounded-full bg-surface-input" />
               </div>
             ) : !user ? (
-              <div className="rounded-xl border border-dashed border-border bg-surface-secondary sm:px-4 sm:py-6 px-2 py-3 text-center text-sm text-content-secondary">
+              <div className="rounded-2xl border border-dashed border-border bg-surface-secondary px-4 py-5 text-center text-sm text-content-secondary sm:py-6">
                 Sign in to share your thoughts with the community.
               </div>
             ) : isComposerOpen ? (
@@ -288,17 +285,17 @@ const FeedPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsComposerOpen(true)}
-                className="flex w-full items-center gap-3 rounded-xl border border-border-subtle bg-surface py-3 p-2 text-left shadow-card transition-all hover:shadow hover:border-border"
+                className="flex min-h-[68px] w-full items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3 text-left transition-colors hover:border-border hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-500)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
                 {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt={profile.full_name} className="h-10 w-10 rounded-full object-cover shrink-0" />
+                  <img src={profile.avatar_url} alt={profile.full_name} className="h-11 w-11 shrink-0 rounded-full object-cover" />
                 ) : (
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br bg-primary-600 text-white font-semibold text-sm shrink-0">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-semibold text-white">
                     {profile?.full_name?.charAt(0).toUpperCase() || 'U'}
                   </span>
                 )}
-                <div className="flex-1 min-w-0 rounded-full bg-surface-input px-4 py-2.5 ">
-                  <p className="text-sm sm:text-base text-content-secondary">What&apos;s on your mind, {profile?.full_name?.split(' ')[0] || 'there'}?</p>
+                <div className="min-w-0 flex-1 rounded-full bg-surface-input px-4 py-3">
+                  <p className="truncate text-sm text-content-secondary sm:text-base">What&apos;s on your mind, {profile?.full_name?.split(' ')[0] || 'there'}?</p>
                 </div>
               </button>
             )}
@@ -306,11 +303,9 @@ const FeedPage: React.FC = () => {
 
           <StoriesBar />
 
-
-          <section className="rounded-2xl shadow-card bg-surface p-4 my-3">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-content">Browse by category</h2>
-              
+          <section className="rounded-2xl border border-border-subtle bg-surface p-3 sm:p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold tracking-tight text-content sm:text-base">Browse by category</h2>
             </div>
             <div className="flex flex-wrap gap-2">
               {FEED_CATEGORIES.map(({ id, label, icon: Icon }) => {
@@ -320,13 +315,13 @@ const FeedPage: React.FC = () => {
                     key={id}
                     type="button"
                     onClick={() => setActiveCategory(id)}
-                    className={`flex items-center gap-1 rounded-full border sm:px-4 px-3 sm:py-1 py-2 text-sm transition-colors focus:outline-none  cursor-pointer ${
+                    className={`flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-500)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
                       isActive
-                        ? 'border-border-strong bg-surface-secondary text-content'
-                        : 'border-border  text-content-secondary hover:border-border-strong hover:text-content hover:bg-surface-hover'
+                        ? 'border-[var(--primary-200)] bg-primary-50 text-primary-600'
+                        : 'border-border text-content-secondary hover:border-border-strong hover:bg-surface-hover hover:text-content'
                     }`}
                   >
-                    <Icon className="h-3 w-3" />
+                    <Icon className="h-4 w-4" />
                     {label}
                   </button>
                 )

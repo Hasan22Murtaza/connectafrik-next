@@ -10,12 +10,12 @@ const RightSidebar = ({ birthdays = [], ads = [] }) => {
           href="https://www.dataafrik.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex items-center space-x-3 rounded-2xl border border-border-subtle bg-primary-50/40 dark:bg-primary-50/10 p-3 transition-all duration-300 hover:bg-primary-100/60 dark:hover:bg-primary-50/20 shadow-inner"
+          className="group flex items-center space-x-3 rounded-2xl border border-border-subtle bg-primary-50/40 p-3 transition-colors duration-300 hover:bg-primary-100/60 dark:bg-primary-50/10 dark:hover:bg-primary-50/20"
         >
           <img
             src="/assets/dataafrik.png"
             alt="DataAfrik logo"
-            className="h-10 w-10 rounded-full object-cover shadow-sm"
+            className="h-10 w-10 rounded-full object-cover"
           />
 
           <div>
@@ -52,7 +52,7 @@ const RightSidebar = ({ birthdays = [], ads = [] }) => {
       <div className="h-px bg-border-subtle w-full my-4"></div>
 
       <div className="mb-8">
-        <ArtOfInksAd type="sidebar" className="rounded-lg shadow-sm" />
+        <ArtOfInksAd type="sidebar" className="rounded-lg" />
       </div>
       {ads && ads.length > 0 && (
         <div>

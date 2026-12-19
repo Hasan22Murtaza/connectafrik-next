@@ -79,9 +79,9 @@ const FeedLayout = ({ children }) => {
   }, [user?.id])
 
   return (
-    <div className="flex min-h-screen px-1 sm:px-2 2xl:px-6 ">
+    <div className="flex min-h-screen min-w-0 px-1 sm:px-3 2xl:px-6">
       {/* Main Content - global LeftSidebar is provided by ConditionalAppSidebar */}
-      <main className="flex-1 md:max-w-lg lg:max-w-3xl overflow-x-auto lg:mx-auto py-2 sm:py-4  px-2 sm:px-2 lg:px-4">
+      <main className="mx-auto w-full min-w-0 flex-1 overflow-x-hidden px-2 py-3 sm:px-3 sm:py-5 md:max-w-2xl lg:max-w-3xl lg:px-4">
         {children}
       </main>
 
