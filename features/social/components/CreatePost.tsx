@@ -22,6 +22,8 @@ import type { PostVisibility } from '@/shared/types'
 import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 import { isHlsUrl } from '@/shared/lib/cdnHls'
 import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
+import PostLinkPreview from '@/features/social/components/PostLinkPreview'
+import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
 
 type MediaType = 'image' | 'video' | 'none'
 type Category = PostCategory
@@ -43,6 +45,7 @@ export interface PostSubmitData {
   feeling?: PostFeeling | null
   /** Friend profile ids tagged on the post */
   tagged_user_ids?: string[]
+  link_preview?: StoredLinkPreview | null
 }
 
 export interface EditPostData {
@@ -58,6 +61,7 @@ export interface EditPostData {
   visibility?: PostVisibility
   feeling?: PostFeeling | null
   tagged_users?: TaggedPerson[]
+  link_preview?: StoredLinkPreview | null
 }
 
 interface CreatePostProps {
@@ -228,6 +232,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [taggedPeople, setTaggedPeople] = useState<TaggedPerson[]>(() =>
     Array.isArray(editData?.tagged_users) ? editData!.tagged_users! : []
   )
+  const linkPreviewRef = useRef<StoredLinkPreview | null>(editData?.link_preview ?? null)
   const [showFeelingModal, setShowFeelingModal] = useState(false)
   const [showPeopleTagModal, setShowPeopleTagModal] = useState(false)
 
@@ -684,6 +689,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
         background_id: media_type === 'none' ? selectedBackgroundId : null,
         feeling: selectedFeeling,
         tagged_user_ids: taggedPeople.map((p) => p.id),
+        link_preview: linkPreviewRef.current,
       }
 
       await onSubmit(payload)
@@ -867,6 +873,18 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   showToolbar
                 />
               </div>
+
+              <PostLinkPreview
+                text={content}
+                stored={editData?.link_preview}
+                variant="composer"
+                dismissible
+                allowPrimarySelect
+                className="mt-3"
+                onStateChange={(state) => {
+                  linkPreviewRef.current = state
+                }}
+              />
 
               <div className="mt-2 flex min-h-[2.25rem] items-end justify-between gap-2">
                 <div className="flex shrink-0 items-center gap-2">

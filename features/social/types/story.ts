@@ -14,6 +14,7 @@ export interface Story {
   background_gradient?: string | null
   background_gradient_colors?: string[] | null
   caption?: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   music_url?: string | null
   music_title?: string | null
   music_artist?: string | null

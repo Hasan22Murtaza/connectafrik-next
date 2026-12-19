@@ -31,6 +31,7 @@ export interface Post {
   visibility?: PostVisibility
   /** Preset id for text-only decorative backgrounds */
   background_id?: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   feeling?: { emoji: string; label: string } | null
   tagged_users?: Array<{
     id: string
@@ -208,6 +209,7 @@ export const usePosts = (category?: string) => {
     visibility?: PostVisibility
     feeling?: { emoji: string; label: string } | null
     tagged_user_ids?: string[]
+    link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
     try {
       if (!user) throw new Error('User not authenticated')
@@ -358,6 +360,7 @@ export const usePosts = (category?: string) => {
     visibility?: PostVisibility
     feeling?: { emoji: string; label: string } | null
     tagged_users?: Array<{ id: string; username: string; full_name: string; avatar_url: string | null }>
+    link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
     setPosts(prev => prev.map(p => {
       if (p.id !== postId) return p

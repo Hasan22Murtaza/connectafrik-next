@@ -17,7 +17,6 @@ import type { PostVisibility } from '@/shared/types'
 import { isPostCategory, normalizePostCategory } from '@/shared/constants/postCategories'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
-
 const PAGE_SIZE = 10
 
 /** Fisher–Yates shuffle so each request can return posts in a different order. */

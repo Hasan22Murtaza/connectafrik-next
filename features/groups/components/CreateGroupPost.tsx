@@ -7,6 +7,8 @@ import { useProfile } from '@/shared/hooks/useProfile'
 import { useFileUpload } from '@/shared/hooks/useFileUpload'
 import toast from 'react-hot-toast'
 import { POST_BACKGROUND_PRESETS, getPostBackgroundPreset } from '@/features/social/constants/postBackgrounds'
+import PostLinkPreview from '@/features/social/components/PostLinkPreview'
+import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
 
 interface CreateGroupPostProps {
   onSubmit: (postData: {
@@ -15,6 +17,7 @@ interface CreateGroupPostProps {
     post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
     media_urls?: string[]
     background_id?: string | null
+    link_preview?: StoredLinkPreview | null
   }) => void
   onCancel?: () => void
 }
@@ -40,6 +43,7 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
   const [selectedBackgroundId, setSelectedBackgroundId] = useState<string | null>(null)
   const [showBackgroundModal, setShowBackgroundModal] = useState(false)
   const contentTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const linkPreviewRef = useRef<StoredLinkPreview | null>(null)
 
   const hasMedia = mediaFiles.length > 0
   const selectedBgPreset = selectedBackgroundId ? getPostBackgroundPreset(selectedBackgroundId) : null
@@ -135,7 +139,8 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
         content: content.trim(),
         post_type: postType,
         media_urls: media_urls.length > 0 ? media_urls : undefined,
-        background_id: media_urls.length > 0 ? null : selectedBackgroundId
+        background_id: media_urls.length > 0 ? null : selectedBackgroundId,
+        link_preview: linkPreviewRef.current,
       })
 
       // Reset form
@@ -248,6 +253,15 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
             {content.length}/5000
           </div>
         </div>
+        <PostLinkPreview
+          text={`${title} ${content}`}
+          variant="composer"
+          dismissible
+          allowPrimarySelect
+          onStateChange={(state) => {
+            linkPreviewRef.current = state
+          }}
+        />
       </div>
 
       {/* Media Previews */}

@@ -6,7 +6,6 @@ import {
   colorsFromGradientString,
   groupRawStoriesToApiGroups,
 } from '@/features/social/services/storyApiCodec'
-
 const STORY_SELECT = `
   id, user_id, media_url, media_type, text_overlay, background_color,
   caption, music_url, music_title, music_artist, is_highlight,

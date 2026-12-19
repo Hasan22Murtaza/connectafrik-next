@@ -80,7 +80,6 @@ import ViewOncePlaceholder from "./ViewOncePlaceholder";
 import ChatMediaViewer, { type ChatMediaViewerItem } from "./ChatMediaViewer";
 import {
   extractCribsTalkPostId,
-  extractFirstUrl,
   extractStickerUrl,
   isEmojiOnlyMessage,
   isVoiceNoteAttachment,
@@ -90,6 +89,11 @@ import {
 } from "./messageMediaUtils";
 import { ChatRichTextRenderer } from "@/features/chat/richtext";
 import { stripMarkdown } from "@/features/chat/richtext/markdown";
+import PostLinkPreview from "@/features/social/components/PostLinkPreview";
+import {
+  resolvePreviewUrl,
+  storedPreviewFromMessageMetadata,
+} from "@/shared/utils/linkPreview";
 import ChatLocationCard, {
   tryParseChatLocationContent,
 } from "./ChatLocationCard";
@@ -1352,6 +1356,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const displayContent = sharedPostId
     ? stripCribsTalkPostUrls(sourceContent)
     : sourceContent;
+  const storedLinkPreview = storedPreviewFromMessageMetadata(message.metadata);
   const linkPreviewUrl =
     !isDeleted &&
       !emojiOnly &&
@@ -1359,8 +1364,10 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       !locationPayload &&
       !sharedPostId &&
       message.content
-      ? extractFirstUrl(stripMarkdown(message.content))
-      : null;
+      ? resolvePreviewUrl(stripMarkdown(message.content), storedLinkPreview)
+      : storedLinkPreview && !storedLinkPreview.dismissed && !isDeleted
+        ? storedLinkPreview.url
+        : null;
   const toggleExpanded = (messageId: string) => {
     setExpandedMessages((prev) => ({
       ...prev,
@@ -1972,21 +1979,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 ) : null}
 
                 {linkPreviewUrl ? (
-                  <a
-                    href={linkPreviewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className={`mb-1.5 flex max-w-full items-start gap-2 overflow-hidden rounded-lg border-l-[3px] p-2 transition hover:opacity-95 ${
-                      isOwnMessage ? "chat-reply-own" : "chat-reply-in"
-                    }`}
-                  >
-                    <ExternalLink className="chat-reply-body mt-0.5 h-4 w-4 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="chat-reply-title truncate text-[12px] font-semibold">Link</p>
-                      <p className="chat-reply-body break-all text-[11px]">{linkPreviewUrl}</p>
-                    </div>
-                  </a>
+                  <div className="mb-1.5 max-w-full" onClick={(e) => e.stopPropagation()}>
+                    <PostLinkPreview
+                      text={stripMarkdown(message.content || "")}
+                      url={linkPreviewUrl}
+                      stored={storedLinkPreview}
+                      variant="compact"
+                    />
+                  </div>
                 ) : null}
 
                 {displayContent.trim() && !sharedPostId ? (

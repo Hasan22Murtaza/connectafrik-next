@@ -1,9 +1,10 @@
 'use client'
 
-import React from 'react'
-import { Link2 } from '@/shared/icons'
+import React, { useState } from 'react'
+import { ExternalLink, Link2 } from '@/shared/icons'
 import type { LinkPreviewData } from './storyLinkUtils'
 import { inferLinkLabel } from './storyLinkUtils'
+import { isVideoPreview, looksLikeUrl, platformDisplayName } from '@/shared/utils/linkPreview'
 
 interface StoryLinkCardProps {
   url: string
@@ -21,20 +22,26 @@ const StoryLinkCard: React.FC<StoryLinkCardProps> = ({
   domain,
   fallbackTitle = '',
   fallbackAuthor = '',
-  fallbackImage = '',
   preview,
   loading = false,
   onOpen,
 }) => {
+  const [imageFailed, setImageFailed] = useState(false)
+  const previewTitle = preview?.title?.trim() || ''
+  const safeFallback = fallbackTitle.trim() && !looksLikeUrl(fallbackTitle) ? fallbackTitle.trim() : ''
   const title =
-    preview?.title?.trim() ||
-    fallbackTitle.trim() ||
+    (previewTitle && !looksLikeUrl(previewTitle) ? previewTitle : '') ||
+    safeFallback ||
     domain
-  const author =
-    preview?.siteName?.trim() ||
-    fallbackAuthor.trim() ||
-    ''
-  const image = preview?.image || fallbackImage || ''
+  const siteName = platformDisplayName({
+    platform: preview?.platform,
+    siteName: preview?.siteName ?? null,
+    domain,
+    url,
+  })
+  const author = preview?.siteName?.trim() || fallbackAuthor.trim() || siteName
+  const image = !imageFailed ? preview?.image || '' : ''
+  const description = preview?.description?.trim() || ''
   const label = inferLinkLabel(url, preview?.type)
   const meta = [author, domain].filter(Boolean).join(' · ')
 
@@ -46,30 +53,47 @@ const StoryLinkCard: React.FC<StoryLinkCardProps> = ({
           e.stopPropagation()
           onOpen()
         }}
-        className="w-full overflow-hidden rounded-[28px] text-left shadow-2xl ring-1 ring-black/20 transition active:scale-[0.99]"
+        className="w-full overflow-hidden rounded-[24px] text-left shadow-2xl ring-1 ring-black/20 transition active:scale-[0.99]"
       >
-        <div className="relative flex aspect-[4/3] min-h-[220px] items-center justify-center bg-[#2a2a2a] sm:min-h-[260px]">
+        <div className="relative flex aspect-[1.91/1] min-h-[160px] items-center justify-center bg-[#1f1f1f] sm:min-h-[190px]">
           {loading && !image ? (
-            <div className="h-24 w-24 animate-pulse rounded-full bg-white/10 sm:h-28 sm:w-28" />
+            <div className="h-full w-full animate-pulse bg-white/10" />
           ) : image ? (
-            <div className="h-28 w-28 overflow-hidden rounded-full ring-2 ring-white/15 shadow-lg sm:h-32 sm:w-32">
-              <img src={image} alt="" className="h-full w-full object-cover" />
-            </div>
+            <img
+              src={image}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover"
+              onError={() => setImageFailed(true)}
+            />
           ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white/10 text-3xl font-semibold text-white/80 sm:h-28 sm:w-28">
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-3xl font-semibold text-white/80">
               {domain.charAt(0).toUpperCase()}
             </div>
           )}
+          {isVideoPreview(preview) && image ? (
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-lg text-white shadow-lg">
+                ▶
+              </span>
+            </span>
+          ) : null}
         </div>
-        <div className="bg-[#5c4638] px-5 pb-5 pt-4">
+        <div className="bg-[#2b2b2b] px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
-            {label}
+            {label} · {siteName}
           </p>
-          <p className="mt-1.5 line-clamp-3 text-[20px] font-bold leading-snug text-white sm:text-[22px]">
+          <p className="mt-1.5 line-clamp-3 text-[18px] font-bold leading-snug text-white sm:text-[20px]">
             {loading && !preview?.title && !fallbackTitle ? 'Loading…' : title}
           </p>
+          {description ? (
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-white/70">{description}</p>
+          ) : null}
           {meta ? (
-            <p className="mt-2 truncate text-[13px] text-white/55">{meta}</p>
+            <p className="mt-2 flex items-center gap-1.5 truncate text-[13px] text-white/55">
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+              {meta}
+            </p>
           ) : null}
         </div>
       </button>

@@ -22,6 +22,7 @@ const TTL_RULES: Array<{ test: (path: string) => boolean; ttlMs: number }> = [
   { test: (p) => p === '/api/friends', ttlMs: 30_000 },
   { test: (p) => p === '/api/users/members', ttlMs: 60_000 },
   { test: (p) => p === '/api/family/me', ttlMs: 20_000 },
+  { test: (p) => p === '/api/link-preview', ttlMs: 10 * 60_000 },
   // Collapse bursty call-session GETs from ChatWindow + MeetingContainer + context.
   { test: (p) => p.includes('/call-sessions'), ttlMs: 2_500 },
   // Youth Leadership: dedupe remounts / parallel panels hitting the same lists

@@ -24,6 +24,7 @@ import {
 import { loadPinnedMessagesForThread } from '@/lib/chat/chatPinnedMessages'
 import { isEncodedMessage } from '@/lib/chat/messageCodec'
 import { isMessageE2eeEnabledForUser } from '@/lib/message-e2ee/flag'
+import { mergeLinkPreviewMetadata, resolveStoredLinkPreview } from '@/lib/link-preview/stored'
 
 /** Explicit columns for list/send responses - avoids select * (ciphertext still included for E2EE). */
 const MESSAGE_SELECT = `
@@ -584,6 +585,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
       delete storedMetadata.e2eeKey
       delete storedMetadata.attachmentKey
     }
+    const incomingPreview =
+      metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>).linkPreview : undefined
+    const encoded = isEncodedMessage(safeContent)
+    const resolvedPreview = await resolveStoredLinkPreview(
+      wantsE2ee || encoded ? '' : safeContent,
+      incomingPreview,
+      { allowOrphanUrl: wantsE2ee || encoded }
+    )
+    storedMetadata = mergeLinkPreviewMetadata(storedMetadata, resolvedPreview)
     let preview = wantsViewOnce && viewOnceKind
       ? viewOnceThreadPreview(viewOnceKind, false)
       : isEncodedMessage(safeContent)

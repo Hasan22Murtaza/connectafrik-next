@@ -8,6 +8,9 @@ import { useFileUpload } from '@/shared/hooks/useFileUpload'
 import { useAuth } from '@/contexts/AuthContext'
 import Portal from '@/shared/components/ui/Portal'
 import { toast } from 'react-hot-toast'
+import PostLinkPreview from '@/features/social/components/PostLinkPreview'
+import { extractStoryLink } from '@/features/social/components/story/storyLinkUtils'
+import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
 
 type StoryMode = 'media' | 'text'
 type EditTool = 'crop' | 'draw' | 'emoji' | 'trim'
@@ -358,6 +361,7 @@ export default function CreateStoryModal({
   const [mode, setMode] = useState<StoryMode>(initialMode)
   const [media, setMedia] = useState<MediaFile | null>(null)
   const [caption, setCaption] = useState('')
+  const storyLinkPreviewRef = useRef<StoredLinkPreview | null>(null)
   const [showCaptionEmojiPicker, setShowCaptionEmojiPicker] = useState(false)
   const [text, setText] = useState('')
   const [background, setBackground] = useState(TEXT_BACKGROUNDS[0])
@@ -697,6 +701,7 @@ export default function CreateStoryModal({
           : {}),
         ...(videoThumbnail ? { text_overlay: JSON.stringify({ thumbnailUrl: videoThumbnail }) } : {}),
         ...(caption.trim() ? { caption: caption.trim() } : {}),
+        link_preview: storyLinkPreviewRef.current,
       }
       const createdStory = await createStory(storyData)
       window.dispatchEvent(new CustomEvent('story-created', { detail: createdStory }))
@@ -744,6 +749,7 @@ export default function CreateStoryModal({
           x: 50,
           y: 50,
         }),
+        link_preview: storyLinkPreviewRef.current,
       })
       window.dispatchEvent(new CustomEvent('story-created', { detail: createdStory }))
       toast.success('Story created successfully')
@@ -884,10 +890,23 @@ export default function CreateStoryModal({
             <form onSubmit={publishTextStory} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-slate-50 p-4 dark:bg-slate-950/40">
                 <div
-                  className="flex min-h-[min(48dvh,420px)] w-full flex-1 items-center justify-center rounded-xl px-8 py-8 text-center text-xl font-semibold text-white shadow-xl"
+                  className="flex min-h-[min(48dvh,420px)] w-full flex-1 flex-col items-center justify-center gap-3 rounded-xl px-6 py-8 text-center text-xl font-semibold text-white shadow-xl"
                   style={{ background }}
                 >
-                  <p className="max-h-full break-words whitespace-pre-wrap">{text || 'Share a thought with your friends...'}</p>
+                  <p className="max-h-full break-words whitespace-pre-wrap">
+                    {extractStoryLink(text)?.residualText || text || 'Share a thought with your friends...'}
+                  </p>
+                  <PostLinkPreview
+                    text={text}
+                    variant="story"
+                    debounceMs={400}
+                    dismissible
+                    allowPrimarySelect
+                    className="w-full max-w-sm text-left"
+                    onStateChange={(state) => {
+                      storyLinkPreviewRef.current = state
+                    }}
+                  />
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {TEXT_BACKGROUNDS.map((color) => (
@@ -1263,9 +1282,21 @@ export default function CreateStoryModal({
                         </span>
                       ))}
                       {caption && (
-                        <p className="pointer-events-none absolute inset-x-3 bottom-4 rounded-lg bg-black/40 px-2.5 py-2 text-center text-xs font-medium text-white backdrop-blur-sm">
-                          {caption}
-                        </p>
+                        <div className="absolute inset-x-3 bottom-4 z-20 flex flex-col gap-2">
+                          <p className="pointer-events-none rounded-lg bg-black/40 px-2.5 py-2 text-center text-xs font-medium text-white backdrop-blur-sm">
+                            {extractStoryLink(caption)?.residualText || caption}
+                          </p>
+                          <PostLinkPreview
+                            text={caption}
+                            variant="story"
+                            debounceMs={400}
+                            dismissible
+                            allowPrimarySelect
+                            onStateChange={(state) => {
+                              storyLinkPreviewRef.current = state
+                            }}
+                          />
+                        </div>
                       )}
                       {activeTool === 'draw' && (
                         <span className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-[10px] font-medium text-white">

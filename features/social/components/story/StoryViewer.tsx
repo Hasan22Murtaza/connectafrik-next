@@ -15,7 +15,6 @@ import {
   MessageCircle,
   ChevronDown,
   Eye,
-  Link2,
   Loader2
 } from '@/shared/icons'
 import {
@@ -40,6 +39,7 @@ import { apiClient } from '@/lib/api-client'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
 import { useFloatingEmojiReactions } from '@/shared/hooks/useFloatingEmojiReactions'
 import StoryLinkCard from './StoryLinkCard'
+import LinkPreviewCard from '@/shared/components/ui/LinkPreviewCard'
 import { prefetchCdnVideo, resolveVideoPreload, retryVideoLoad } from '@/shared/lib/cdnVideo'
 import { canPlayHlsNatively, isHlsUrl } from '@/shared/lib/cdnHls'
 import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
@@ -161,8 +161,10 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     (!!currentStory?.text_overlay && !hasMediaStickerOverlay && !currentStory?.media_url)
 
   const storyLink: StoryLinkInfo | null = useMemo(
-    () => extractStoryLink(storyText) || extractStoryLink(currentStory?.caption),
-    [storyText, currentStory?.caption]
+    () =>
+      extractStoryLink(storyText, currentStory?.link_preview) ||
+      extractStoryLink(currentStory?.caption, currentStory?.link_preview),
+    [storyText, currentStory?.caption, currentStory?.link_preview]
   )
 
   const isLinkStory = Boolean(storyLink && (isTextStory || !currentStory?.media_url))
@@ -328,6 +330,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       return
     }
 
+    const stored = currentStory?.link_preview
+    if (stored?.data && stored.url === storyLink.url) {
+      setLinkPreview(stored.data)
+      setLinkPreviewLoading(false)
+      return
+    }
+
     let cancelled = false
     setLinkPreviewLoading(true)
 
@@ -346,7 +355,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     return () => {
       cancelled = true
     }
-  }, [isOpen, storyLink?.url])
+  }, [isOpen, storyLink?.url, currentStory?.link_preview])
 
   useEffect(() => {
     const videoNeedsPlayback = currentStory?.media_type === 'video' && Boolean(currentStory.media_url)
@@ -662,12 +671,21 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                 className="absolute inset-0 flex flex-col items-center justify-center px-5 sm:px-8"
                 style={canvasBgStyle}
               >
+                {storyLink.residualText ? (
+                  <p
+                    className="noto-color-emoji-regular mb-4 max-w-[85%] px-2 text-center text-lg font-semibold leading-relaxed sm:text-xl"
+                    style={{
+                      color: currentStory.text_color || textOverlay?.color || (lightCanvas ? '#111827' : '#FFFFFF'),
+                    }}
+                  >
+                    {storyLink.residualText}
+                  </p>
+                ) : null}
                 <StoryLinkCard
                   url={storyLink.url}
                   domain={storyLink.domain}
                   fallbackTitle={storyLink.residualText}
                   fallbackAuthor={currentStory.user_name}
-                  fallbackImage={currentStory.user_avatar || currentStory.profile_picture_url || ''}
                   preview={linkPreview}
                   loading={linkPreviewLoading}
                   onOpen={() => openStoryLink(storyLink.url)}
@@ -878,34 +896,30 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
               </div>
             </div>
 
-            {currentStory.caption && !textOverlay?.captionBaked && !isTextStory && !isLinkStory && !storyLink && (
+            {(storyLink ? storyLink.residualText : currentStory.caption) && !textOverlay?.captionBaked && !isTextStory && !isLinkStory && (
               <div
                 className="absolute left-2 right-2 z-20 rounded-lg  bg-black/25 px-3 py-1 shadow-lg backdrop-blur-xl transition-[bottom] duration-300 md:left-3 md:right-3"
                 style={{
                   bottom: showReplies && repliesSheetHeight > 0
-                    ? `${Math.max(repliesSheetHeight, storyFooterHeight) + 12}px`
-                    : `max(10%, ${storyFooterHeight + 12}px)`,
+                    ? `${Math.max(repliesSheetHeight, storyFooterHeight) + (storyLink ? 108 : 12)}px`
+                    : `max(10%, ${storyFooterHeight + (storyLink ? 108 : 12)}px)`,
                 }}
               >
                 <p className="line-clamp-3 text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] md:text-sm">
-                  {currentStory.caption}
+                  {storyLink ? storyLink.residualText : currentStory.caption}
                 </p>
               </div>
             )}
 
             {!isLinkStory && storyLink && (
               <div className="absolute bottom-28 left-0 right-0 z-20 flex justify-center px-3">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    stopPropagation(e)
-                    openStoryLink(storyLink.url)
-                  }}
-                  className="inline-flex items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-[13px] font-medium text-white shadow-lg backdrop-blur-md transition hover:bg-black/70"
-                >
-                  <Link2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="max-w-[200px] truncate">{storyLink.domain}</span>
-                </button>
+                <LinkPreviewCard
+                  url={storyLink.url}
+                  preview={linkPreview}
+                  loading={linkPreviewLoading}
+                  variant="story"
+                  className="w-full max-w-[min(360px,92vw)]"
+                />
               </div>
             )}
 

@@ -42,6 +42,7 @@ export interface GroupPost {
   shared_post?: SharedPost | null
   shared_group_post?: SharedGroupPost | null
   background_id?: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   likes_count: number
   comments_count: number
   shares_count: number
@@ -75,6 +76,7 @@ export interface SharedPost {
   location?: string | null
   feeling?: { emoji: string; label: string } | null
   background_id?: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   created_at: string
   author?: {
     id: string
@@ -94,6 +96,7 @@ export interface SharedGroupPost {
   post_type: GroupPost['post_type']
   media_urls: string[] | null
   background_id?: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   created_at: string
   author?: GroupPost['author']
   shared_post?: SharedPost | null
@@ -219,6 +222,7 @@ export const useGroupPosts = (groupId: string) => {
     post_type?: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
     media_urls?: string[]
     background_id?: string | null
+    link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
     if (!user) throw new Error('Must be logged in to create a post')
 
@@ -228,7 +232,8 @@ export const useGroupPosts = (groupId: string) => {
         content: postData.content,
         post_type: postData.post_type || 'discussion',
         media_urls: postData.media_urls || [],
-        background_id: postData.background_id ?? null
+        background_id: postData.background_id ?? null,
+        link_preview: postData.link_preview ?? null,
       })
 
       const newPost: GroupPost = {
@@ -363,7 +368,7 @@ export const useGroupPosts = (groupId: string) => {
 
   const updatePost = async (
     postId: string,
-    updates: { title?: string; content?: string; media_urls?: string[]; background_id?: string | null }
+    updates: { title?: string; content?: string; media_urls?: string[]; background_id?: string | null; link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null }
   ) => {
     if (!user) return
 

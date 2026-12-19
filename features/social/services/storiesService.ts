@@ -36,6 +36,7 @@ export interface CreateStoryData {
   text?: string
   background_gradient?: string
   text_overlay?: string
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
 }
 
 export interface TextOverlay {

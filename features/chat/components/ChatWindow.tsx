@@ -170,6 +170,8 @@ import {
   richTextIsEmpty,
 } from "@/features/chat/richtext";
 import { serializePostLocation } from "@/features/social/utils/postLocation";
+import PostLinkPreview from "@/features/social/components/PostLinkPreview";
+import type { StoredLinkPreview } from "@/shared/utils/linkPreview";
 import {
   isDirectBlockableThread,
   isThreadMessagingBlocked,
@@ -926,6 +928,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(
     null
   );
+  const composerLinkPreviewRef = useRef<StoredLinkPreview | null>(null);
   const draftBeforeComposerEditRef = useRef("");
   const composerEditorRef = useRef<ChatRichTextEditorHandle>(null);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
@@ -1970,7 +1973,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         const updated = await supabaseMessagingService.updateMessage(
           threadId,
           editingMessage.id,
-          text
+          text,
+          composerLinkPreviewRef.current
         );
         const msgs = getMessagesForThread(threadId);
         setMessagesForThread(
@@ -2156,19 +2160,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           mimeType: f.mimeType,
         })),
         reply_to_id: replyTarget?.thread_id === threadId ? replyTarget.id : undefined,
-        ...(emergencyOnly
-          ? { message_type: "emergency", metadata: { emergency: true } }
-          : {}),
+        ...(emergencyOnly ? { message_type: "emergency" } : {}),
         ...(sendAsViewOnce ? { view_once: true } : {}),
-        ...(prependSendId
-          ? {
-            metadata: {
-              __clientSendId: prependSendId,
-              ...(emergencyOnly ? { emergency: true } : {}),
-            },
-            skipContextOptimistic: true,
-          }
-          : {}),
+        metadata: {
+          ...(emergencyOnly ? { emergency: true } : {}),
+          ...(prependSendId ? { __clientSendId: prependSendId } : {}),
+          ...(composerLinkPreviewRef.current
+            ? { linkPreview: composerLinkPreviewRef.current }
+            : {}),
+        },
+        ...(prependSendId ? { skipContextOptimistic: true } : {}),
       });
 
       fileUploadService.revokePreviews(filesSnapshot);
@@ -5362,6 +5363,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               </button>
             </div>
           )}
+
+          {!voicePreview && !editingMessage ? (
+            <PostLinkPreview
+              text={stripMarkdown(draft)}
+              variant="compact"
+              dismissible
+              allowPrimarySelect
+              debounceMs={400}
+              className="mb-2 px-1"
+              onStateChange={(state) => {
+                composerLinkPreviewRef.current = state;
+              }}
+            />
+          ) : editingMessage ? (
+            <PostLinkPreview
+              text={stripMarkdown(draft)}
+              variant="compact"
+              dismissible
+              allowPrimarySelect
+              debounceMs={400}
+              className="mb-2 px-1"
+              onStateChange={(state) => {
+                composerLinkPreviewRef.current = state;
+              }}
+            />
+          ) : null}
 
           <div className="flex items-end gap-1.5 sm:gap-2">
             <ChatRichTextEditor

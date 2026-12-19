@@ -68,6 +68,7 @@ export function buildStoryApiRowFromDbRow(story: Record<string, unknown>): Recor
     view_count: Number(story.view_count) || 0,
     expires_at: story.expires_at,
     created_at: story.created_at,
+    link_preview: story.link_preview ?? null,
   }
 
   row.gradient_colors = gradientPair ? [gradientPair[0], gradientPair[1]] : []
@@ -225,6 +226,7 @@ export function denormalizeStoryFromApi(raw: Record<string, unknown>): Story {
       background_gradient_colors:
         colors || (Array.isArray(raw.background_gradient_colors) ? (raw.background_gradient_colors as string[]) : null),
       caption: (raw.caption as string) || null,
+      link_preview: (raw.link_preview as Story['link_preview']) ?? null,
       music_url: (raw.music_url as string) || null,
       music_title: (raw.music_title as string) || null,
       music_artist: (raw.music_artist as string) || null,

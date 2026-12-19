@@ -2147,7 +2147,12 @@ export const supabaseMessagingService = {
     }
   },
 
-  async updateMessage(threadId: string, messageId: string, content: string): Promise<ChatMessage> {
+  async updateMessage(
+    threadId: string,
+    messageId: string,
+    content: string,
+    linkPreview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
+  ): Promise<ChatMessage> {
     const trimmed = typeof content === 'string' ? content.trim() : ''
     if (!trimmed) throw new Error('Message content cannot be empty')
 
@@ -2173,6 +2178,7 @@ export const supabaseMessagingService = {
     try {
       const patchBody: Record<string, unknown> = {
         content: await encodeMessageContent(threadId, trimmed),
+        ...(linkPreview !== undefined ? { metadata: { linkPreview } } : {}),
       }
       const res = await apiClient.patch<{ data: Record<string, unknown> }>(
         `/api/chat/threads/${threadId}/messages/${messageId}`,

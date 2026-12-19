@@ -11,6 +11,7 @@ export interface SharedSocialPost {
   location: string | null
   feeling: { emoji: string; label: string } | null
   background_id: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   created_at: string
   author?: SharedPostAuthor | null
 }
@@ -24,6 +25,7 @@ export interface SharedGroupPost {
   post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
   media_urls: string[] | null
   background_id: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   created_at: string
   shared_post_id: string | null
   author?: SharedPostAuthor | null

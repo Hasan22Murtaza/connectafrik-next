@@ -20,6 +20,8 @@ import UserAvatar from '@/shared/components/ui/UserAvatar'
 import toast from 'react-hot-toast'
 import { isBunnyStreamVideoUrl, isImageMediaUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
+import PostLinkPreview from '@/features/social/components/PostLinkPreview'
+import { displayTextForPreview, resolvePreviewUrl } from '@/shared/utils/linkPreview'
 
 function GroupSharedVideo({ src }: { src: string }) {
   return (
@@ -102,8 +104,11 @@ const GroupSharedPostPreview: React.FC<{
     'Unknown'
   const mediaUrls = content.media_urls ?? []
   const backgroundPreset =
-    mediaUrls.length === 0 ? getPostBackgroundPreset(content.background_id) : null
+    mediaUrls.length === 0 && !resolvePreviewUrl(content.content, content.link_preview)
+      ? getPostBackgroundPreset(content.background_id)
+      : null
   const socialPost = isGroupPost ? null : content
+  const displayContent = displayTextForPreview(content.content, content.link_preview)
   return (
     <article className="mt-3 overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center gap-2.5 px-3 pt-3">
@@ -132,13 +137,13 @@ const GroupSharedPostPreview: React.FC<{
             Location: {socialPost.location}
           </p>
         )}
-        {content.content.trim() && (
+        {displayContent.trim() && (
           <div
             className={backgroundPreset ? 'rounded-lg p-4 text-center' : undefined}
             style={backgroundPreset ? { background: backgroundPreset.css } : undefined}
           >
             <ChatRichTextRenderer
-              content={content.content}
+              content={displayContent}
               inheritColor
               contentClassName={`whitespace-pre-wrap break-words text-sm ${
                 backgroundPreset
@@ -148,6 +153,7 @@ const GroupSharedPostPreview: React.FC<{
             />
           </div>
         )}
+        <PostLinkPreview text={content.content} stored={content.link_preview} className="mt-2" />
         {socialPost?.tags && socialPost.tags.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {socialPost.tags.map((tag) => (
@@ -238,10 +244,13 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       : post.content.startsWith(shareContentPrefix)
         ? post.content.slice(shareContentPrefix.length)
         : post.content
+  const displayShareCaption = displayTextForPreview(shareCaption, post.link_preview)
+  const displayPostContent = displayTextForPreview(post.content, post.link_preview)
 
   const hasMedia = !!(post.media_urls && post.media_urls.length > 0)
   // Decorative text backgrounds only render on text-only posts (same as feed).
-  const backgroundPreset = !hasMedia ? getPostBackgroundPreset(post.background_id) : null
+  const backgroundPreset =
+    !hasMedia && !resolvePreviewUrl(`${post.title || ''} ${post.content || ''}`, post.link_preview) ? getPostBackgroundPreset(post.background_id) : null
 
   const handleSaveEdit = async (postData: PostSubmitData) => {
     if (!onEdit) return
@@ -541,18 +550,19 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       <>
         {post.shared_post_id || post.shared_group_post_id ? (
           <>
-            {shareCaption.trim() && (
+            {displayShareCaption.trim() && (
               <ChatRichTextRenderer
-                content={shareCaption}
+                content={displayShareCaption}
                 inheritColor
                 contentClassName="mb-2 whitespace-pre-wrap break-words text-gray-700"
               />
             )}
+            {shareCaption.trim() ? <PostLinkPreview text={shareCaption} stored={post.link_preview} className="mb-3" /> : null}
             <GroupSharedPostPreview
               post={post.shared_post ?? post.shared_group_post ?? null}
             />
           </>
-        ) : backgroundPreset ? (
+        ) : backgroundPreset && (displayPostContent.trim() || post.title) ? (
           <div
             className="mb-4 flex min-h-[220px] flex-col items-center justify-center rounded-xl p-6 sm:p-8 text-center"
             style={{ background: backgroundPreset.css }}
@@ -562,22 +572,29 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 {post.title}
               </h3>
             )}
-            <ChatRichTextRenderer
-              content={post.content}
-              inheritColor
-              contentClassName={`whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed sm:text-xl ${backgroundPreset.textClass} drop-shadow-lg`}
-            />
+            {displayPostContent.trim() ? (
+              <ChatRichTextRenderer
+                content={displayPostContent}
+                inheritColor
+                contentClassName={`whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed sm:text-xl ${backgroundPreset.textClass} drop-shadow-lg`}
+              />
+            ) : null}
           </div>
         ) : (
           <>
             <h3 className="font-semibold text-gray-900 mb-2">{post.title}</h3>
-            <ChatRichTextRenderer
-              content={post.content}
-              inheritColor
-              contentClassName="text-gray-700 whitespace-pre-wrap mb-4"
-            />
+            {displayPostContent.trim() ? (
+              <ChatRichTextRenderer
+                content={displayPostContent}
+                inheritColor
+                contentClassName="text-gray-700 whitespace-pre-wrap mb-4"
+              />
+            ) : null}
           </>
         )}
+        {!(post.shared_post_id || post.shared_group_post_id) ? (
+          <PostLinkPreview text={`${post.title || ''} ${post.content || ''}`} stored={post.link_preview} className="mb-4" />
+        ) : null}
 
         {/* Media - videos from Bunny Stream (HLS), images from Storage */}
         {post.media_urls && post.media_urls.length > 0 && (
@@ -648,6 +665,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
             media_urls: post.media_urls ?? [],
             location: undefined,
             background_id: post.background_id ?? null,
+            link_preview: post.link_preview ?? null,
           }}
           onSubmit={handleSaveEdit}
           onCancel={handleCancelEdit}

@@ -323,6 +323,7 @@ const GroupDetailPage: React.FC = () => {
     post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
     media_urls?: string[]
     background_id?: string | null
+    link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
     if (!user || !group) return
 
@@ -798,6 +799,7 @@ const GroupDetailPage: React.FC = () => {
                               content: data.content,
                               media_urls: data.media_urls ?? [],
                               background_id: data.background_id ?? null,
+                              link_preview: data.link_preview ?? null,
                             })
                           }
                           onEmojiReaction={handleEmojiReaction}
@@ -861,6 +863,7 @@ const GroupDetailPage: React.FC = () => {
                                 content: data.content,
                                 media_urls: data.media_urls ?? [],
                                 background_id: data.background_id ?? null,
+                                link_preview: data.link_preview ?? null,
                               })
                             }
                             onEmojiReaction={handleEmojiReaction}
