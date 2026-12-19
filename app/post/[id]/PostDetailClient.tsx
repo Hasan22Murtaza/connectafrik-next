@@ -11,6 +11,7 @@ import { PostTheaterMedia } from '@/features/social/components/PostTheaterMedia'
 import ShareModal from '@/features/social/components/ShareModal'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
 import { sharePost } from '@/features/social/services/sharesService'
+import type { PostCategory } from '@/shared/constants/postCategories'
 
 type PostDetail = Parameters<typeof PostCard>[0]['post']
 
@@ -185,7 +186,7 @@ const PostDetailPage: React.FC = () => {
     id: string,
     updates: {
       content: string
-      category: 'politics' | 'culture' | 'general'
+      category: PostCategory
       media_urls?: string[]
       media_type?: string
       tags?: string[]

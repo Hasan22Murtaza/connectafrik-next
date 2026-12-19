@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useCallback, useMemo, useState } from 'react'
-import { Globe, TrendingUp, Users } from '@/shared/icons'
 import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { usePosts } from '@/shared/hooks/usePosts'
@@ -21,24 +20,19 @@ import { getResolvedFeedInlineIndices } from '@/lib/social/feedInlinePlacement'
 import { FeedVideoAutoplayProvider } from '@/features/social/context/FeedVideoAutoplayContext'
 import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
 import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
-
-const FEED_CATEGORIES = [
-  { id: 'all' as const, label: 'All Posts', icon: Globe },
-  { id: 'politics' as const, label: 'Politics', icon: TrendingUp },
-  { id: 'culture' as const, label: 'Culture', icon: Users },
-]
-
-type CategoryFilter = typeof FEED_CATEGORIES[number]['id'] | 'general'
+import type { PostCategory } from '@/shared/constants/postCategories'
+import FeedDiscoverFilters, { type FeedCategoryFilter } from '@/features/social/components/FeedDiscoverFilters'
 
 const FeedPage: React.FC = () => {
   const { user, loading: authLoading } = useAuth()
   const { profile } = useProfile()
   const [searchTerm, setSearchTerm] = useState('')
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all')
   const [shareModalState, setShareModalState] = useState<{ open: boolean; postId: string | null }>({ open: false, postId: null })
   const [isComposerOpen, setIsComposerOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [category, setCategory] = useState<FeedCategoryFilter>('all')
 
-  const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts(activeCategory)
+  const { posts, loading, loadingMore, hasMore, loadMore, createPost, toggleLike, deletePost, updatePost, updatePostLikesCount, repostPost } = usePosts(category)
   const handleEmojiReaction = useEmojiReaction({ onLikesCountChange: updatePostLikesCount, trackEngagement: true })
 
   // Posts are already sorted by created_at DESC from the database
@@ -54,8 +48,8 @@ const FeedPage: React.FC = () => {
 
   /** Seeded placement for PYMK + Reels strips (different pseudo-random gaps, no overlap). */
   const feedInlineSeed = useMemo(
-    () => `${user?.id ?? 'guest'}|${activeCategory}|${searchTerm.trim() || '_'}|feed-inline-v1`,
-    [user?.id, activeCategory, searchTerm]
+    () => `${user?.id ?? 'guest'}|${searchTerm.trim() || '_'}|${category}|feed-inline-v1`,
+    [user?.id, searchTerm, category]
   )
 
   const { pymkAfterIndex, reelsAfterIndex } = useMemo(
@@ -68,7 +62,7 @@ const FeedPage: React.FC = () => {
 
   const handleCreatePost = useCallback(async (postData: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_type: 'image' | 'video' | 'none'
     media_urls?: string[]
     location?: string
@@ -147,7 +141,7 @@ const FeedPage: React.FC = () => {
 
   const handleEdit = useCallback((postId: string, updates: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_urls?: string[]
     media_type?: string
     tags?: string[]
@@ -198,7 +192,9 @@ const FeedPage: React.FC = () => {
     if (!filteredPosts.length) {
       return (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-600">
-          No posts yet. Start the conversation by sharing your first post!
+          {category !== 'all'
+            ? 'No posts match this category.'
+            : 'No posts yet. Start the conversation by sharing your first post!'}
         </div>
       )
     }
@@ -266,67 +262,97 @@ const FeedPage: React.FC = () => {
         <div className="w-full min-w-0 space-y-4">
           <Advertisement type="banner" placement="feed-top" className="rounded-2xl" />
 
-          <section>
+
+          <div className="mt-3">
+            <StoriesBar />
+          </div>
+
+          <section className="my-3">
             {authLoading ? (
               <div className="flex w-full items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3">
                 <span className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-surface-tertiary" />
                 <div className="h-10 min-w-0 flex-1 animate-pulse rounded-full bg-surface-input" />
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
+                  aria-expanded={filtersOpen}
+                >
+                  Discover More
+                  {category !== 'all' ? ' (1)' : ''}
+                </button>
               </div>
             ) : !user ? (
-              <div className="rounded-2xl border border-dashed border-border bg-surface-secondary px-4 py-5 text-center text-sm text-content-secondary sm:py-6">
-                Sign in to share your thoughts with the community.
+              <div className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border bg-surface-secondary py-3 p-2 shadow-card">
+                <p className="min-w-0 flex-1 px-2 text-sm text-content-secondary">
+                  Sign in to share your thoughts with the community.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
+                  aria-expanded={filtersOpen}
+                >
+                  Discover More
+                  {category !== 'all' ? ' (1)' : ''}
+                </button>
               </div>
             ) : isComposerOpen ? (
-              <CreatePost
-                onSubmit={handleCreatePost}
-                onCancel={() => setIsComposerOpen(false)}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsComposerOpen(true)}
-                className="flex min-h-[68px] w-full items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3 text-left transition-colors hover:border-border hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-500)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-              >
-                {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt={profile.full_name} className="h-11 w-11 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-semibold text-white">
-                    {profile?.full_name?.charAt(0).toUpperCase() || 'U'}
-                  </span>
-                )}
-                <div className="min-w-0 flex-1 rounded-full bg-surface-input px-4 py-3">
-                  <p className="truncate text-sm text-content-secondary sm:text-base">What&apos;s on your mind, {profile?.full_name?.split(' ')[0] || 'there'}?</p>
-                </div>
-              </button>
-            )}
-          </section>
-
-          <StoriesBar />
-
-          <section className="rounded-2xl border border-border-subtle bg-surface p-3 sm:p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold tracking-tight text-content sm:text-base">Browse by category</h2>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {FEED_CATEGORIES.map(({ id, label, icon: Icon }) => {
-                const isActive = activeCategory === id
-                return (
+              <div className="space-y-2">
+                <CreatePost
+                  onSubmit={handleCreatePost}
+                  onCancel={() => setIsComposerOpen(false)}
+                />
+                <div className="flex justify-end">
                   <button
-                    key={id}
                     type="button"
-                    onClick={() => setActiveCategory(id)}
-                    className={`flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-500)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
-                      isActive
-                        ? 'border-[var(--primary-200)] bg-primary-50 text-primary-600'
-                        : 'border-border text-content-secondary hover:border-border-strong hover:bg-surface-hover hover:text-content'
-                    }`}
+                    onClick={() => setFiltersOpen((open) => !open)}
+                    className="btn-primary text-sm"
+                    aria-expanded={filtersOpen}
                   >
-                    <Icon className="h-4 w-4" />
-                    {label}
+                    Discover More
+                    {category !== 'all' ? ' (1)' : ''}
                   </button>
-                )
-              })}
-            </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex w-full items-center gap-3 rounded-xl border border-border-subtle bg-surface py-3 p-2 shadow-card transition-all hover:shadow hover:border-border">
+                <button
+                  type="button"
+                  onClick={() => setIsComposerOpen(true)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt={profile.full_name} className="h-10 w-10 rounded-full object-cover shrink-0" />
+                  ) : (
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br bg-primary-600 text-white font-semibold text-sm shrink-0">
+                      {profile?.full_name?.charAt(0).toUpperCase() || 'U'}
+                    </span>
+                  )}
+                  <div className="flex-1 min-w-0 rounded-full bg-surface-input px-4 py-2.5">
+                    <p className="truncate text-sm sm:text-base text-content-secondary">What&apos;s on your mind, {profile?.full_name?.split(' ')[0] || 'there'}?</p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
+                  aria-expanded={filtersOpen}
+                >
+                  Discover More
+                  {category !== 'all' ? ' (1)' : ''}
+                </button>
+              </div>
+            )}
+
+            {filtersOpen ? (
+              <div className="mt-3">
+                <FeedDiscoverFilters
+                  category={category}
+                  onChange={setCategory}
+                />
+              </div>
+            ) : null}
           </section>
 
           <FeedVideoAutoplayProvider>

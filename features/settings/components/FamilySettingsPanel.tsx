@@ -1,30 +1,37 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import toast from 'react-hot-toast'
 import {
   Activity,
   AlertTriangle,
   Award,
+  ChevronDown,
   Clock,
   Eye,
   FileText,
   Film,
   Image,
   Info,
+  Lock,
   Mail,
   MessageSquare,
   Mic,
   Phone,
+  Search,
   Shield,
   ShoppingBag,
   Trash2,
   User,
   UserCheck,
+  UserMinus,
   UserPlus,
   Users,
   Video,
+  X,
 } from '@/shared/icons'
+import { getPasswordRequirements, isPasswordValid } from '@/lib/auth/password'
 import { REEL_CATEGORIES } from '@/shared/types/reels'
 import {
   SettingsCard,
@@ -47,7 +54,7 @@ import {
 } from '@/shared/types/family'
 import { ApiError } from '@/lib/api-client'
 import { useProfile } from '@/shared/hooks/useProfile'
-import { isAdultForFamily } from '@/lib/family/age'
+import { ageFromBirthday, FAMILY_TEEN_MIN_AGE, isAdultForFamily } from '@/lib/family/age'
 import { ScreenTimeUsageChart } from '@/features/family/components/ScreenTimeUsageChart'
 
 type MemberView = 'list' | 'controls' | 'screen-time' | 'activity' | 'alerts' | 'friends'
@@ -147,6 +154,307 @@ function RoleBadge({ role }: { role: string }) {
   )
 }
 
+type RoleFilter = 'all' | FamilyMemberRole
+
+const ROLE_SORT_ORDER: Record<FamilyMemberRole, number> = {
+  parent: 0,
+  teen: 1,
+  child: 2,
+  member: 3,
+}
+
+const ROLE_FILTER_OPTIONS: FamilyMemberRole[] = ['parent', 'teen', 'child', 'member']
+
+function memberProfileHref(member: FamilyMember, isYou: boolean): string {
+  if (isYou) return '/profile'
+  return `/user/${encodeURIComponent(member.user_id)}`
+}
+
+function memberMatchesQuery(member: FamilyMember, query: string): boolean {
+  if (!query) return true
+  const haystack = [
+    member.profile?.full_name,
+    member.profile?.username,
+    member.role,
+    member.status,
+    member.relationship,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+  return haystack.includes(query)
+}
+
+function sortFamilyMembers(a: FamilyMember, b: FamilyMember): number {
+  const roleDiff = (ROLE_SORT_ORDER[a.role] ?? 99) - (ROLE_SORT_ORDER[b.role] ?? 99)
+  if (roleDiff !== 0) return roleDiff
+  return memberLabel(a).localeCompare(memberLabel(b), undefined, { sensitivity: 'base' })
+}
+
+function FamilyMemberRow({
+  member,
+  isYou,
+  avatarUrl,
+  actions,
+  expanded,
+  onToggleManage,
+}: {
+  member: FamilyMember
+  isYou: boolean
+  avatarUrl?: string | null
+  actions?: React.ReactNode
+  expanded: boolean
+  onToggleManage?: () => void
+}) {
+  const displayName = isYou ? 'You' : memberLabel(member)
+  const href = memberProfileHref(member, isYou)
+  const hasActions = Boolean(actions)
+
+  return (
+    <li className="px-4 py-3 sm:px-5">
+      <div className="flex items-center gap-3">
+        <Link
+          href={href}
+          className="group flex min-w-0 flex-1 items-center gap-3 rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          <MemberAvatar
+            avatarUrl={avatarUrl}
+            name={displayName}
+            initials={memberInitials(member)}
+            size="md"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="truncate text-[15px] font-semibold text-content group-hover:text-primary group-hover:underline">
+                {displayName}
+              </p>
+              <RoleBadge role={member.role} />
+              {isYou ? (
+                <span className="inline-flex shrink-0 items-center rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-content-secondary">
+                  You
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 truncate text-sm text-content-secondary">
+              {member.profile?.username ? `@${member.profile.username}` : 'No username'}
+              {' · '}
+              {member.status}
+            </p>
+          </div>
+        </Link>
+        {hasActions && onToggleManage ? (
+          <button
+            type="button"
+            onClick={onToggleManage}
+            className="inline-flex shrink-0 items-center gap-1 rounded-[10px] border border-border px-2.5 py-1.5 text-xs font-medium text-content transition-colors hover:bg-surface-secondary"
+            aria-expanded={expanded}
+            aria-label={`Manage ${displayName}`}
+          >
+            Manage
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+              aria-hidden
+            />
+          </button>
+        ) : null}
+      </div>
+      {hasActions && expanded ? (
+        <div className="mt-2.5 flex flex-wrap gap-2 pl-0 sm:pl-14">{actions}</div>
+      ) : null}
+    </li>
+  )
+}
+
+/** Flat loopable member list — search/filter when the roster grows. */
+function FamilyMemberRoster({
+  members,
+  currentUserId,
+  currentUserAvatarUrl,
+  renderActions,
+}: {
+  members: FamilyMember[]
+  currentUserId?: string | null
+  currentUserAvatarUrl?: string | null
+  renderActions?: (member: FamilyMember, isYou: boolean) => React.ReactNode
+}) {
+  const [query, setQuery] = useState('')
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  const showTools = members.length > 4
+
+  const roleCounts = useMemo(() => {
+    const counts: Partial<Record<FamilyMemberRole, number>> = {}
+    for (const m of members) {
+      counts[m.role] = (counts[m.role] || 0) + 1
+    }
+    return counts
+  }, [members])
+
+  const availableFilters = useMemo(() => {
+    const filters: Array<{ id: RoleFilter; label: string; count: number }> = [
+      { id: 'all', label: 'All', count: members.length },
+    ]
+    for (const role of ROLE_FILTER_OPTIONS) {
+      const count = roleCounts[role] || 0
+      if (count > 0) {
+        filters.push({
+          id: role,
+          label: role === 'child' ? 'Children' : `${roleLabel(role)}s`,
+          count,
+        })
+      }
+    }
+    return filters
+  }, [members.length, roleCounts])
+
+  const visibleMembers = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return members
+      .filter((m) => {
+        if (roleFilter !== 'all' && m.role !== roleFilter) return false
+        return memberMatchesQuery(m, q)
+      })
+      .slice()
+      .sort(sortFamilyMembers)
+  }, [members, query, roleFilter])
+
+  return (
+    <div>
+      {showTools ? (
+        <div className="space-y-2.5 border-b border-border-subtle px-4 py-3 sm:px-5">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search members"
+              className={`${settingsInputClass} pl-9`}
+              aria-label="Search family members"
+            />
+          </div>
+          {availableFilters.length > 2 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {availableFilters.map((filter) => {
+                const active = roleFilter === filter.id
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => setRoleFilter(filter.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-white'
+                        : 'bg-surface-secondary text-content-secondary hover:bg-surface-secondary/80'
+                    }`}
+                  >
+                    {filter.label}
+                    <span className={active ? 'text-white/80' : 'text-content-tertiary'}>
+                      {filter.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {visibleMembers.length === 0 ? (
+        <div className="px-4 py-8 text-center text-sm text-content-secondary sm:px-5">
+          {members.length === 0
+            ? 'No family members to show yet.'
+            : 'No members match your search or filter.'}
+        </div>
+      ) : (
+        <ul className="max-h-[min(28rem,60vh)] divide-y divide-border-subtle overflow-y-auto overscroll-contain">
+          {visibleMembers.map((member) => {
+            const isYou = Boolean(currentUserId && member.user_id === currentUserId)
+            const actions = renderActions?.(member, isYou) ?? null
+            return (
+              <FamilyMemberRow
+                key={member.id}
+                member={member}
+                isYou={isYou}
+                avatarUrl={
+                  isYou
+                    ? currentUserAvatarUrl || member.profile?.avatar_url
+                    : member.profile?.avatar_url
+                }
+                actions={actions}
+                expanded={expandedId === member.id}
+                onToggleManage={
+                  actions
+                    ? () =>
+                        setExpandedId((prev) => (prev === member.id ? null : member.id))
+                    : undefined
+                }
+              />
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Family header + organized roster for child / teen views. */
+function FamilyMembersReadonlyCard({
+  familyName,
+  members,
+  currentUserId,
+  currentUserAvatarUrl,
+  description,
+}: {
+  familyName: string
+  members: FamilyMember[]
+  currentUserId?: string | null
+  currentUserAvatarUrl?: string | null
+  description: string
+}) {
+  const memberCount = members.length
+  const childCount = members.filter((m) => m.role === 'child').length
+  const teenCount = members.filter((m) => m.role === 'teen').length
+
+  return (
+    <SettingsCard>
+      <div className="flex items-start gap-3 border-b border-border-subtle px-4 py-4 sm:px-5">
+        <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-primary/10 text-primary">
+          <Users className="h-5 w-5" aria-hidden />
+        </div>
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold tracking-tight text-content">{familyName}</h3>
+          <p className="mt-0.5 text-sm leading-5 text-content-secondary">{description}</p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <span className="inline-flex items-center rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium text-content-secondary">
+              {memberCount} member{memberCount === 1 ? '' : 's'}
+            </span>
+            {childCount > 0 ? (
+              <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-1 text-xs font-medium text-sky-700 dark:text-sky-400">
+                {childCount} child{childCount === 1 ? '' : 'ren'}
+              </span>
+            ) : null}
+            {teenCount > 0 ? (
+              <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                {teenCount} teen{teenCount === 1 ? '' : 's'}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      <FamilyMemberRoster
+        members={members}
+        currentUserId={currentUserId}
+        currentUserAvatarUrl={currentUserAvatarUrl}
+      />
+    </SettingsCard>
+  )
+}
+
 export function FamilySettingsPanel() {
   const { profile } = useProfile()
   const [loading, setLoading] = useState(true)
@@ -156,6 +464,17 @@ export function FamilySettingsPanel() {
   const [familyName, setFamilyName] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<FamilyMemberRole>('child')
+  const [childForm, setChildForm] = useState({
+    email: '',
+    password: '',
+    confirmPassword: '',
+    username: '',
+    firstName: '',
+    lastName: '',
+    birthday: '',
+    gender: '',
+    customGender: '',
+  })
   const [selectedMember, setSelectedMember] = useState<FamilyMember | null>(null)
   const [memberView, setMemberView] = useState<MemberView>('list')
   const [controls, setControls] = useState<ParentalControls | null>(null)
@@ -178,7 +497,20 @@ export function FamilySettingsPanel() {
       } | null
     }>
   >([])
+  const [memberFriends, setMemberFriends] = useState<
+    Array<{
+      id: string
+      friend_id: string
+      friend: {
+        full_name: string | null
+        username: string | null
+        avatar_url?: string | null
+      } | null
+    }>
+  >([])
   const [saving, setSaving] = useState(false)
+  const [createChildModalOpen, setCreateChildModalOpen] = useState(false)
+  const [inviteModalOpen, setInviteModalOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -249,9 +581,101 @@ export function FamilySettingsPanel() {
           : 'Invitation saved for that email. They can accept after signing in with it.'
       )
       setInviteEmail('')
+      setInviteRole('child')
+      setInviteModalOpen(false)
       await load()
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to send invitation')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function updateChildForm<K extends keyof typeof childForm>(key: K, value: (typeof childForm)[K]) {
+    setChildForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  async function createChildAccount() {
+    if (!overview?.family?.id) return
+
+    const email = childForm.email.trim().toLowerCase()
+    const username = childForm.username.trim()
+    const firstName = childForm.firstName.trim()
+    const lastName = childForm.lastName.trim()
+    const birthday = childForm.birthday.trim()
+    const gender = childForm.gender
+    const customGender = childForm.customGender.trim()
+
+    if (!email || !email.includes('@')) {
+      toast.error('Enter a valid child email')
+      return
+    }
+    if (!username || username.length < 3) {
+      toast.error('Username must be at least 3 characters')
+      return
+    }
+    if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+      toast.error('Username may only contain letters, numbers, underscores, and hyphens')
+      return
+    }
+    if (!firstName || !lastName) {
+      toast.error('Enter first and last name')
+      return
+    }
+    if (!birthday) {
+      toast.error('Enter the child birthday')
+      return
+    }
+    const age = ageFromBirthday(birthday)
+    if (age === null || age >= FAMILY_TEEN_MIN_AGE) {
+      toast.error(`Child accounts are for ages under ${FAMILY_TEEN_MIN_AGE}. Invite a Teen instead.`)
+      return
+    }
+    if (!gender) {
+      toast.error('Select a gender')
+      return
+    }
+    if (gender === 'custom' && !customGender) {
+      toast.error('Enter a custom gender')
+      return
+    }
+    if (!isPasswordValid(childForm.password)) {
+      toast.error('Password does not meet all requirements')
+      return
+    }
+    if (childForm.password !== childForm.confirmPassword) {
+      toast.error('Passwords do not match')
+      return
+    }
+
+    setSaving(true)
+    try {
+      await familyService.createChildAccount(overview.family.id, {
+        email,
+        password: childForm.password,
+        username,
+        first_name: firstName,
+        last_name: lastName,
+        birthday,
+        gender,
+        custom_gender: gender === 'custom' ? customGender : undefined,
+      })
+      toast.success('Child account created — they can sign in without verifying email')
+      setChildForm({
+        email: '',
+        password: '',
+        confirmPassword: '',
+        username: '',
+        firstName: '',
+        lastName: '',
+        birthday: '',
+        gender: '',
+        customGender: '',
+      })
+      setCreateChildModalOpen(false)
+      await load()
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Failed to create child account')
     } finally {
       setSaving(false)
     }
@@ -318,7 +742,12 @@ export function FamilySettingsPanel() {
       } else if (view === 'alerts') {
         setAlerts(await familyService.listAlerts({ member_id: member.id }))
       } else if (view === 'friends') {
-        setPendingFriends(await familyService.listPendingFriendRequests(member.id))
+        const [pending, friends] = await Promise.all([
+          familyService.listPendingFriendRequests(member.id),
+          familyService.listFriends(member.id),
+        ])
+        setPendingFriends(pending)
+        setMemberFriends(friends)
       }
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to load member details')
@@ -439,17 +868,22 @@ export function FamilySettingsPanel() {
     )
   }
 
-  // Teen (no oversight): choose whether parents can monitor/control
+  const myUserId =
+    overview?.membership?.user_id || me?.membership?.user_id || profile?.id || null
+  const familyMembers = overview?.members || []
+
+  // Teen (no oversight): see family members + choose whether parents can monitor/control
   if (isTeenMember && !isManaged) {
     return (
       <div className="space-y-4">
         {overview?.family ? (
-          <SettingsCard>
-            <SettingsSectionHeader
-              title={overview.family.name}
-              description="You are a Teen in this family. Parents cannot monitor your account unless you allow it."
-            />
-          </SettingsCard>
+          <FamilyMembersReadonlyCard
+            familyName={overview.family.name}
+            members={familyMembers}
+            currentUserId={myUserId}
+            currentUserAvatarUrl={profile?.avatar_url}
+            description="You are a Teen in this family. Parents cannot monitor your account unless you allow it."
+          />
         ) : null}
         <SettingsCard>
           <SettingsSectionHeader
@@ -468,10 +902,19 @@ export function FamilySettingsPanel() {
     )
   }
 
-  // Child / opted-in teen: read-only view of what their parent manages
+  // Child / opted-in teen: family members + read-only view of what their parent manages
   if (isManaged && me) {
     return (
       <div className="space-y-4">
+        {overview?.family ? (
+          <FamilyMembersReadonlyCard
+            familyName={overview.family.name}
+            members={familyMembers}
+            currentUserId={myUserId}
+            currentUserAvatarUrl={profile?.avatar_url}
+            description="People in your family. You can see who is here — parents manage permissions."
+          />
+        ) : null}
         <SettingsCard>
           <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-4 sm:px-5">
             <MemberAvatar
@@ -701,7 +1144,7 @@ export function FamilySettingsPanel() {
           : memberView === 'activity'
             ? 'Activity summary (counts only - no private messages)'
             : memberView === 'friends'
-              ? 'Friend requests waiting for your approval'
+              ? 'Friends and requests waiting for your approval'
               : 'Safety alerts for review'
 
     return (
@@ -1096,68 +1539,185 @@ export function FamilySettingsPanel() {
           ) : null}
 
           {memberView === 'friends' ? (
-            <ul className="divide-y divide-border-subtle">
-              {pendingFriends.length === 0 ? (
-                <li className="flex items-center gap-3 px-4 py-4 text-sm text-content-secondary sm:px-5">
-                  <UserPlus className="h-4 w-4 shrink-0" aria-hidden />
-                  No pending friend requests.
-                </li>
-              ) : (
-                pendingFriends.map((req) => {
-                  const senderName =
-                    req.sender?.full_name || req.sender?.username || 'Someone'
-                  const senderInitials = senderName
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((p) => p[0])
-                    .join('')
-                    .toUpperCase()
-                  return (
-                    <li
-                      key={req.id}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <MemberAvatar
-                          avatarUrl={req.sender?.avatar_url}
-                          name={senderName}
-                          initials={senderInitials || '?'}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-content">{senderName}</p>
-                          {req.sender?.username ? (
-                            <p className="truncate text-xs text-content-secondary">
-                              @{req.sender.username}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        className="inline-flex items-center gap-1.5 rounded-[12px] bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
-                        onClick={() =>
-                          void familyService
-                            .approveFriendRequest(selectedMember.id, req.id)
-                            .then(() => {
-                              toast.success('Friend request approved')
-                              return openMember(selectedMember, 'friends')
-                            })
-                            .catch((err) =>
-                              toast.error(err instanceof ApiError ? err.message : 'Approve failed')
-                            )
-                        }
-                      >
-                        <UserCheck className="h-3.5 w-3.5" aria-hidden />
-                        Approve
-                      </button>
+            <div className="divide-y divide-border-subtle">
+              <div>
+                <div className="px-4 pt-4 sm:px-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-content-secondary">
+                    Pending requests
+                  </p>
+                </div>
+                <ul className="divide-y divide-border-subtle">
+                  {pendingFriends.length === 0 ? (
+                    <li className="flex items-center gap-3 px-4 py-4 text-sm text-content-secondary sm:px-5">
+                      <UserPlus className="h-4 w-4 shrink-0" aria-hidden />
+                      No pending friend requests.
                     </li>
-                  )
-                })
-              )}
-            </ul>
+                  ) : (
+                    pendingFriends.map((req) => {
+                      const senderName =
+                        req.sender?.full_name || req.sender?.username || 'Someone'
+                      const senderInitials = senderName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p) => p[0])
+                        .join('')
+                        .toUpperCase()
+                      return (
+                        <li
+                          key={req.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <MemberAvatar
+                              avatarUrl={req.sender?.avatar_url}
+                              name={senderName}
+                              initials={senderInitials || '?'}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-content">
+                                {senderName}
+                              </p>
+                              {req.sender?.username ? (
+                                <p className="truncate text-xs text-content-secondary">
+                                  @{req.sender.username}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={saving}
+                              className="inline-flex items-center gap-1.5 rounded-[12px] border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-content-secondary hover:text-red-600 disabled:opacity-60"
+                              onClick={() =>
+                                void familyService
+                                  .rejectFriendRequest(selectedMember.id, req.id)
+                                  .then(() => {
+                                    toast.success('Friend request declined')
+                                    return openMember(selectedMember, 'friends')
+                                  })
+                                  .catch((err) =>
+                                    toast.error(
+                                      err instanceof ApiError ? err.message : 'Decline failed'
+                                    )
+                                  )
+                              }
+                            >
+                              <UserMinus className="h-3.5 w-3.5" aria-hidden />
+                              Remove
+                            </button>
+                            <button
+                              type="button"
+                              disabled={saving}
+                              className="inline-flex items-center gap-1.5 rounded-[12px] bg-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+                              onClick={() =>
+                                void familyService
+                                  .approveFriendRequest(selectedMember.id, req.id)
+                                  .then(() => {
+                                    toast.success('Friend request approved')
+                                    return openMember(selectedMember, 'friends')
+                                  })
+                                  .catch((err) =>
+                                    toast.error(
+                                      err instanceof ApiError ? err.message : 'Approve failed'
+                                    )
+                                  )
+                              }
+                            >
+                              <UserCheck className="h-3.5 w-3.5" aria-hidden />
+                              Accept
+                            </button>
+                          </div>
+                        </li>
+                      )
+                    })
+                  )}
+                </ul>
+              </div>
+
+              <div>
+                <div className="px-4 pt-4 sm:px-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-content-secondary">
+                    Friends
+                  </p>
+                </div>
+                <ul className="divide-y divide-border-subtle">
+                  {memberFriends.length === 0 ? (
+                    <li className="flex items-center gap-3 px-4 py-4 text-sm text-content-secondary sm:px-5">
+                      <Users className="h-4 w-4 shrink-0" aria-hidden />
+                      No friends yet.
+                    </li>
+                  ) : (
+                    memberFriends.map((row) => {
+                      const friendName =
+                        row.friend?.full_name || row.friend?.username || 'Someone'
+                      const friendInitials = friendName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p) => p[0])
+                        .join('')
+                        .toUpperCase()
+                      return (
+                        <li
+                          key={row.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <MemberAvatar
+                              avatarUrl={row.friend?.avatar_url}
+                              name={friendName}
+                              initials={friendInitials || '?'}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-content">
+                                {friendName}
+                              </p>
+                              {row.friend?.username ? (
+                                <p className="truncate text-xs text-content-secondary">
+                                  @{row.friend.username}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            className="inline-flex items-center gap-1.5 rounded-[12px] border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-content-secondary hover:text-red-600 disabled:opacity-60"
+                            onClick={() => {
+                              if (
+                                !window.confirm(
+                                  `Remove ${friendName} from ${memberLabel(selectedMember)}'s friends?`
+                                )
+                              ) {
+                                return
+                              }
+                              void familyService
+                                .removeFriend(selectedMember.id, row.friend_id)
+                                .then(() => {
+                                  toast.success('Friend removed')
+                                  return openMember(selectedMember, 'friends')
+                                })
+                                .catch((err) =>
+                                  toast.error(
+                                    err instanceof ApiError ? err.message : 'Remove failed'
+                                  )
+                                )
+                            }}
+                          >
+                            <UserMinus className="h-3.5 w-3.5" aria-hidden />
+                            Remove
+                          </button>
+                        </li>
+                      )
+                    })
+                  )}
+                </ul>
+              </div>
+            </div>
           ) : null}
         </SettingsCard>
       </div>
@@ -1165,215 +1725,169 @@ export function FamilySettingsPanel() {
   }
 
   const managedMembers = (overview.members || []).filter((m) => canParentControlMember(m))
+  const memberCount = overview.members?.length ?? 0
+  const childCount = (overview.members || []).filter((m) => m.role === 'child').length
+  const teenCount = (overview.members || []).filter((m) => m.role === 'teen').length
+
+  function closeCreateChildModal() {
+    if (saving) return
+    setCreateChildModalOpen(false)
+  }
+
+  function closeInviteModal() {
+    if (saving) return
+    setInviteModalOpen(false)
+  }
 
   return (
     <div className="space-y-4">
       <SettingsCard>
-        <div className="flex items-start gap-3 border-b border-border-subtle px-4 py-4 sm:px-5">
-          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10 text-primary">
-            <Users className="h-5 w-5" aria-hidden />
+        <div className="flex flex-col gap-4 border-b border-border-subtle px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-primary/10 text-primary">
+              <Users className="h-5 w-5" aria-hidden />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold tracking-tight text-content">
+                {overview.family.name}
+              </h3>
+              <p className="mt-0.5 text-sm leading-5 text-content-secondary">
+                {isParent
+                  ? 'Oversee child accounts and teens who allow monitoring.'
+                  : 'You are part of this family.'}
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <span className="inline-flex items-center rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium text-content-secondary">
+                  {memberCount} member{memberCount === 1 ? '' : 's'}
+                </span>
+                {childCount > 0 ? (
+                  <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-1 text-xs font-medium text-sky-700 dark:text-sky-400">
+                    {childCount} child{childCount === 1 ? '' : 'ren'}
+                  </span>
+                ) : null}
+                {teenCount > 0 ? (
+                  <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    {teenCount} teen{teenCount === 1 ? '' : 's'}
+                  </span>
+                ) : null}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h3 className="text-[15px] font-semibold tracking-tight text-content">
-              {overview.family.name}
-            </h3>
-            <p className="mt-0.5 text-sm leading-5 text-content-secondary">
-              {isParent
-                ? 'View account status, screen time, friends, communities, safety alerts, and permissions for Child accounts (and Teens who allow monitoring).'
-                : 'You are part of this family.'}
-            </p>
-          </div>
+          {isParent ? (
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setCreateChildModalOpen(true)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-[12px] bg-primary px-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-95"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden />
+                Create account
+              </button>
+              <button
+                type="button"
+                onClick={() => setInviteModalOpen(true)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-[12px] border border-border bg-surface px-3.5 text-sm font-medium text-content transition-colors hover:bg-surface-secondary"
+              >
+                <Mail className="h-4 w-4" aria-hidden />
+                Invite
+              </button>
+            </div>
+          ) : null}
         </div>
-        <ul className="divide-y divide-border-subtle">
-          {(overview.members || []).map((member) => {
-            const isYou = member.user_id === overview.membership?.user_id
-            const displayName = isYou ? 'You' : memberLabel(member)
-            return (
-              <li key={member.id} className="px-4 py-4 sm:px-5">
-                <div className="flex flex-col gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <MemberAvatar
-                      avatarUrl={
-                        isYou
-                          ? profile?.avatar_url || member.profile?.avatar_url
-                          : member.profile?.avatar_url
-                      }
-                      name={displayName}
-                      initials={memberInitials(member)}
-                      size="md"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[15px] font-semibold text-content">{displayName}</p>
-                        <RoleBadge role={member.role} />
-                        {isYou ? (
-                          <span className="inline-flex items-center rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-content-secondary">
-                            You
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 truncate text-sm text-content-secondary">
-                        {member.profile?.username ? `@${member.profile.username}` : null}
-                        {member.profile?.username ? ' · ' : null}
-                        Account {member.status}
-                      </p>
-                    </div>
-                  </div>
-                  {isParent && canParentControlMember(member) ? (
-                    <div className="flex flex-wrap gap-2 pl-0 sm:pl-14">
-                      <ActionChip
-                        icon={Shield}
-                        label="Permissions"
-                        onClick={() => void openMember(member, 'controls')}
-                      />
-                      <ActionChip
-                        icon={Clock}
-                        label="Screen time"
-                        onClick={() => void openMember(member, 'screen-time')}
-                      />
-                      <ActionChip
-                        icon={Activity}
-                        label="Activity"
-                        onClick={() => void openMember(member, 'activity')}
-                      />
-                      <ActionChip
-                        icon={AlertTriangle}
-                        label="Alerts"
-                        onClick={() => void openMember(member, 'alerts')}
-                      />
-                      <ActionChip
-                        icon={UserPlus}
-                        label="Friends"
-                        onClick={() => void openMember(member, 'friends')}
-                      />
-                      {member.role === 'child' ? (
+        <FamilyMemberRoster
+          members={overview.members || []}
+          currentUserId={overview.membership?.user_id}
+          currentUserAvatarUrl={profile?.avatar_url}
+          renderActions={
+            isParent
+              ? (member, isYou) => {
+                  if (canParentControlMember(member)) {
+                    return (
+                      <>
                         <ActionChip
-                          icon={UserCheck}
-                          label="Change to Teen"
-                          onClick={() => void changeChildToTeen(member)}
+                          icon={Shield}
+                          label="Permissions"
+                          onClick={() => void openMember(member, 'controls')}
                         />
-                      ) : null}
-                      <ActionChip
-                        icon={Trash2}
-                        label="Remove"
-                        danger
-                        onClick={() => void removeMember(member)}
-                      />
-                    </div>
-                  ) : isParent && member.user_id !== overview.membership?.user_id ? (
-                    <div className="flex flex-wrap gap-2 pl-0 sm:pl-14">
-                      {member.role === 'teen' ? (
-                        <p className="w-full text-sm text-content-secondary">
-                          Teen privacy on - no parental monitoring unless they allow it.
-                        </p>
-                      ) : null}
-                      <ActionChip
-                        icon={Trash2}
-                        label="Remove"
-                        danger
-                        onClick={() => void removeMember(member)}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                        <ActionChip
+                          icon={Clock}
+                          label="Screen time"
+                          onClick={() => void openMember(member, 'screen-time')}
+                        />
+                        <ActionChip
+                          icon={Activity}
+                          label="Activity"
+                          onClick={() => void openMember(member, 'activity')}
+                        />
+                        <ActionChip
+                          icon={AlertTriangle}
+                          label="Alerts"
+                          onClick={() => void openMember(member, 'alerts')}
+                        />
+                        <ActionChip
+                          icon={UserPlus}
+                          label="Friends"
+                          onClick={() => void openMember(member, 'friends')}
+                        />
+                        {member.role === 'child' ? (
+                          <ActionChip
+                            icon={UserCheck}
+                            label="Change to Teen"
+                            onClick={() => void changeChildToTeen(member)}
+                          />
+                        ) : null}
+                        <ActionChip
+                          icon={Trash2}
+                          label="Remove"
+                          danger
+                          onClick={() => void removeMember(member)}
+                        />
+                      </>
+                    )
+                  }
+                  if (!isYou) {
+                    return (
+                      <>
+                        {member.role === 'teen' ? (
+                          <p className="w-full text-sm text-content-secondary">
+                            Teen privacy on — no parental monitoring unless they allow it.
+                          </p>
+                        ) : null}
+                        <ActionChip
+                          icon={Trash2}
+                          label="Remove"
+                          danger
+                          onClick={() => void removeMember(member)}
+                        />
+                      </>
+                    )
+                  }
+                  return null
+                }
+              : undefined
+          }
+        />
       </SettingsCard>
 
       {isParent ? (
         <SettingsCard>
-          <div className="flex items-start gap-3 border-b border-border-subtle px-4 py-4 sm:px-5">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-primary/10 text-primary">
-              <UserPlus className="h-5 w-5" aria-hidden />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold tracking-tight text-content">
-                Invite a member
-              </h3>
-              <p className="mt-0.5 text-sm leading-5 text-content-secondary">
-                Invite by email. Roles depend on age: under 16 Child only; 16–19 Child or Teen;
-                20+ Member, Teen, or Parent.
-              </p>
-            </div>
-          </div>
-          <div className="space-y-3 px-4 py-4 sm:px-5">
-            <div>
-              <label
-                className={`${settingsLabelClass} inline-flex items-center gap-2`}
-                htmlFor="invite-email"
-              >
-                <Mail className="h-4 w-4 text-content-secondary" aria-hidden />
-                Email
-              </label>
-              <input
-                id="invite-email"
-                type="email"
-                autoComplete="email"
-                className={settingsInputClass}
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="member@example.com"
-              />
-            </div>
-            <div>
-              <label
-                className={`${settingsLabelClass} inline-flex items-center gap-2`}
-                htmlFor="invite-role"
-              >
-                <User className="h-4 w-4 text-content-secondary" aria-hidden />
-                Role
-              </label>
-              <select
-                id="invite-role"
-                className={settingsInputClass}
-                value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as FamilyMemberRole)}
-              >
-                <option value="child">Child</option>
-                <option value="teen">Teen</option>
-                <option value="member">Member</option>
-                <option value="parent">Parent</option>
-              </select>
+          <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-amber-500/10 text-amber-600">
+                <AlertTriangle className="h-5 w-5" aria-hidden />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-semibold tracking-tight text-content">
+                  Safety alerts
+                </h3>
+                <p className="mt-0.5 text-sm leading-5 text-content-secondary">
+                  Review safety signals across your family — not automatic accusations.
+                </p>
+              </div>
             </div>
             <button
               type="button"
-              disabled={saving}
-              onClick={() => void sendInvite()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[14px] bg-primary px-4 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              <UserPlus className="h-4 w-4" aria-hidden />
-              Send invitation
-            </button>
-            {managedMembers.length === 0 ? (
-              <p className="text-sm text-content-secondary">
-                No child or teen members yet. Invite someone to get started.
-              </p>
-            ) : null}
-          </div>
-        </SettingsCard>
-      ) : null}
-
-      {isParent ? (
-        <SettingsCard>
-          <div className="flex items-start gap-3 border-b border-border-subtle px-4 py-4 sm:px-5">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-amber-500/10 text-amber-600">
-              <AlertTriangle className="h-5 w-5" aria-hidden />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold tracking-tight text-content">
-                Safety alerts
-              </h3>
-              <p className="mt-0.5 text-sm leading-5 text-content-secondary">
-                Signals for review - not automatic accusations.
-              </p>
-            </div>
-          </div>
-          <div className="px-4 py-4 sm:px-5">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 text-sm font-medium text-primary"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] border border-border px-3.5 text-sm font-medium text-content transition-colors hover:bg-surface-secondary"
               onClick={() =>
                 void familyService
                   .listAlerts()
@@ -1388,11 +1902,423 @@ export function FamilySettingsPanel() {
               }
             >
               <AlertTriangle className="h-4 w-4" aria-hidden />
-              View all family alerts
+              View alerts
             </button>
           </div>
         </SettingsCard>
       ) : null}
+
+      <CreateChildAccountModal
+        open={createChildModalOpen}
+        busy={saving}
+        form={childForm}
+        onChange={(key, value) => updateChildForm(key, value)}
+        onClose={closeCreateChildModal}
+        onSubmit={() => void createChildAccount()}
+      />
+
+      <InviteMemberModal
+        open={inviteModalOpen}
+        busy={saving}
+        email={inviteEmail}
+        role={inviteRole}
+        onEmailChange={setInviteEmail}
+        onRoleChange={setInviteRole}
+        onClose={closeInviteModal}
+        onSubmit={() => void sendInvite()}
+      />
+    </div>
+  )
+}
+
+type ChildAccountForm = {
+  email: string
+  password: string
+  confirmPassword: string
+  username: string
+  firstName: string
+  lastName: string
+  birthday: string
+  gender: string
+  customGender: string
+}
+
+function CreateChildAccountModal({
+  open,
+  busy,
+  form,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean
+  busy: boolean
+  form: ChildAccountForm
+  onChange: <K extends keyof ChildAccountForm>(key: K, value: ChildAccountForm[K]) => void
+  onClose: () => void
+  onSubmit: () => void
+}) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [open, busy, onClose])
+
+  if (!open) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose()
+      }}
+    >
+      <div
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[20px] border border-border bg-surface shadow-dropdown sm:rounded-[16px]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-child-account-title"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle px-5 py-4">
+          <div className="min-w-0">
+            <h2
+              id="create-child-account-title"
+              className="text-lg font-semibold tracking-tight text-content"
+            >
+              Create child account
+            </h2>
+            <p className="mt-0.5 text-sm text-content-secondary">
+              For ages under {FAMILY_TEEN_MIN_AGE}. They can sign in right away — no email
+              verification.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-content-secondary transition-colors hover:bg-surface-hover hover:text-content disabled:opacity-60"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={settingsLabelClass} htmlFor="child-first-name">
+                First name
+              </label>
+              <input
+                id="child-first-name"
+                type="text"
+                autoComplete="off"
+                className={settingsInputClass}
+                value={form.firstName}
+                onChange={(e) => onChange('firstName', e.target.value)}
+                placeholder="First name"
+              />
+            </div>
+            <div>
+              <label className={settingsLabelClass} htmlFor="child-last-name">
+                Last name
+              </label>
+              <input
+                id="child-last-name"
+                type="text"
+                autoComplete="off"
+                className={settingsInputClass}
+                value={form.lastName}
+                onChange={(e) => onChange('lastName', e.target.value)}
+                placeholder="Last name"
+              />
+            </div>
+          </div>
+          <div>
+            <label
+              className={`${settingsLabelClass} inline-flex items-center gap-2`}
+              htmlFor="child-username"
+            >
+              <User className="h-4 w-4 text-content-secondary" aria-hidden />
+              Username
+            </label>
+            <input
+              id="child-username"
+              type="text"
+              autoComplete="off"
+              className={settingsInputClass}
+              value={form.username}
+              onChange={(e) => onChange('username', e.target.value)}
+              placeholder="child_username"
+            />
+          </div>
+          <div>
+            <label
+              className={`${settingsLabelClass} inline-flex items-center gap-2`}
+              htmlFor="child-email"
+            >
+              <Mail className="h-4 w-4 text-content-secondary" aria-hidden />
+              Email
+            </label>
+            <input
+              id="child-email"
+              type="email"
+              autoComplete="off"
+              className={settingsInputClass}
+              value={form.email}
+              onChange={(e) => onChange('email', e.target.value)}
+              placeholder="child@example.com"
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={settingsLabelClass} htmlFor="child-birthday">
+                Birthday
+              </label>
+              <input
+                id="child-birthday"
+                type="date"
+                className={settingsInputClass}
+                value={form.birthday}
+                onChange={(e) => onChange('birthday', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={settingsLabelClass} htmlFor="child-gender">
+                Gender
+              </label>
+              <select
+                id="child-gender"
+                className={settingsInputClass}
+                value={form.gender}
+                onChange={(e) => onChange('gender', e.target.value)}
+              >
+                <option value="">Select gender</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+          </div>
+          {form.gender === 'custom' ? (
+            <div>
+              <label className={settingsLabelClass} htmlFor="child-custom-gender">
+                Custom gender
+              </label>
+              <input
+                id="child-custom-gender"
+                type="text"
+                className={settingsInputClass}
+                value={form.customGender}
+                onChange={(e) => onChange('customGender', e.target.value)}
+                placeholder="Enter gender"
+              />
+            </div>
+          ) : null}
+          <div>
+            <label
+              className={`${settingsLabelClass} inline-flex items-center gap-2`}
+              htmlFor="child-password"
+            >
+              <Lock className="h-4 w-4 text-content-secondary" aria-hidden />
+              Password
+            </label>
+            <input
+              id="child-password"
+              type="password"
+              autoComplete="new-password"
+              className={settingsInputClass}
+              value={form.password}
+              onChange={(e) => onChange('password', e.target.value)}
+              placeholder="Create a password"
+            />
+            {form.password ? (
+              <ul className="mt-2 space-y-1">
+                {getPasswordRequirements(form.password).map((req) => (
+                  <li
+                    key={req.id}
+                    className={`text-xs ${req.met ? 'text-emerald-600' : 'text-content-tertiary'}`}
+                  >
+                    {req.met ? '✓' : '○'} {req.label}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          <div>
+            <label className={settingsLabelClass} htmlFor="child-confirm-password">
+              Confirm password
+            </label>
+            <input
+              id="child-confirm-password"
+              type="password"
+              autoComplete="new-password"
+              className={settingsInputClass}
+              value={form.confirmPassword}
+              onChange={(e) => onChange('confirmPassword', e.target.value)}
+              placeholder="Confirm password"
+            />
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border-subtle px-5 py-4 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center justify-center rounded-[14px] border border-border px-4 text-sm font-medium text-content disabled:opacity-60"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onSubmit}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            <UserCheck className="h-4 w-4" aria-hidden />
+            {busy ? 'Creating…' : 'Create account'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function InviteMemberModal({
+  open,
+  busy,
+  email,
+  role,
+  onEmailChange,
+  onRoleChange,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean
+  busy: boolean
+  email: string
+  role: FamilyMemberRole
+  onEmailChange: (value: string) => void
+  onRoleChange: (value: FamilyMemberRole) => void
+  onClose: () => void
+  onSubmit: () => void
+}) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [open, busy, onClose])
+
+  if (!open) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose()
+      }}
+    >
+      <div
+        className="flex w-full max-w-md flex-col overflow-hidden rounded-t-[20px] border border-border bg-surface shadow-dropdown sm:rounded-[16px]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invite-member-title"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-subtle px-5 py-4">
+          <div className="min-w-0">
+            <h2
+              id="invite-member-title"
+              className="text-lg font-semibold tracking-tight text-content"
+            >
+              Invite a member
+            </h2>
+            <p className="mt-0.5 text-sm text-content-secondary">
+              Invite by email as Child or Teen. Under 16: Child only; 16–19: Child or Teen.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-content-secondary transition-colors hover:bg-surface-hover hover:text-content disabled:opacity-60"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-3 px-5 py-4">
+          <div>
+            <label className={settingsLabelClass} htmlFor="invite-email">
+              Email
+            </label>
+            <input
+              id="invite-email"
+              type="email"
+              autoComplete="email"
+              className={settingsInputClass}
+              value={email}
+              onChange={(e) => onEmailChange(e.target.value)}
+              placeholder="member@example.com"
+            />
+          </div>
+          <div>
+            <label className={settingsLabelClass} htmlFor="invite-role">
+              Role
+            </label>
+            <select
+              id="invite-role"
+              className={settingsInputClass}
+              value={role}
+              onChange={(e) => onRoleChange(e.target.value as FamilyMemberRole)}
+            >
+              <option value="child">Child</option>
+              <option value="teen">Teen</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border-subtle px-5 py-4 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center justify-center rounded-[14px] border border-border px-4 text-sm font-medium text-content disabled:opacity-60"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onSubmit}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            <UserPlus className="h-4 w-4" aria-hidden />
+            {busy ? 'Sending…' : 'Send invitation'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { useProductionChat } from "@/contexts/ProductionChatContext";
 import {
   chatUserIdsEqual,
   getChatMessageAuthorId,
+  getThreadPinnedMeta,
   supabaseMessagingService,
   type ChatMessage,
 } from "@/features/chat/services/supabaseMessagingService";
@@ -106,8 +107,14 @@ import {
   formatChatParticipantRoleLabel,
   isChatAdminRole,
 } from "@/lib/chat/chatThreadAdmin";
+import {
+  isPinnableMessageType,
+  type PinDurationSec,
+} from "@/lib/chat/chatPinnedMessages";
 import ChatAttachmentMenu from "./ChatAttachmentMenu";
 import GroupInfoDrawer from "./GroupInfoDrawer";
+import PinDurationModal from "./PinDurationModal";
+import PinnedMessagesBar from "./PinnedMessagesBar";
 import UserInfoDrawer from "./UserInfoDrawer";
 import AddChatGroupMembersModal from "./AddChatGroupMembersModal";
 import ChatLocationPicker, {
@@ -163,6 +170,8 @@ import {
   richTextIsEmpty,
 } from "@/features/chat/richtext";
 import { serializePostLocation } from "@/features/social/utils/postLocation";
+import PostLinkPreview from "@/features/social/components/PostLinkPreview";
+import type { StoredLinkPreview } from "@/shared/utils/linkPreview";
 import {
   isDirectBlockableThread,
   isThreadMessagingBlocked,
@@ -919,6 +928,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(
     null
   );
+  const composerLinkPreviewRef = useRef<StoredLinkPreview | null>(null);
   const draftBeforeComposerEditRef = useRef("");
   const composerEditorRef = useRef<ChatRichTextEditorHandle>(null);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
@@ -945,6 +955,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [savingDisappearing, setSavingDisappearing] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
+  const [pinnedMessages, setPinnedMessages] = useState<ChatMessage[]>([]);
+  const [pinnedLoading, setPinnedLoading] = useState(false);
+  const [pinnedError, setPinnedError] = useState<string | null>(null);
+  const [serverCanPin, setServerCanPin] = useState<boolean | null>(null);
+  const [pinDurationMessage, setPinDurationMessage] =
+    useState<ChatMessage | null>(null);
+  const [pinDurationSaving, setPinDurationSaving] = useState(false);
   const [showMediaGallery, setShowMediaGallery] = useState(false);
   const [showParticipantsList, setShowParticipantsList] = useState(false);
   const [showUserInfo, setShowUserInfo] = useState(false);
@@ -1061,6 +1078,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     setUploadProgressByMessage({});
     setSelectionMode(false);
     setSelectedMessageIds([]);
+    setPinnedMessages([]);
+    setPinnedError(null);
+    setServerCanPin(null);
+    setPinDurationMessage(null);
+    setPinDurationSaving(false);
   }, [threadId]);
 
   // Sync hasMore from the initial page-0 load; never assume older pages exist.
@@ -1104,14 +1126,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     void (async () => {
       try {
         const res = await apiClient.get<
-          | Array<{ user_id?: string }>
-          | { data?: Array<{ user_id?: string }> }
+          | Array<{ user_id?: string; role?: string }>
+          | { data?: Array<{ user_id?: string; role?: string }> }
         >(`/api/chat/threads/${threadId}/participants`);
         const rows = Array.isArray(res) ? res : (res?.data ?? []);
         if (!cancelled) {
           setGroupMemberCount(
             rows.length > 0 ? rows.length : thread?.participants?.length ?? 0
           );
+          const map: Record<string, string> = {};
+          for (const row of rows) {
+            if (row.user_id) map[row.user_id] = (row.role || "member").toLowerCase();
+          }
+          if (thread?.group_id) {
+            try {
+              const groupMembers =
+                await supabaseMessagingService.getGroupMembers(thread.group_id);
+              for (const m of groupMembers) {
+                if (m.user_id && m.role) {
+                  map[m.user_id] = m.role.toLowerCase();
+                }
+              }
+            } catch {
+              /* ignore — participant roles still apply */
+            }
+          }
+          setParticipantRolesById((prev) => ({ ...prev, ...map }));
         }
       } catch {
         if (!cancelled) {
@@ -1122,7 +1162,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isGroupThread, threadId, thread?.participants?.length]);
+  }, [isGroupThread, threadId, thread?.participants?.length, thread?.group_id]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.visualViewport) return;
@@ -1364,7 +1404,27 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         let added = 0;
         olderMessages.forEach((msg: ChatMessage) => {
           if (!mergedMap.has(msg.id)) added += 1;
-          mergedMap.set(msg.id, msg);
+          const existing = mergedMap.get(msg.id);
+          // Preserve pin flags if either side has them (pagination pages include is_pinned).
+          mergedMap.set(msg.id, {
+            ...existing,
+            ...msg,
+            is_pinned: Boolean(msg.is_pinned || existing?.is_pinned),
+            pinned_at: msg.is_pinned
+              ? msg.pinned_at ?? existing?.pinned_at ?? null
+              : existing?.is_pinned
+                ? existing.pinned_at ?? null
+                : null,
+            pinned_by: msg.is_pinned
+              ? msg.pinned_by ?? existing?.pinned_by ?? null
+              : existing?.is_pinned
+                ? existing.pinned_by ?? null
+                : null,
+            is_starred:
+              msg.is_starred !== undefined
+                ? msg.is_starred
+                : existing?.is_starred,
+          });
         });
 
         // All rows already in cache (e.g. realtime raced): stop looping / unlock.
@@ -1410,6 +1470,19 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     }, 1800);
   }, []);
 
+  const insertMessageIntoThread = useCallback(
+    (message: ChatMessage) => {
+      const current = getMessagesForThread(threadId);
+      if (current.some((m) => m.id === message.id)) return;
+      const next = [...current, message].sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+      setMessagesForThread(threadId, next);
+    },
+    [getMessagesForThread, setMessagesForThread, threadId]
+  );
+
   const ensureMessageLoaded = useCallback(
     async (messageId: string): Promise<boolean> => {
       const hasMessage = () =>
@@ -1417,6 +1490,37 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
       if (hasMessage()) return true;
       if (messageSearchKeyword.trim()) return false;
+
+      // Fast path for pins / quote jumps: fetch the single message instead of
+      // paging through months of history (which was failing with "unavailable").
+      try {
+        const direct = await supabaseMessagingService.getThreadMessage(
+          threadId,
+          messageId
+        );
+        if (
+          direct &&
+          !direct.is_deleted &&
+          !(
+            Array.isArray(direct.deleted_for) &&
+            currentUser?.id &&
+            direct.deleted_for.includes(currentUser.id)
+          )
+        ) {
+          const pinMeta = getThreadPinnedMeta(threadId);
+          const knownPinned = Boolean(
+            pinMeta?.messages.some((m) => m.id === direct.id)
+          );
+          insertMessageIntoThread({
+            ...direct,
+            is_pinned: knownPinned || Boolean(direct.is_pinned),
+          });
+          return true;
+        }
+        if (direct?.is_deleted) return false;
+      } catch {
+        /* fall through to paging */
+      }
 
       let page = historyPage;
       let canLoadMore = hasOlderMessages;
@@ -1451,7 +1555,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           let added = 0;
           olderMessages.forEach((msg) => {
             if (!mergedMap.has(msg.id)) added += 1;
-            mergedMap.set(msg.id, msg);
+            const existing = mergedMap.get(msg.id);
+            mergedMap.set(msg.id, {
+              ...existing,
+              ...msg,
+              is_pinned: Boolean(msg.is_pinned || existing?.is_pinned),
+              pinned_at: msg.is_pinned
+                ? msg.pinned_at ?? existing?.pinned_at ?? null
+                : existing?.is_pinned
+                  ? existing.pinned_at ?? null
+                  : null,
+              pinned_by: msg.is_pinned
+                ? msg.pinned_by ?? existing?.pinned_by ?? null
+                : existing?.is_pinned
+                  ? existing.pinned_by ?? null
+                  : null,
+              is_starred:
+                msg.is_starred !== undefined
+                  ? msg.is_starred
+                  : existing?.is_starred,
+            });
           });
           if (added === 0) {
             setHasOlderMessages(false);
@@ -1481,41 +1604,53 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       messageSearchKeyword,
       getMessagesForThread,
       setMessagesForThread,
+      insertMessageIntoThread,
+      currentUser?.id,
     ]
   );
+
+  const scrollToMessageInFlightRef = useRef<string | null>(null);
 
   const scrollToMessage = useCallback(
     async (messageId: string) => {
       if (!messageId) return;
+      if (scrollToMessageInFlightRef.current === messageId) return;
+      scrollToMessageInFlightRef.current = messageId;
 
-      const loaded = await ensureMessageLoaded(messageId);
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
+      try {
+        const loaded = await ensureMessageLoaded(messageId);
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
 
-      const el = document.getElementById(`chat-message-${messageId}`);
-      if (!el) {
-        if (!loaded) toast.error("Original message is unavailable");
-        else toast.error("Could not scroll to the original message");
-        return;
+        const el = document.getElementById(`chat-message-${messageId}`);
+        if (!el) {
+          if (!loaded) toast.error("Original message is unavailable");
+          else toast.error("Could not scroll to the original message");
+          return;
+        }
+
+        const container = messagesScrollRef.current;
+        if (container) {
+          const elRect = el.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+          const top =
+            elRect.top -
+            containerRect.top +
+            container.scrollTop -
+            container.clientHeight / 2 +
+            elRect.height / 2;
+          container.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        } else {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        flashMessageHighlight(messageId);
+      } finally {
+        if (scrollToMessageInFlightRef.current === messageId) {
+          scrollToMessageInFlightRef.current = null;
+        }
       }
-
-      const container = messagesScrollRef.current;
-      if (container) {
-        const elRect = el.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
-        const top =
-          elRect.top -
-          containerRect.top +
-          container.scrollTop -
-          container.clientHeight / 2 +
-          elRect.height / 2;
-        container.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-      } else {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-
-      flashMessageHighlight(messageId);
     },
     [ensureMessageLoaded, flashMessageHighlight]
   );
@@ -1838,7 +1973,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         const updated = await supabaseMessagingService.updateMessage(
           threadId,
           editingMessage.id,
-          text
+          text,
+          composerLinkPreviewRef.current
         );
         const msgs = getMessagesForThread(threadId);
         setMessagesForThread(
@@ -2024,19 +2160,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           mimeType: f.mimeType,
         })),
         reply_to_id: replyTarget?.thread_id === threadId ? replyTarget.id : undefined,
-        ...(emergencyOnly
-          ? { message_type: "emergency", metadata: { emergency: true } }
-          : {}),
+        ...(emergencyOnly ? { message_type: "emergency" } : {}),
         ...(sendAsViewOnce ? { view_once: true } : {}),
-        ...(prependSendId
-          ? {
-            metadata: {
-              __clientSendId: prependSendId,
-              ...(emergencyOnly ? { emergency: true } : {}),
-            },
-            skipContextOptimistic: true,
-          }
-          : {}),
+        metadata: {
+          ...(emergencyOnly ? { emergency: true } : {}),
+          ...(prependSendId ? { __clientSendId: prependSendId } : {}),
+          ...(composerLinkPreviewRef.current
+            ? { linkPreview: composerLinkPreviewRef.current }
+            : {}),
+        },
+        ...(prependSendId ? { skipContextOptimistic: true } : {}),
       });
 
       fileUploadService.revokePreviews(filesSnapshot);
@@ -2524,6 +2657,82 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     },
     [getMessagesForThread, setMessagesForThread, threadId]
   );
+
+  const applyPinnedMetaFromMessagesApi = useCallback(() => {
+    const meta = getThreadPinnedMeta(threadId);
+    if (meta) {
+      setPinnedMessages(meta.messages);
+      setServerCanPin(meta.can_pin);
+      setPinnedError(null);
+      setPinnedLoading(false);
+      return true;
+    }
+    return false;
+  }, [threadId]);
+
+  const pinnedMessageIds = useMemo(
+    () => new Set(pinnedMessages.map((m) => m.id)),
+    [pinnedMessages]
+  );
+
+  // Pins arrive on the initial GET /messages only — do not re-apply on older-page loads.
+  useEffect(() => {
+    if (!threadId) return;
+    if (isMessagesLoading) {
+      setPinnedLoading(true);
+      return;
+    }
+    if (applyPinnedMetaFromMessagesApi()) return;
+    // Fallback once after initial load if meta is missing.
+    const fromMessages = getMessagesForThread(threadId).filter((m) => m.is_pinned);
+    setPinnedMessages(fromMessages);
+    setPinnedLoading(false);
+    // Intentionally omit getMessagesForThread: pagination must not reset the pin banner.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadId, isMessagesLoading, applyPinnedMetaFromMessagesApi]);
+
+  useEffect(() => {
+    if (!threadId) return;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const channel = supabase
+      .channel(`chat_pinned_messages:${threadId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "chat_pinned_messages",
+          filter: `thread_id=eq.${threadId}`,
+        },
+        () => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            void supabaseMessagingService
+              .getThreadMessages(threadId, { limit: 20, page: 0 })
+              .then((result) => {
+                if (result.pinned_messages) {
+                  setPinnedMessages(result.pinned_messages);
+                }
+                if (typeof result.can_pin === "boolean") {
+                  setServerCanPin(result.can_pin);
+                }
+              })
+              .catch(() => {
+                /* ignore realtime refresh errors */
+              });
+          }, 300);
+        }
+      )
+      .subscribe();
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      try {
+        supabase.removeChannel(channel);
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [threadId]);
 
   const openMessageInfo = useCallback(
     async (message: ChatMessage) => {
@@ -3310,6 +3519,113 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     const r = role.toLowerCase();
     return r === "manager";
   }, [currentUser?.id, participantRolesById, groupInfoMembers]);
+
+  const canPinMessages = useMemo(() => {
+    if (serverCanPin !== null) return serverCanPin;
+    if (!isGroupThread) return true;
+    return isCurrentUserGroupAdmin;
+  }, [serverCanPin, isGroupThread, isCurrentUserGroupAdmin]);
+
+  const applyPinChange = useCallback(
+    async (
+      message: ChatMessage,
+      nextPinned: boolean,
+      durationSec: PinDurationSec = 0
+    ) => {
+      const nowIso = new Date().toISOString();
+      const previousPinned = pinnedMessages;
+      const expiresAt =
+        nextPinned && durationSec > 0
+          ? new Date(Date.now() + durationSec * 1000).toISOString()
+          : null;
+
+      setPinnedMessages((prev) => {
+        if (nextPinned) {
+          const existing = prev.find((m) => m.id === message.id);
+          if (existing) {
+            return [
+              {
+                ...existing,
+                is_pinned: true,
+                pinned_at: nowIso,
+                pinned_by: currentUser?.id ?? null,
+                pin_expires_at: expiresAt,
+              },
+              ...prev.filter((m) => m.id !== message.id),
+            ];
+          }
+          return [
+            {
+              ...message,
+              is_pinned: true,
+              pinned_at: nowIso,
+              pinned_by: currentUser?.id ?? null,
+              pin_expires_at: expiresAt,
+            },
+            ...prev,
+          ];
+        }
+        return prev.filter((m) => m.id !== message.id);
+      });
+
+      try {
+        await supabaseMessagingService.setMessagePinned(
+          threadId,
+          message.id,
+          nextPinned,
+          nextPinned ? { durationSec } : undefined
+        );
+        toast.success(nextPinned ? "Message pinned" : "Message unpinned");
+      } catch (error: unknown) {
+        setPinnedMessages(previousPinned);
+        toast.error(
+          error instanceof Error ? error.message : "Could not update pin"
+        );
+        throw error;
+      }
+    },
+    [pinnedMessages, currentUser?.id, threadId]
+  );
+
+  const handleTogglePin = useCallback(
+    async (message: ChatMessage) => {
+      if (!message?.id || message.id.startsWith("optimistic:")) return;
+      if (!canPinMessages) {
+        toast.error(
+          isGroupThread
+            ? "Only group admins can pin messages"
+            : "You cannot pin messages here"
+        );
+        return;
+      }
+      const currentlyPinned = pinnedMessageIds.has(message.id);
+      if (!currentlyPinned && !isPinnableMessageType(message.message_type)) {
+        toast.error("This message cannot be pinned");
+        return;
+      }
+
+      if (!currentlyPinned) {
+        setPinDurationMessage(message);
+        return;
+      }
+
+      const confirmed = await confirm({
+        title: "Unpin message",
+        message: "Remove this pin? The original message will stay in the chat.",
+        confirmLabel: "Unpin",
+        variant: "primary",
+      });
+      if (!confirmed) return;
+      await applyPinChange(message, false);
+    },
+    [
+      canPinMessages,
+      isGroupThread,
+      confirm,
+      pinnedMessageIds,
+      applyPinChange,
+    ]
+  );
 
   const handleRemoveGroupMember = useCallback(
     async (member: { id: string; name: string }) => {
@@ -4348,6 +4664,38 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         ) : null}
 
         <div className={`relative ${mediaComposerOpen ? "hidden" : ""} ${isPageVariant ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+          <PinnedMessagesBar
+            pinnedMessages={pinnedMessages}
+            loading={pinnedLoading && pinnedMessages.length === 0}
+            error={pinnedError}
+            canPin={canPinMessages}
+            onRetry={() => {
+              setPinnedLoading(true);
+              void supabaseMessagingService
+                .getThreadMessages(threadId, { limit: 20, page: 0 })
+                .then((result) => {
+                  if (result.pinned_messages) {
+                    setPinnedMessages(result.pinned_messages);
+                  } else {
+                    applyPinnedMetaFromMessagesApi();
+                  }
+                  if (typeof result.can_pin === "boolean") {
+                    setServerCanPin(result.can_pin);
+                  }
+                  setPinnedError(null);
+                })
+                .catch((error: unknown) => {
+                  setPinnedError(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not load pinned messages"
+                  );
+                })
+                .finally(() => setPinnedLoading(false));
+            }}
+            onOpenMessage={(messageId) => void scrollToMessage(messageId)}
+            onUnpin={(msg) => void handleTogglePin(msg)}
+          />
           <div
             ref={messagesScrollRef}
             style={
@@ -4464,7 +4812,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     ) : null}
                     {index === unreadDividerBeforeIndex ? <ChatUnreadDivider /> : null}
                     <MessageBubble
-                      message={message}
+                      message={{
+                        ...message,
+                        is_pinned: pinnedMessageIds.has(message.id),
+                      }}
                       threadId={threadId}
                       isOwnMessage={isOwn}
                       currentUserId={currentUser?.id || ""}
@@ -4494,6 +4845,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       onReact={handleMessageReaction}
                       onShowInfo={(msg) => void openMessageInfo(msg)}
                       onToggleStar={(msg) => void handleToggleStar(msg)}
+                      onTogglePin={
+                        canPinMessages &&
+                        (pinnedMessageIds.has(message.id) ||
+                          isPinnableMessageType(message.message_type))
+                          ? (msg) => void handleTogglePin(msg)
+                          : undefined
+                      }
                       selectionMode={selectionMode}
                       isMessageSelected={selectedMessageIds.includes(message.id)}
                       onEnterSelection={(msg) => {
@@ -5005,6 +5363,32 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               </button>
             </div>
           )}
+
+          {!voicePreview && !editingMessage ? (
+            <PostLinkPreview
+              text={stripMarkdown(draft)}
+              variant="compact"
+              dismissible
+              allowPrimarySelect
+              debounceMs={400}
+              className="mb-2 px-1"
+              onStateChange={(state) => {
+                composerLinkPreviewRef.current = state;
+              }}
+            />
+          ) : editingMessage ? (
+            <PostLinkPreview
+              text={stripMarkdown(draft)}
+              variant="compact"
+              dismissible
+              allowPrimarySelect
+              debounceMs={400}
+              className="mb-2 px-1"
+              onStateChange={(state) => {
+                composerLinkPreviewRef.current = state;
+              }}
+            />
+          ) : null}
 
           <div className="flex items-end gap-1.5 sm:gap-2">
             <ChatRichTextEditor
@@ -5696,6 +6080,26 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           onClose={() => setShowReportUserModal(false)}
         />
       ) : null}
+
+      <PinDurationModal
+        isOpen={Boolean(pinDurationMessage)}
+        saving={pinDurationSaving}
+        onClose={() => {
+          if (!pinDurationSaving) setPinDurationMessage(null);
+        }}
+        onConfirm={async (durationSec) => {
+          if (!pinDurationMessage) return;
+          setPinDurationSaving(true);
+          try {
+            await applyPinChange(pinDurationMessage, true, durationSec);
+            setPinDurationMessage(null);
+          } catch {
+            /* toast handled in applyPinChange */
+          } finally {
+            setPinDurationSaving(false);
+          }
+        }}
+      />
 
       <DisappearingMessagesModal
         isOpen={showDisappearingModal}

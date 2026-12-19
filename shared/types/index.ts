@@ -1,4 +1,7 @@
 import type { MessageTranslationLanguageCode } from '@/features/chat/constants/messageTranslationLanguages'
+import type { PostCategory } from '@/shared/constants/postCategories'
+
+export type { PostCategory }
 
 export interface User {
   id: string
@@ -13,7 +16,7 @@ export type PostVisibility = 'public' | 'friends' | 'only_me'
 export interface Post {
   id: string
   content: string
-  category: 'politics' | 'culture' | 'general'
+  category: PostCategory
   author_id: string
   media_urls?: string[]
   /** Who can see this post: public, friends, only_me */

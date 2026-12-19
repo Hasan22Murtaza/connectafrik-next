@@ -8,6 +8,7 @@ import toast from 'react-hot-toast'
 import { saveSignupMetadata } from '@/lib/auth/clientStorage'
 import type { SignupProfileMetadata } from '@/lib/auth/otpTypes'
 import { AuthPageShell } from '@/shared/components/auth/AuthPageShell'
+import { meetsSignupMinAge, SIGNUP_AGE_ERROR } from '@/lib/family/age'
 import { Check } from 'lucide-react'
 
 const Signup: React.FC = () => {
@@ -75,7 +76,11 @@ const Signup: React.FC = () => {
       errors.emailOrPhone = 'Please enter a valid email address'
     }
 
-    if (!formData.birthday) errors.birthday = 'Date of Birthday is required'
+    if (!formData.birthday) {
+      errors.birthday = 'Date of Birthday is required'
+    } else if (!meetsSignupMinAge(formData.birthday)) {
+      errors.birthday = SIGNUP_AGE_ERROR
+    }
     if (!formData.gender) errors.gender = 'Gender is required'
 
     return errors

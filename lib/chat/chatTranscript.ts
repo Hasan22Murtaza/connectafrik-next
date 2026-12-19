@@ -3,6 +3,7 @@ import { GROUP_MEMBER_JOINED, GROUP_MEMBER_LEFT } from '@/lib/groupChatSystemMes
 import { MARKETPLACE_SYSTEM } from '@/lib/chat/marketplaceChat'
 import { DISAPPEARING_MESSAGES } from '@/lib/chat/chatDisappearingMessages'
 import { SCHEDULED_CALL } from '@/lib/chat/scheduledCallMessages'
+import { MESSAGE_PINNED } from '@/lib/chat/chatPinnedMessages'
 import { deepseekChatCompletion } from '@/lib/deepseek'
 import { decodeMessageContent } from '@/lib/chat/messageCodec'
 
@@ -28,6 +29,7 @@ const EXCLUDED_MESSAGE_TYPES = new Set([
   MARKETPLACE_SYSTEM,
   DISAPPEARING_MESSAGES,
   SCHEDULED_CALL,
+  MESSAGE_PINNED,
 ])
 
 export type ChatTranscriptRow = {

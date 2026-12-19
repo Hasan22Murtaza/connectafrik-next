@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
       { source: '/settings/privacy', destination: '/profile?tab=privacy', permanent: false },
       { source: '/settings/content', destination: '/profile?tab=privacy', permanent: false },
       { source: '/settings/blocking', destination: '/profile?tab=privacy', permanent: false },
+      { source: '/culture', destination: '/feed', permanent: true },
+      { source: '/politics', destination: '/feed', permanent: true },
       {
         source: '/youth-leadership/applications',
         destination: '/youth-leadership?tab=applications',

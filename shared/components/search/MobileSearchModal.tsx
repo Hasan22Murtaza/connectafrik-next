@@ -6,6 +6,7 @@ import { ArrowLeft, Search, X, User, Users, ShoppingBag, Loader2 } from '@/share
 import { useSearch } from '@/shared/hooks/useSearch'
 import type { SearchResults } from '@/shared/services/searchService'
 import { formatCount } from '@/shared/utils/formatUtils'
+import { getPostCategoryLabel } from '@/shared/constants/postCategories'
 
 interface MobileSearchModalProps {
   isOpen: boolean
@@ -166,7 +167,7 @@ const MobileSearchModal: React.FC<MobileSearchModalProps> = ({ isOpen, onClose }
                           {post.content.substring(0, 50)}
                         </div>
                         <div className="text-sm text-content-secondary">
-                          {post.author.full_name} · {post.category}
+                          {post.author.full_name} · {getPostCategoryLabel(post.category)}
                         </div>
                       </div>
                     </Link>

@@ -6,6 +6,7 @@ import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import { sanitizeViewOnceMessage } from '@/lib/chat/chatViewOnce'
 import { isEncodedMessage } from '@/lib/chat/messageCodec'
 import { isMessageE2eeEnabledForUser } from '@/lib/message-e2ee/flag'
+import { mergeLinkPreviewMetadata, resolveStoredLinkPreview } from '@/lib/link-preview/stored'
 
 const MESSAGE_SELECT = `
   *,
@@ -168,7 +169,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const { data: existing, error: fetchError } = await serviceClient
       .from('chat_messages')
-      .select('id, sender_id, thread_id, message_type, is_deleted, view_once')
+      .select('id, sender_id, thread_id, message_type, is_deleted, view_once, metadata')
       .eq('id', messageId)
       .eq('thread_id', threadId)
       .maybeSingle()
@@ -211,6 +212,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (typeof isForwardFlag === 'boolean') {
       updateRow.is_forward = isForwardFlag
     }
+    const existingMeta =
+      existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+        ? (existing.metadata as Record<string, unknown>)
+        : {}
+    const incomingPreview =
+      body.metadata && typeof body.metadata === 'object'
+        ? (body.metadata as Record<string, unknown>).linkPreview
+        : body.link_preview
+    const resolvedPreview = await resolveStoredLinkPreview(
+      wantsE2ee || isEncodedMessage(safeContent) ? '' : safeContent,
+      incomingPreview ?? existingMeta.linkPreview,
+      { allowOrphanUrl: wantsE2ee || isEncodedMessage(safeContent) }
+    )
+    updateRow.metadata = mergeLinkPreviewMetadata(existingMeta, resolvedPreview)
     const { data: updated, error: updateError } = await serviceClient
       .from('chat_messages')
       .update(updateRow)

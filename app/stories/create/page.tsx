@@ -10,6 +10,9 @@ import { toast } from 'react-hot-toast'
 import { formatStoryRelativeTime } from '@/features/social/components/story/storyRelativeTime'
 import TextStoryEditor from '@/features/social/components/story/TextStoryEditor'
 import { DimensionValueSource } from '@aws-sdk/client-ses'
+import PostLinkPreview from '@/features/social/components/PostLinkPreview'
+import { extractStoryLink } from '@/features/social/components/story/storyLinkUtils'
+import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
 
 interface MediaFile {
   id: string
@@ -45,6 +48,7 @@ export default function CreateStoryPage() {
   const [mediaFile, setMediaFile] = useState<MediaFile | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [caption, setCaption] = useState('')
+  const captionPreviewRef = useRef<StoredLinkPreview | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [isTextPosting, setIsTextPosting] = useState(false)
   const [previewStartedAt] = useState(() => new Date().toISOString())
@@ -138,6 +142,7 @@ export default function CreateStoryPage() {
         media_url: uploadResults[0].url,
         media_type: mediaFile.type,
         ...(caption.trim() ? { caption: caption.trim() } : {}),
+        link_preview: captionPreviewRef.current,
       }
 
       const createdStory = await createStory(storyData)
@@ -360,10 +365,20 @@ export default function CreateStoryPage() {
                   )}
 
                   {caption && (
-                    <div className="absolute bottom-4 sm:bottom-6 left-3 sm:left-4 right-3 sm:right-4 z-20">
+                    <div className="absolute bottom-4 sm:bottom-6 left-3 sm:left-4 right-3 sm:right-4 z-20 flex flex-col gap-2">
                       <p className="text-white text-xs sm:text-sm bg-black/40 backdrop-blur-sm rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 line-clamp-2">
-                        {caption}
+                        {extractStoryLink(caption)?.residualText || caption}
                       </p>
+                      <PostLinkPreview
+                        text={caption}
+                        variant="story"
+                        debounceMs={400}
+                        dismissible
+                        allowPrimarySelect
+                        onStateChange={(state) => {
+                          captionPreviewRef.current = state
+                        }}
+                      />
                     </div>
                   )}
                 </div>

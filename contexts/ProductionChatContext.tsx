@@ -47,6 +47,9 @@ function mergeChatMessageRealtime(prev: ChatMessage, incoming: ChatMessage): Cha
   const senderLooksStub =
     incoming.sender?.name === 'Loading...' &&
     incoming.sender?.id === incoming.sender_id
+  // Realtime payloads often omit per-user / join flags — preserve client state.
+  const preserveStarred = incoming.is_starred === undefined
+  const preservePinned = incoming.is_pinned === undefined
   return {
     ...incoming,
     read_by: incomingEmptyReads ? prev.read_by : (incoming.read_by ?? []),
@@ -67,6 +70,14 @@ function mergeChatMessageRealtime(prev: ChatMessage, incoming: ChatMessage): Cha
       incoming.view_once_opened_at !== undefined ? incoming.view_once_opened_at : prev.view_once_opened_at,
     view_once_opened_by:
       incoming.view_once_opened_by !== undefined ? incoming.view_once_opened_by : prev.view_once_opened_by,
+    is_starred: preserveStarred ? prev.is_starred : incoming.is_starred,
+    is_pinned: preservePinned ? prev.is_pinned : incoming.is_pinned,
+    pinned_at: preservePinned
+      ? prev.pinned_at
+      : (incoming.pinned_at !== undefined ? incoming.pinned_at : prev.pinned_at),
+    pinned_by: preservePinned
+      ? prev.pinned_by
+      : (incoming.pinned_by !== undefined ? incoming.pinned_by : prev.pinned_by),
   }
 }
 
@@ -128,6 +139,7 @@ const SKIP_THREAD_PREVIEW_MESSAGE_TYPES = new Set([
   'failed',
   'accepted_on_another_device',
   'disappearing_messages',
+  'message_pinned',
 ])
 
 function readClientSendId(metadata: ChatMessage['metadata']): string | undefined {

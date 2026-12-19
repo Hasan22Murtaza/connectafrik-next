@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiClient, ApiError } from '@/lib/api-client'
 import type { PostVisibility, ProfileVisibilityLevel } from '@/shared/types'
+import type { PostCategory } from '@/shared/constants/postCategories'
 
 const PAGE_SIZE = 10
 
 export interface Post {
   id: string
   content: string
-  category: 'politics' | 'culture' | 'general'
+  category: PostCategory
   author_id: string
   author: {
     id: string
@@ -23,12 +24,14 @@ export interface Post {
     allow_follows?: ProfileVisibilityLevel
   }
   media_urls: string[] | null
+  media_type?: string | null
   tags?: string[] | null
   location?: string | null
   /** Who can see this post: public | friends | only_me */
   visibility?: PostVisibility
   /** Preset id for text-only decorative backgrounds */
   background_id?: string | null
+  link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   feeling?: { emoji: string; label: string } | null
   tagged_users?: Array<{
     id: string
@@ -52,7 +55,7 @@ export interface Post {
   reposted_post?: {
     id: string
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_urls: string[] | null
     media_type?: string | null
     background_id?: string | null
@@ -67,11 +70,6 @@ export interface Post {
     } | null
   } | null
   is_reposted?: boolean
-}
-
-export interface UsePostsOptions {
-  cultureSubcategory?: string
-  politicsSubcategory?: string
 }
 
 interface PostsListResponse {
@@ -103,10 +101,8 @@ const appendUniqueById = <T extends { id: string }>(prev: T[], next: T[]): T[] =
   return unique.length ? [...prev, ...unique] : prev
 }
 
-export const usePosts = (category?: string, options?: UsePostsOptions) => {
+export const usePosts = (category?: string) => {
   const { user } = useAuth()
-  const cultureSubcategory = options?.cultureSubcategory
-  const politicsSubcategory = options?.politicsSubcategory
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -152,15 +148,6 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
         params.category = category
       }
 
-      const subcategory =
-        category === 'culture' ? cultureSubcategory :
-        category === 'politics' ? politicsSubcategory :
-        undefined
-
-      if (subcategory) {
-        params.subcategory = subcategory
-      }
-
       const response = await apiClient.get<PostsListResponse>('/api/posts', params)
 
       // Ignore obsolete responses (category change / rapid refetch)
@@ -195,7 +182,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
         inFlightRef.current = false
       }
     }
-  }, [category, cultureSubcategory, politicsSubcategory, user?.id])
+  }, [category, user?.id])
 
   useEffect(() => {
     pageRef.current = 0
@@ -213,7 +200,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
 
   const createPost = async (postData: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_type: 'image' | 'video' | 'none'
     media_urls?: string[]
     tags?: string[]
@@ -222,13 +209,16 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
     visibility?: PostVisibility
     feeling?: { emoji: string; label: string } | null
     tagged_user_ids?: string[]
+    link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
     try {
       if (!user) throw new Error('User not authenticated')
 
       const response = await apiClient.post<SinglePostResponse>('/api/posts', postData)
 
-      setPosts(prev => [{ ...response.data, isLiked: false }, ...prev])
+      if (!category || category === 'all' || response.data.category === category) {
+        setPosts(prev => [{ ...response.data, isLiked: false }, ...prev])
+      }
 
       return { error: null }
     } catch (error: any) {
@@ -361,7 +351,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
 
   const updatePost = (postId: string, updates: string | {
     content?: string
-    category?: 'politics' | 'culture' | 'general'
+    category?: PostCategory
     media_urls?: string[]
     media_type?: string
     tags?: string[]
@@ -370,6 +360,7 @@ export const usePosts = (category?: string, options?: UsePostsOptions) => {
     visibility?: PostVisibility
     feeling?: { emoji: string; label: string } | null
     tagged_users?: Array<{ id: string; username: string; full_name: string; avatar_url: string | null }>
+    link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
     setPosts(prev => prev.map(p => {
       if (p.id !== postId) return p

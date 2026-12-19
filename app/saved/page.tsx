@@ -9,6 +9,7 @@ import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
 import { Reel } from '@/shared/types/reels'
 import { Bookmark, Film, LayoutGrid } from '@/shared/icons'
+import type { PostCategory } from '@/shared/constants/postCategories'
 import { useRouter } from 'next/navigation'
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import toast from 'react-hot-toast'
@@ -175,7 +176,7 @@ const SavedPage: React.FC = () => {
       postId: string,
       updates: {
         content: string
-        category: 'politics' | 'culture' | 'general'
+        category: PostCategory
         media_urls?: string[]
         media_type?: string
         tags?: string[]

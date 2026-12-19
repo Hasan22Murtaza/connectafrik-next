@@ -11,6 +11,9 @@ import { getStreamThumbnailUrl } from '@/shared/lib/mediaUrl'
 import StoryViewer from './StoryViewer'
 import CreateStoryModal from './CreateStoryModal'
 import { ListFilter } from 'lucide-react'
+import { extractStoryLink } from './storyLinkUtils'
+import { useLinkPreview } from '@/shared/hooks/useLinkPreview'
+import { isVideoPreview, looksLikeUrl, platformDisplayName } from '@/shared/utils/linkPreview'
 
 const parseTextOverlay = (overlay: string | object | null | undefined) => {
   if (!overlay) return null
@@ -30,6 +33,78 @@ const isTextStoryLike = (story: Story | null | undefined, textOverlay: any): boo
   if (Array.isArray(story.background_gradient_colors) && story.background_gradient_colors.length >= 2) return true
   if (!story.media_url && Boolean(textOverlay?.text || story.caption || story.background_color)) return true
   return false
+}
+
+const StoryBarLinkPreview: React.FC<{
+  text: string
+  backgroundColor?: string | null
+  textColor?: string | null
+}> = ({ text, backgroundColor, textColor }) => {
+  const link = extractStoryLink(text)
+  const { preview, loading } = useLinkPreview(link?.url ?? null, { enabled: Boolean(link?.url) })
+  const [imageFailed, setImageFailed] = useState(false)
+  const image = !imageFailed ? preview?.image : null
+  const title = preview?.title?.trim() && !looksLikeUrl(preview.title) ? preview.title.trim() : ''
+  const label = title || (link ? platformDisplayName({
+    platform: preview?.platform,
+    siteName: preview?.siteName ?? null,
+    domain: preview?.domain || link.domain,
+    url: link.url,
+  }) : '')
+  const residual = link?.residualText || ''
+
+  useEffect(() => {
+    setImageFailed(false)
+  }, [preview?.image, link?.url])
+
+  if (!link) {
+    return text ? (
+      <p
+        className="noto-color-emoji-regular text-center font-medium text-[10px] sm:text-xs line-clamp-4 sm:line-clamp-5 drop-shadow"
+        style={{ color: textColor || '#FFFFFF' }}
+      >
+        {text}
+      </p>
+    ) : null
+  }
+
+  return (
+    <div className="absolute inset-0" style={{ backgroundColor: backgroundColor || '#123b55' }}>
+      {image ? (
+        <img
+          src={image}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+        />
+      ) : loading ? (
+        <div className="absolute inset-0 animate-pulse bg-white/10" />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center px-2">
+          <span className="rounded-full bg-black/35 px-2 py-1 text-[10px] font-semibold text-white">
+            {link.domain}
+          </span>
+        </div>
+      )}
+      {image && isVideoPreview(preview) ? (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-[10px] text-white">▶</span>
+        </span>
+      ) : null}
+      {residual ? (
+        <p
+          className="noto-color-emoji-regular absolute inset-x-1.5 top-12 line-clamp-3 text-center text-[10px] font-medium drop-shadow sm:text-xs"
+          style={{ color: textColor || '#FFFFFF' }}
+        >
+          {residual}
+        </p>
+      ) : null}
+      <p className="absolute inset-x-1.5 bottom-8 line-clamp-1 text-center text-[9px] font-semibold leading-tight text-white drop-shadow sm:bottom-9 sm:text-[10px]">
+        {label}
+      </p>
+    </div>
+  )
 }
 
 interface StoryCardProps {
@@ -86,19 +161,27 @@ const StoryCard: React.FC<StoryCardProps> = React.memo(({ story, onClick, hasUns
     >
       <div className="relative h-[170px] w-[90px] cursor-pointer overflow-hidden rounded-[22px] border border-white/10 transition-colors sm:h-[180px] sm:w-[112px]">
         {isTextStory ? (
-          <div
-            className="absolute inset-0 flex items-center justify-center p-2 sm:p-3"
-            style={{ backgroundColor: story.background_color || '#2563eb' }}
-          >
-            {storyText && (
-              <p
-                className="noto-color-emoji-regular line-clamp-4 text-center text-[10px] font-medium sm:line-clamp-5 sm:text-xs"
-                style={{ color: storyTextColor }}
-              >
-                {storyText}
-              </p>
-            )}
-          </div>
+          extractStoryLink(storyText) ? (
+            <StoryBarLinkPreview
+              text={storyText}
+              backgroundColor={story.background_color}
+              textColor={storyTextColor}
+            />
+          ) : (
+            <div
+              className="absolute inset-0 flex items-center justify-center p-2 sm:p-3"
+              style={{ backgroundColor: story.background_color || '#2563eb' }}
+            >
+              {storyText && (
+                <p
+                  className="noto-color-emoji-regular text-center font-medium text-[10px] sm:text-xs line-clamp-4 sm:line-clamp-5 drop-shadow"
+                  style={{ color: storyTextColor }}
+                >
+                  {storyText}
+                </p>
+              )}
+            </div>
+          )
         ) : isVideo && story.media_url ? (
           videoThumbnail && !thumbnailFailed ? (
             <img
@@ -273,19 +356,27 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
         <div className="relative h-[160px] w-[90px] overflow-hidden rounded-[22px] transition-colors sm:h-[180px] sm:w-[112px]">
           <button onClick={onView} className="absolute inset-0 cursor-pointer">
             {isTextStory ? (
-              <div
-                className="relative flex h-full w-full items-center justify-center p-2"
-                style={{ backgroundColor: latestStory.background_color || '#2563eb' }}
-              >
-                {latestStoryText && (
-                  <p
-                    className="noto-color-emoji-regular line-clamp-5 text-center text-[10px] font-medium sm:text-xs"
-                    style={{ color: latestStoryTextColor }}
-                  >
-                    {latestStoryText}
-                  </p>
-                )}
-              </div>
+              extractStoryLink(latestStoryText) ? (
+                <StoryBarLinkPreview
+                  text={latestStoryText}
+                  backgroundColor={latestStory.background_color}
+                  textColor={latestStoryTextColor}
+                />
+              ) : (
+                <div
+                  className="relative flex h-full w-full items-center justify-center p-2"
+                  style={{ backgroundColor: latestStory.background_color || '#2563eb' }}
+                >
+                  {latestStoryText && (
+                    <p
+                      className="noto-color-emoji-regular line-clamp-5 text-center text-[10px] font-medium drop-shadow sm:text-xs"
+                      style={{ color: latestStoryTextColor }}
+                    >
+                      {latestStoryText}
+                    </p>
+                  )}
+                </div>
+              )
             ) : isVideo && latestStory.media_url ? (
               videoThumbnail && !thumbnailFailed ? (
                 <img

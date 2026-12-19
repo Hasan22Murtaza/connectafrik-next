@@ -4,7 +4,6 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { sanitizePostBackgroundId } from '@/features/social/constants/postBackgrounds'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
-
 type RouteContext = { params: Promise<{ id: string; postId: string }> }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {

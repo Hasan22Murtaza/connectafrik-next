@@ -15,6 +15,7 @@ import { GROUP_MEMBER_JOINED, GROUP_MEMBER_LEFT } from '@/lib/groupChatSystemMes
 import { MARKETPLACE_SYSTEM, isMarketplaceMessageType } from '@/lib/chat/marketplaceChat'
 import { DISAPPEARING_MESSAGES } from '@/lib/chat/chatDisappearingMessages'
 import { SCHEDULED_CALL } from '@/lib/chat/scheduledCallMessages'
+import { MESSAGE_PINNED } from '@/lib/chat/chatPinnedMessages'
 import { decodeMessageContent, encodeMessageContent } from '@/lib/chat/messageCodec'
 
 /** call_sessions.status-aligned message_type values (signaling; excluded from generic chat push). */
@@ -30,6 +31,7 @@ const SKIP_GENERIC_CHAT_PUSH_MESSAGE_TYPES = new Set<string>([
   MARKETPLACE_SYSTEM,
   DISAPPEARING_MESSAGES,
   SCHEDULED_CALL,
+  MESSAGE_PINNED,
 ])
 
 export interface ChatParticipant extends BaseParticipant {}
@@ -80,6 +82,12 @@ export interface ChatMessage {
   reactions?: MessageReactionSummary[]
   /** Current user starred this message (private to the starring user). */
   is_starred?: boolean
+  /** Thread-shared pin (visible to all participants). */
+  is_pinned?: boolean
+  pinned_at?: string | null
+  pinned_by?: string | null
+  /** When set, the pin auto-removes after this time. Null/undefined = Always. */
+  pin_expires_at?: string | null
   view_once?: boolean
   view_once_opened?: boolean
   view_once_opened_at?: string | null
@@ -189,6 +197,7 @@ export function shouldSkipOptimisticMessageSend(
   if (ALL_CALL_SIGNAL_MESSAGE_TYPES.includes(mt)) return true
   if (mt === GROUP_MEMBER_JOINED || mt === GROUP_MEMBER_LEFT) return true
   if (mt === DISAPPEARING_MESSAGES) return true
+  if (mt === MESSAGE_PINNED) return true
   if (isMarketplaceMessageType(mt)) return true
   return false
 }
@@ -226,6 +235,22 @@ export interface RecentCallEntry {
 type ThreadSubscriber = (thread: ChatThread) => void
 type MessageSubscriber = (message: ChatMessage) => void
 type CallSignalSubscriber = (message: ChatMessage) => void
+
+type ThreadPinnedMeta = {
+  messages: ChatMessage[]
+  can_pin: boolean
+}
+
+/** Latest pinned-message snapshot from GET /messages (no separate pin list API). */
+const threadPinnedMetaById = new Map<string, ThreadPinnedMeta>()
+
+function setThreadPinnedMeta(threadId: string, meta: ThreadPinnedMeta) {
+  threadPinnedMetaById.set(threadId, meta)
+}
+
+export function getThreadPinnedMeta(threadId: string): ThreadPinnedMeta | null {
+  return threadPinnedMetaById.get(threadId) ?? null
+}
 
 // Subscribers for real-time updates
 const threadSubscribers = new Map<string, Set<ThreadSubscriber>>()
@@ -1007,8 +1032,12 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
     expires_at: typeof message.expires_at === 'string' ? message.expires_at : null,
     sender: senderProfile ? {
       id: senderProfile.id,
-      name: senderProfile.full_name || senderProfile.username || 'Loading...',
-      avatarUrl: senderProfile.avatar_url ?? undefined,
+      name:
+        senderProfile.full_name ||
+        senderProfile.username ||
+        senderProfile.name ||
+        'Loading...',
+      avatarUrl: senderProfile.avatar_url ?? senderProfile.avatarUrl ?? undefined,
     } : {
       id: resolvedSenderId,
       name: 'Loading...',
@@ -1017,6 +1046,15 @@ const mapApiMessageToChatMessage = (message: any): ChatMessage => {
     reply_to_id: message.reply_to_id,
     reactions: Array.isArray(message.reactions) ? message.reactions : [],
     is_starred: Boolean(message.is_starred),
+    is_pinned: Boolean(message.is_pinned),
+    pinned_at: typeof message.pinned_at === 'string' ? message.pinned_at : null,
+    pinned_by: typeof message.pinned_by === 'string' ? message.pinned_by : null,
+    pin_expires_at:
+      typeof message.pin_expires_at === 'string'
+        ? message.pin_expires_at
+        : typeof message.expires_at_pin === 'string'
+          ? message.expires_at_pin
+          : null,
     ciphertext: message.ciphertext ?? null,
     sender_device_id: message.sender_device_id ?? null,
     e2ee_version: message.e2ee_version ?? null,
@@ -1473,6 +1511,23 @@ export const supabaseMessagingService = {
     return res
   },
 
+  async getThreadMessage(
+    threadId: string,
+    messageId: string
+  ): Promise<ChatMessage | null> {
+    if (!threadId?.trim() || !messageId?.trim()) return null
+    try {
+      const raw = await fetchHydratedThreadMessage(threadId, messageId, {
+        retryAttachments: true,
+      })
+      if (!raw?.id) return null
+      return showStoredMessage(raw)
+    } catch (error) {
+      console.warn('getThreadMessage:', error)
+      return null
+    }
+  },
+
   async setMessageStarred(
     threadId: string,
     messageId: string,
@@ -1488,6 +1543,44 @@ export const supabaseMessagingService = {
     return {
       message_id: res?.message_id || messageId,
       is_starred: Boolean(res?.is_starred),
+    }
+  },
+
+  async setMessagePinned(
+    threadId: string,
+    messageId: string,
+    pinned: boolean,
+    options?: { durationSec?: number }
+  ): Promise<{
+    message_id: string
+    is_pinned: boolean
+    pin_expires_at?: string | null
+    system_message?: ChatMessage | null
+  }> {
+    if (!threadId?.trim() || !messageId?.trim()) {
+      throw new Error('Missing message')
+    }
+    const res = await apiClient.post<{
+      message_id: string
+      is_pinned: boolean
+      pin_expires_at?: string | null
+      system_message?: Record<string, unknown> | null
+    }>(`/api/chat/threads/${threadId}/messages/${messageId}/pin`, {
+      pinned,
+      ...(pinned ? { duration_sec: options?.durationSec ?? 0 } : {}),
+    })
+    const systemRaw = res?.system_message
+    const systemMessage = systemRaw && (systemRaw as { id?: string }).id
+      ? await showStoredMessage(systemRaw)
+      : null
+    if (systemMessage) {
+      notifyMessageSubscribers(systemMessage, { skipPush: true })
+    }
+    return {
+      message_id: res?.message_id || messageId,
+      is_pinned: Boolean(res?.is_pinned),
+      pin_expires_at: res?.pin_expires_at ?? null,
+      system_message: systemMessage,
     }
   },
 
@@ -1513,6 +1606,8 @@ export const supabaseMessagingService = {
     messages: ChatMessage[]
     hasMore: boolean
     nextCursor?: { before: string; before_id: string } | null
+    pinned_messages?: ChatMessage[]
+    can_pin?: boolean
   }> {
     const limit = options?.limit ?? 20
     const page = options?.page ?? 0
@@ -1535,7 +1630,12 @@ export const supabaseMessagingService = {
         payload.nextCursor !== null
           ? (payload.nextCursor as { before: string; before_id: string })
           : null
-      return { rawList, hasMore, nextCursor }
+      const pinnedRaw = Array.isArray(payload?.pinned_messages)
+        ? (payload.pinned_messages as any[])
+        : []
+      const can_pin =
+        typeof payload?.can_pin === 'boolean' ? payload.can_pin : undefined
+      return { rawList, hasMore, nextCursor, pinnedRaw, can_pin }
     }
 
     try {
@@ -1551,10 +1651,35 @@ export const supabaseMessagingService = {
           `/api/chat/threads/${threadId}/messages`,
           params
         )
-        const { rawList, hasMore, nextCursor } = readPage(res, limit)
+        const { rawList, hasMore, nextCursor, pinnedRaw, can_pin } = readPage(res, limit)
         if (fallbackEnabled) fallbackEnabled = false
         const messages = await Promise.all(rawList.map((m: any) => showStoredMessage(m)))
-        return { messages, hasMore, nextCursor }
+        // pinned_messages is only present on the initial page — never clear meta on cursor pages.
+        const hasPinnedPayload = Array.isArray(
+          (res as Record<string, unknown>)?.pinned_messages
+        )
+        const pinned_messages = hasPinnedPayload
+          ? await Promise.all(
+              pinnedRaw.map((m: any) =>
+                showStoredMessage({
+                  ...m,
+                  is_pinned: true,
+                })
+              )
+            )
+          : undefined
+        if (hasPinnedPayload) {
+          setThreadPinnedMeta(threadId, {
+            messages: pinned_messages || [],
+            can_pin: Boolean(can_pin),
+          })
+        }
+        return {
+          messages,
+          hasMore,
+          nextCursor,
+          ...(pinned_messages ? { pinned_messages, can_pin } : {}),
+        }
       }
 
       const needle = keyword.toLowerCase()
@@ -2022,7 +2147,12 @@ export const supabaseMessagingService = {
     }
   },
 
-  async updateMessage(threadId: string, messageId: string, content: string): Promise<ChatMessage> {
+  async updateMessage(
+    threadId: string,
+    messageId: string,
+    content: string,
+    linkPreview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
+  ): Promise<ChatMessage> {
     const trimmed = typeof content === 'string' ? content.trim() : ''
     if (!trimmed) throw new Error('Message content cannot be empty')
 
@@ -2048,6 +2178,7 @@ export const supabaseMessagingService = {
     try {
       const patchBody: Record<string, unknown> = {
         content: await encodeMessageContent(threadId, trimmed),
+        ...(linkPreview !== undefined ? { metadata: { linkPreview } } : {}),
       }
       const res = await apiClient.patch<{ data: Record<string, unknown> }>(
         `/api/chat/threads/${threadId}/messages/${messageId}`,

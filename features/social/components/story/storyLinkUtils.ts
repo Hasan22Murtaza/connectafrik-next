@@ -1,4 +1,13 @@
-const URL_RE = /(?:https?:\/\/|www\.)[^\s<>"']+/gi
+import {
+  extractFirstUrl,
+  getUrlDomain,
+  normalizePreviewUrl,
+  selectPrimaryUrl,
+  type LinkPreviewData,
+  type StoredLinkPreview,
+} from '@/shared/utils/linkPreview'
+
+export type { LinkPreviewData }
 
 export type StoryLinkInfo = {
   url: string
@@ -7,26 +16,21 @@ export type StoryLinkInfo = {
 }
 
 export function normalizeStoryUrl(raw: string): string {
-  const trimmed = raw.replace(/[),.;!?]+$/g, '')
-  return trimmed.startsWith('http') ? trimmed : `https://${trimmed}`
+  return normalizePreviewUrl(raw)
 }
 
-export function getUrlDomain(url: string): string {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./i, '')
-    return host || 'link'
-  } catch {
-    return 'link'
-  }
-}
+export { getUrlDomain }
 
-export function extractStoryLink(text: string | null | undefined): StoryLinkInfo | null {
+export function extractStoryLink(
+  text: string | null | undefined,
+  stored?: StoredLinkPreview | null
+): StoryLinkInfo | null {
+  if (stored?.dismissed) return null
   if (!text?.trim()) return null
-  const match = text.match(URL_RE)
-  if (!match?.[0]) return null
-  const url = normalizeStoryUrl(match[0])
+  const url = selectPrimaryUrl(text, stored?.url) || extractFirstUrl(text)
+  if (!url) return null
   const residualText = text
-    .replace(URL_RE, ' ')
+    .replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   return {
@@ -46,15 +50,6 @@ export function inferLinkLabel(url: string, ogType?: string | null): string {
     /* ignore */
   }
   return 'LINK'
-}
-
-export type LinkPreviewData = {
-  url: string
-  title: string | null
-  description: string | null
-  image: string | null
-  siteName: string | null
-  type: string | null
 }
 
 /** Relative luminance 0–1; higher = lighter. */

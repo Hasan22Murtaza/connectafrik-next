@@ -11,12 +11,15 @@ import {
   getStreamThumbnailUrl,
   isBunnyStreamVideoUrl,
 } from "@/shared/lib/mediaUrl";
+import PostLinkPreview from "@/features/social/components/PostLinkPreview";
+import { displayTextForPreview, resolvePreviewUrl } from "@/shared/utils/linkPreview";
 
 type ChatPostPreview = {
   id: string;
   content?: string | null;
   media_urls?: string[] | null;
   media_type?: string | null;
+  link_preview?: import("@/shared/utils/linkPreview").StoredLinkPreview | null;
   author?: {
     id?: string;
     username?: string | null;
@@ -100,7 +103,7 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
     "CribsTalk";
   const username = post?.author?.username?.trim();
   const authorAvatar = post?.author?.avatar_url || null;
-  const contentParts = (post?.content || "")
+  const contentParts = displayTextForPreview(post?.content, post?.link_preview)
     .trim()
     .split(/\n+/)
     .filter(Boolean);
@@ -223,9 +226,15 @@ const ChatPostCard: React.FC<ChatPostCardProps> = ({
               {body}
             </p>
           ) : null}
-          {!title && !body ? (
+          {!title && !body && !resolvePreviewUrl(post?.content, post?.link_preview) ? (
             <p className="text-xs text-content-tertiary">View this post on CribsTalk</p>
           ) : null}
+          <PostLinkPreview
+            text={post?.content}
+            stored={post?.link_preview}
+            variant="compact"
+            className="mt-2"
+          />
         </div>
 
         {mediaUrl ? (

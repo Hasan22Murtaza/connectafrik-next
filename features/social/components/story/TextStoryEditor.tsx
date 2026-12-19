@@ -1,12 +1,15 @@
 'use client'
 
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { AlignCenter, AlignLeft, AlignRight, ALargeSmall, Palette, Smile } from 'lucide-react'
 import { createStory } from '@/features/social/services/storiesService'
 import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'react-hot-toast'
+import PostLinkPreview from '@/features/social/components/PostLinkPreview'
+import { extractStoryLink } from '@/features/social/components/story/storyLinkUtils'
+import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
 
 const StoryEmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false })
 
@@ -42,6 +45,7 @@ const TextStoryEditor: React.FC<TextStoryEditorProps> = ({ onPostingChange }) =>
   const [textColor, setTextColor] = useState('#111827')
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [isPosting, setIsPosting] = useState(false)
+  const linkPreviewRef = useRef<StoredLinkPreview | null>(null)
 
   const userName = typeof user?.user_metadata?.full_name === 'string'
     ? user.user_metadata.full_name.trim() || 'You'
@@ -81,6 +85,7 @@ const TextStoryEditor: React.FC<TextStoryEditorProps> = ({ onPostingChange }) =>
           x: 50,
           y: 50,
         }),
+        link_preview: linkPreviewRef.current,
       })
       window.dispatchEvent(new CustomEvent('story-created', { detail: createdStory }))
       toast.success('Story created successfully')
@@ -267,11 +272,24 @@ const TextStoryEditor: React.FC<TextStoryEditorProps> = ({ onPostingChange }) =>
                 className="absolute inset-0 flex items-center justify-center overflow-y-auto px-6 pb-16 pt-20"
                 style={{ backgroundColor, color: textColor }}
               >
-                <p
-                  className="max-h-full w-full break-words whitespace-pre-wrap text-lg font-semibold leading-relaxed sm:text-2xl"
-                >
-                  {text || <span className="opacity-50">Your text story will appear here</span>}
-                </p>
+                <div className="flex w-full flex-col items-center gap-3">
+                  <p
+                    className="max-h-full w-full break-words whitespace-pre-wrap text-lg font-semibold leading-relaxed sm:text-2xl"
+                  >
+                    {extractStoryLink(text)?.residualText || text || <span className="opacity-50">Your text story will appear here</span>}
+                  </p>
+                  <PostLinkPreview
+                    text={text}
+                    variant="story"
+                    debounceMs={400}
+                    dismissible
+                    allowPrimarySelect
+                    className="w-full max-w-[240px] text-left sm:max-w-[260px]"
+                    onStateChange={(state) => {
+                      linkPreviewRef.current = state
+                    }}
+                  />
+                </div>
               </div>
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-gradient-to-t from-black/60 to-transparent" />

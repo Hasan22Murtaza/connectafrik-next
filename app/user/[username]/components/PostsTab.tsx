@@ -6,10 +6,11 @@ import { PostCard } from '@/features/social/components/PostCard'
 import CommentsSection from '@/features/social/components/CommentsSection'
 import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
 import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
+import type { PostCategory } from '@/shared/constants/postCategories'
 
 interface PostWithAuthor {
   id: string; content: string
-  category: 'politics' | 'culture' | 'general'
+  category: PostCategory
   author_id: string; created_at: string
   likes_count: number; comments_count: number; shares_count: number; views_count: number
   media_urls: string[] | null
@@ -41,7 +42,7 @@ interface PostsTabProps {
   onComment: (postId: string) => void
   onShare: (postId: string) => void
   onDelete?: (postId: string) => Promise<void>
-  onEdit?: (postId: string, updates: { content: string; category: 'politics' | 'culture' | 'general'; media_urls?: string[]; media_type?: string; tags?: string[]; background_id?: string | null }) => void
+  onEdit?: (postId: string, updates: { content: string; category: PostCategory; media_urls?: string[]; media_type?: string; tags?: string[]; background_id?: string | null }) => void
   onEmojiReaction: (postId: string, emoji: string) => void
   onCloseComments: () => void
   hasMore?: boolean

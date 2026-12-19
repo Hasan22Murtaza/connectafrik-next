@@ -6,7 +6,6 @@ import { canModerateGroupContent, isGroupStaffRole } from '@/lib/groups/roles'
 import { attachGroupPostShares } from '@/lib/groups/groupPostShares'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
-
 type RouteContext = { params: Promise<{ id: string }> }
 
 export async function GET(request: NextRequest, context: RouteContext) {

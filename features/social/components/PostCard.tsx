@@ -38,15 +38,19 @@ import { PostDetailVideo } from "@/features/social/components/PostDetailVideo";
 import { PostLocationCheckIn } from "@/features/social/components/PostLocationCheckIn";
 import { parsePostLocation } from "@/features/social/utils/postLocation";
 import { sanitizePostFeeling } from "@/features/social/utils/postFeeling";
+import { getPostCategoryLabel, type PostCategory } from "@/shared/constants/postCategories";
+import PostLinkPreview from "@/features/social/components/PostLinkPreview";
 import {
   isBunnyStreamVideoUrl,
   isImageMediaUrl,
   isVideoMediaUrl,
 } from "@/shared/lib/mediaUrl";
+import { displayTextForPreview, resolvePreviewUrl } from "@/shared/utils/linkPreview";
+import type { StoredLinkPreview } from "@/shared/utils/linkPreview";
 interface Post {
   id: string;
   content: string;
-  category: "politics" | "culture" | "general";
+  category: PostCategory;
   author_id: string;
   author: {
     id: string;
@@ -60,6 +64,7 @@ interface Post {
   media_urls: string[] | null;
   media_type?: string | null;
   background_id?: string | null;
+  link_preview?: StoredLinkPreview | null;
   location?: string | null;
   feeling?: { emoji: string; label: string } | null;
   tagged_users?: Array<{
@@ -101,10 +106,11 @@ interface Post {
 type RepostedPost = {
   id: string;
   content: string;
-  category: "politics" | "culture" | "general";
+  category: PostCategory;
   media_urls: string[] | null;
   media_type?: string | null;
   background_id?: string | null;
+  link_preview?: StoredLinkPreview | null;
   location?: string | null;
   created_at: string;
   author: {
@@ -126,7 +132,7 @@ interface PostCardProps {
   onDelete?: (postId: string) => void;
   onEdit?: (postId: string, updates: {
     content: string
-    category: 'politics' | 'culture' | 'general'
+    category: PostCategory
     media_urls?: string[]
     media_type?: string
     tags?: string[]
@@ -134,6 +140,7 @@ interface PostCardProps {
     visibility?: 'public' | 'friends' | 'only_me'
     feeling?: { emoji: string; label: string } | null
     tagged_users?: Array<{ id: string; username: string; full_name: string; avatar_url: string | null }>
+    link_preview?: StoredLinkPreview | null
   }) => void;
   onEmojiReaction?: (postId: string, emoji: string) => void | boolean | Promise<void | boolean>;
   showEmojiPicker?: boolean;
@@ -281,12 +288,19 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
     };
   }, [post.id]);
 
+  const storedPreview = post.link_preview ?? null;
+  const displayContent = displayTextForPreview(post.content, storedPreview);
+  const displayRepostContent = displayTextForPreview(
+    post.reposted_post?.content,
+    post.reposted_post?.link_preview ?? null
+  );
+  const hasLinkPreview = Boolean(resolvePreviewUrl(post.content, storedPreview));
+
   // Determine if this is a short text-only post (Facebook-style large text)
   const isShortTextPost = () => {
     const hasMedia = post.media_urls && post.media_urls.length > 0;
-    const fullText = (post.content || "").trim();
-    const textLength = fullText.trim().length;
-    return !hasMedia && textLength > 0 && textLength <= 150;
+    const textLength = displayContent.trim().length;
+    return !hasMedia && !hasLinkPreview && textLength > 0 && textLength <= 150;
   };
 
   const parsedLocation = parsePostLocation(post.location);
@@ -301,7 +315,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   const useLegacyShortCard = !cardBackgroundPreset && isShortTextPost();
   /** Decorative text backgrounds are disabled when a place is tagged (check-in style). */
   const showContentStyledCard =
-    !parsedLocation && !!(cardBackgroundPreset || useLegacyShortCard);
+    !parsedLocation && !hasLinkPreview && !!(cardBackgroundPreset || useLegacyShortCard);
 
   const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
     ssr: false,
@@ -511,6 +525,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         media_urls: postData.media_urls ?? [],
         location: postData.location || null,
         background_id: postData.background_id ?? null,
+        link_preview: postData.link_preview ?? null,
         visibility: postData.visibility,
         feeling: postData.feeling ?? null,
         tagged_user_ids: postData.tagged_user_ids ?? [],
@@ -520,7 +535,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
       const response = await apiClient.patch<{
         data: {
           content: string;
-          category: "politics" | "culture" | "general";
+          category: PostCategory;
           media_urls?: string[];
           media_type?: string;
           tags?: string[];
@@ -533,6 +548,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             full_name: string;
             avatar_url: string | null;
           }>;
+          link_preview?: StoredLinkPreview | null;
         };
       }>(`/api/posts/${post.id}`, updatePayload);
 
@@ -547,6 +563,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
           visibility: response.data.visibility ?? postData.visibility,
           feeling: response.data.feeling ?? null,
           tagged_users: response.data.tagged_users ?? [],
+          link_preview: response.data.link_preview ?? postData.link_preview ?? null,
         });
       }
 
@@ -738,13 +755,13 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   }
 
   const renderPlainCaption = () => {
-    const plainContent = (post.content || "").trim();
+    const plainContent = displayContent.trim();
     if (!plainContent) return null;
     const maxCaptionChars = isTheater ? 140 : isDetail ? 200 : 300;
     return (
       <div className="mb-2">
         <ChatRichTextRenderer
-          content={post.content}
+          content={displayContent}
           inheritColor
           maxChars={maxCaptionChars}
           expanded={isContentExpanded}
@@ -892,6 +909,12 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                     </time>
                     <span aria-hidden>·</span>
                     <span className="truncate">@{post.author.username}</span>
+                    {post.category && post.category !== "general" ? (
+                      <>
+                        <span aria-hidden>·</span>
+                        <span>{getPostCategoryLabel(post.category)}</span>
+                      </>
+                    ) : null}
                     {isDetail && (
                       <>
                         <span aria-hidden>·</span>
@@ -921,6 +944,16 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                     <span className="text-content-secondary truncate text-xs sm:text-sm">
                       @{post.author.username}
                     </span>
+                    {post.category && post.category !== "general" ? (
+                      <>
+                        <span aria-hidden className="text-content-tertiary">
+                          ·
+                        </span>
+                        <span className="text-content-secondary text-xs sm:text-sm">
+                          {getPostCategoryLabel(post.category)}
+                        </span>
+                      </>
+                    ) : null}
                     {isDetail && (
                       <>
                         <span aria-hidden className="text-content-tertiary">
@@ -1229,6 +1262,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             visibility: post.visibility,
             feeling: post.feeling ?? null,
             tagged_users: post.tagged_users ?? [],
+            link_preview: post.link_preview ?? null,
           }}
           onSubmit={handleSaveEdit}
           onCancel={handleCancelEdit}
@@ -1241,7 +1275,8 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
           {showContentStyledCard && (() => {
             const preset = cardBackgroundPreset;
             const blockBg = preset ? preset.css : legacyGradientForPostId(post.id);
-            const contentText = (post.content || "").trim();
+            const contentText = displayContent.trim();
+            if (!contentText) return null;
             const longBody = contentText.length > 150;
             const minH = preset ? (longBody ? "min-h-[120px]" : "min-h-[220px]") : "min-h-[250px]";
             const pad = preset && longBody ? "p-6 sm:p-8" : "p-8";
@@ -1258,7 +1293,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
               >
                 <div className={preset && longBody ? "w-full" : "text-center w-full"}>
                   <ChatRichTextRenderer
-                    content={post.content}
+                    content={displayContent}
                     inheritColor
                     contentClassName={textClass}
                   />
@@ -1268,6 +1303,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             );
           })()}
           {!showContentStyledCard && !showLocationCheckIn && renderPlainCaption()}
+          <PostLinkPreview text={post.content} stored={post.link_preview} className="mb-3" />
 
           {post.reposted_post ? (
             <div
@@ -1305,13 +1341,18 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                   </div>
                 </div>
               ) : null}
-              {(post.reposted_post.content || "").trim() ? (
+              {displayRepostContent.trim() ? (
                 <ChatRichTextRenderer
-                  content={post.reposted_post.content}
+                  content={displayRepostContent}
                   inheritColor
                   contentClassName="text-sm text-content line-clamp-4 whitespace-pre-wrap break-words"
                 />
               ) : null}
+              <PostLinkPreview
+                text={post.reposted_post.content}
+                stored={post.reposted_post.link_preview}
+                className="mt-2"
+              />
               {post.reposted_post.media_urls &&
                 post.reposted_post.media_urls.length > 0 &&
                 (isImageFile(post.reposted_post.media_urls[0]) ? (
