@@ -24,6 +24,7 @@ export interface Post {
     allow_follows?: ProfileVisibilityLevel
   }
   media_urls: string[] | null
+  media_type?: string | null
   tags?: string[] | null
   location?: string | null
   /** Who can see this post: public | friends | only_me */
@@ -213,7 +214,9 @@ export const usePosts = (category?: string) => {
 
       const response = await apiClient.post<SinglePostResponse>('/api/posts', postData)
 
-      setPosts(prev => [{ ...response.data, isLiked: false }, ...prev])
+      if (!category || category === 'all' || response.data.category === category) {
+        setPosts(prev => [{ ...response.data, isLiked: false }, ...prev])
+      }
 
       return { error: null }
     } catch (error: any) {
