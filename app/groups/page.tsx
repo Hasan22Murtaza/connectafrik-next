@@ -272,7 +272,7 @@ const GroupsPage: React.FC = () => {
     <div className="min-h-screen  w-full min-w-0">
       <div>
         {/* Mobile Header */}
-        <div className="lg:hidden mb-4">
+        <div className="mb-4 lg:hidden">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <h1 className="text-xl font-semibold text-content-secondary">Groups</h1>
@@ -288,24 +288,15 @@ const GroupsPage: React.FC = () => {
           </div>
 
           {/* Mobile Search Bar */}
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-content-tertiary w-4 h-4" />
+          <div className="relative mb-4 w-full">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
             <input
               type="text"
               placeholder="Search groups..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-              className="
-                  w-full pl-10 pe-4 py-2
-                  border border-gray-300
-                  rounded-full
-                  text-base
-                  text-content
-                  transition-all duration-200
-                  focus:outline-none
-                  focus:border-border
-                  focus:ring-0"
+              className="w-full rounded-full border border-border/80 bg-surface py-2.5 pl-10 pr-4 text-sm text-content placeholder:text-content-tertiary transition-colors focus:border-border focus:outline-none focus:ring-0"
             />
           </div>
 
@@ -343,7 +334,7 @@ const GroupsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mx-auto flex min-h-screen gap-4">
+        <div className="mx-auto flex min-h-screen min-w-0 gap-4">
           {/* Secondary Groups nav - sits beside the global icon rail */}
           <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto bg-background px-4 py-4 md:block">
             <GroupsSidebar
@@ -357,7 +348,7 @@ const GroupsPage: React.FC = () => {
 
 
           {/* Main Content */}
-          <div className="flex-1 max-w-full px-4 py-4 md:ml-64">
+          <div className="min-w-0 max-w-full flex-1 px-4 py-4 md:ml-64">
             {view === "feed" && (
               <div className="">
                 <h2 className="text-xl sm:text-2xl font-semibold text-content mb-4 sm:mb-6">
@@ -366,7 +357,7 @@ const GroupsPage: React.FC = () => {
                 {activityLoading ? (
                   <GroupsFeedShimmer />
                 ) : recentActivity.length === 0 ? (
-                  <div className="bg-white rounded-2xl shadow-card p-6 sm:p-12 text-center">
+                  <div className="rounded-2xl border border-border-subtle bg-surface p-6 text-center sm:p-12">
                     <FileText className="w-12 h-12 sm:w-16 sm:h-16 text-gray-300 mx-auto mb-4" />
                     <h3 className="text-base sm:text-lg font-medium text-content mb-2">
                       No recent activity
@@ -387,7 +378,7 @@ const GroupsPage: React.FC = () => {
                     {recentActivity.map((post: any) => (
                       <div
                         key={post.id}
-                        className="bg-white rounded-2xl shadow-card overflow-hidden"
+                        className="overflow-hidden rounded-2xl border border-border-subtle bg-surface"
                       >
                         <div className="p-2 sm:p-3 border-b border-gray-200">
                           <button
@@ -422,6 +413,7 @@ const GroupsPage: React.FC = () => {
                         </div>
                         <GroupPostCard
                           post={post}
+                          embedded
                           onLike={() => handlePostLike(post.id)}
                           onComment={() => handlePostComment(post.id)}
                           onShare={() => handlePostShare(post.id)}
@@ -446,15 +438,15 @@ const GroupsPage: React.FC = () => {
                     Discover Groups
                   </h2>
                   {/* Search Bar */}
-                  <div className="relative max-w-full w-md ">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-content-tertiary w-4 h-4" />
+                  <div className="relative w-full max-w-[min(100%,28rem)]">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
                     <input
                       type="text"
                       placeholder="Search groups..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-                      className=" w-full px-3 py-2.5 pl-9 bg-surface-input hover:bg-surface-hover focus-visible:bg-surface-hover border border-border rounded-full focus:border-border focus:ring-0 focus:outline-none transition-colors text-sm text-content placeholder:text-content-tertiary"
+                      className="w-full rounded-full border border-border/80 bg-surface py-2.5 pl-10 pr-4 text-sm text-content placeholder:text-content-tertiary transition-colors focus:border-border focus:outline-none focus:ring-0"
                     />
                   </div>
                 </div>
@@ -505,15 +497,15 @@ const GroupsPage: React.FC = () => {
                     Your Groups
                   </h2>
                   {/* Search Bar */}
-                  <div className="relative max-w-full w-md">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-content-tertiary w-4 h-4" />
+                  <div className="relative w-full max-w-[min(100%,28rem)]">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
                     <input
                       type="text"
                       placeholder="Search groups..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-                      className=" w-full px-3 py-2.5 pl-9 bg-surface-input hover:bg-surface-hover focus-visible:bg-surface-hover border border-border rounded-full focus:border-border focus:ring-0 focus:outline-none transition-colors text-sm text-content placeholder:text-content-tertiary"
+                      className="w-full rounded-full border border-border/80 bg-surface py-2.5 pl-10 pr-4 text-sm text-content placeholder:text-content-tertiary transition-colors focus:border-border focus:outline-none focus:ring-0"
                     />
                   </div>
 

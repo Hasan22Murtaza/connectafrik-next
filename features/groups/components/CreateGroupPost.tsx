@@ -305,11 +305,11 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
               type="button"
               title="Text backgrounds"
               onClick={() => setShowBackgroundModal(true)}
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-gradient-to-br from-pink-500 via-amber-300 to-cyan-400 shadow-sm transition-transform active:scale-95 ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-gradient-to-br from-pink-500 via-amber-300 to-cyan-400 transition-transform active:scale-95 ${
                 selectedBgPreset ? 'ring-2 ring-orange-300' : ''
               }`}
             >
-              <span className="font-serif text-sm font-bold leading-none text-white drop-shadow-sm">Aa</span>
+              <span className="font-serif text-sm font-bold leading-none text-white">Aa</span>
             </button>
           )}
           {mediaFiles.length > 0 && (
@@ -359,7 +359,7 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
           onClick={() => setShowBackgroundModal(false)}
         >
           <div
-            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 shrink-0">

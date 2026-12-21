@@ -422,7 +422,7 @@ const CreateGroupPage: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="group-banner-crop-title"
-            className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+            className="w-full max-w-3xl rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6"
           >
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
@@ -490,7 +490,7 @@ const CreateGroupPage: React.FC = () => {
       <div className="max-w-4xl mx-auto px-4 py-8">
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Avatar and Banner */}
-          <div className="card space-y-6">
+          <div className="space-y-6 rounded-2xl border border-border-subtle bg-surface p-4">
             <h3 className="text-lg font-medium text-gray-900">Group Images</h3>
 
             {/* Banner */}
@@ -619,7 +619,7 @@ const CreateGroupPage: React.FC = () => {
           </div>
 
           {/* Basic Info */}
-          <div className="card space-y-4">
+          <div className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-4">
             <h3 className="text-lg font-medium text-gray-900">Basic Information</h3>
 
             {/* Group Name */}
@@ -684,7 +684,7 @@ const CreateGroupPage: React.FC = () => {
           </div>
 
           {/* Goals */}
-          <div className="card space-y-4">
+          <div className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-4">
             <h3 className="text-lg font-medium text-gray-900">Group Goals *</h3>
             <p className="text-sm text-gray-600">
               What does your group aim to achieve? List your main objectives.
@@ -723,7 +723,7 @@ const CreateGroupPage: React.FC = () => {
           </div>
 
           {/* Settings */}
-          <div className="card space-y-4">
+          <div className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-4">
             <h3 className="text-lg font-medium text-gray-900">Group Settings</h3>
 
             {/* Privacy */}
@@ -774,7 +774,7 @@ const CreateGroupPage: React.FC = () => {
                       <Lock className="h-[18px] w-[18px]" aria-hidden />
                     </div>
                     <div className="min-w-0">
-                      <div className={`text-[15px] font-medium ${!formData.is_public ? 'text-primary' : 'text-content'}`}>Private</div>
+                      <div className={`text-[15px] font-medium `}>Private</div>
                       <p className="mt-0.5 text-sm leading-5 text-content-secondary">People request to join; co-admins and admins approve members</p>
                     </div>
                   </div>
@@ -843,7 +843,7 @@ const CreateGroupPage: React.FC = () => {
           </div>
 
           {/* Tags */}
-          <div className="card space-y-4">
+          <div className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-4">
             <h3 className="text-lg font-medium text-gray-900">Tags (Optional)</h3>
             <p className="text-sm text-gray-600">
               Help people discover your group with relevant tags.
@@ -883,7 +883,7 @@ const CreateGroupPage: React.FC = () => {
           </div>
 
           {/* Rules */}
-          <div className="card space-y-4">
+          <div className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-4">
             <h3 className="text-lg font-medium text-gray-900">Group Rules</h3>
             <p className="text-sm text-gray-600">
               Set clear guidelines for group behavior and participation.

@@ -156,7 +156,7 @@ const EventCard: React.FC<EventCardProps> = ({
   const { confirm, dialog } = useConfirmDialog()
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 sm:p-6 p-4 hover:shadow-md transition-shadow">
+    <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">

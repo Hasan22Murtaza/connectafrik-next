@@ -298,7 +298,7 @@ const GroupMembersList: React.FC<GroupMembersListProps> = ({
               {isMenuOpen && (
                 <ul
                   role="menu"
-                  className="absolute right-0 p-1 top-full z-50 mt-1 m-0 w-52 list-none rounded-xl border border-gray-200 bg-white py-1 shadow-lg"
+                  className="absolute right-0 top-full z-50 mt-1 m-0 w-52 list-none rounded-xl border border-border-subtle bg-surface p-1"
                 >
                   {isPendingInvite ? (
                     <li role="none">

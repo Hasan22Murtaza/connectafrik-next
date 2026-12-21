@@ -283,7 +283,7 @@ const FBGroupCommentItem: React.FC<FBGroupCommentItemProps> = ({
                   <span className="text-sm leading-none">···</span>
                 </button>
                 {showMenu && (
-                  <div className="absolute right-0 top-full mt-1 z-10 w-28 rounded-lg p-1 border border-gray-200 bg-white py-1 shadow-lg">
+                  <div className="absolute right-0 top-full z-10 mt-1 w-28 rounded-lg border border-border-subtle bg-surface p-1">
                     <button
                       onClick={() => { onDelete(comment.id); setShowMenu(false) }}
                       className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs rounded-md text-red-600 hover:bg-red-50"

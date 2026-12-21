@@ -80,7 +80,7 @@ export function useFeedShimmerCount() {
 /** Single post card shimmer (group feed / group detail posts). */
 export function PostCardShimmer() {
   return (
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden w-full min-w-0 ">
+    <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
       <div className="p-2 sm:p-3 border-b border-gray-100">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full animate-shimmer shrink-0 flex-shrink-0" />
@@ -164,7 +164,7 @@ export function GroupsFeedShimmer() {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="bg-white rounded-lg shadow-sm overflow-hidden w-full min-w-0"
+          className="w-full min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface"
         >
           <div className="p-2 sm:p-3 border-b border-gray-100">
             <div className="flex items-center gap-2 min-w-0">
@@ -194,7 +194,7 @@ export function GroupsGridShimmer({ count }: { count: number }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-white rounded-xl shadow-sm overflow-hidden w-full min-w-0 flex flex-col">
+        <div key={i} className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface">
           <div className="h-28 sm:h-40 w-full animate-shimmer rounded-t-xl flex-shrink-0" />
           <div className="p-3 sm:p-4 space-y-2 min-w-0">
             <div className="h-5 w-3/4 max-w-full animate-shimmer rounded" />
@@ -231,7 +231,7 @@ export function GroupDetailPageShimmer() {
       <div className="relative w-full">
         <div className="w-full h-40 sm:h-80 animate-shimmer" />
       </div>
-      <div className="bg-white border-b border-gray-200 w-full min-w-0">
+      <div className="w-full min-w-0 border-b border-border-subtle bg-surface">
         <div className="px-3 sm:px-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -256,7 +256,7 @@ export function GroupDetailPageShimmer() {
             <GroupPostsFeedShimmer count={feedCount} />
           </div>
           <div className="lg:col-span-5 space-y-4 min-w-0 w-full">
-            <div className="bg-white rounded-lg shadow-sm p-3 sm:p-4 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-3 sm:p-4 lg:sticky lg:top-24">
               <div className="h-5 w-24 sm:w-28 max-w-full animate-shimmer rounded mb-3 sm:mb-4" />
               <div className="space-y-3">
                 <div className="h-4 w-full max-w-full animate-shimmer rounded" />

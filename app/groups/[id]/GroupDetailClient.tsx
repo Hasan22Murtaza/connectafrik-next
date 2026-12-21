@@ -459,7 +459,7 @@ const GroupDetailPage: React.FC = () => {
         </aside>
 
         {/* Group page shimmer */}
-        <main className="flex-1 max-w-full px-4 py-4 md:ml-64">
+        <main className="min-w-0 max-w-full flex-1 px-3 py-4 sm:px-4 md:ml-64">
           <GroupDetailPageShimmer />
         </main>
       </div>
@@ -529,8 +529,8 @@ const GroupDetailPage: React.FC = () => {
         />
       </aside>
 
-      <main className="flex-1 max-w-full px-4 py-4 md:ml-64">
-        <div className="bg-surface pt-2 pb-0 px-2 rounded-2xl shadow-sm overflow-hidden">
+      <main className="min-w-0 max-w-full flex-1 px-3 py-4 sm:px-4 md:ml-64">
+        <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface px-2 pb-0 pt-2">
         {/* Banner */}
         <div className="relative">
           <div className="w-full sm:h-80 h-50">
@@ -770,7 +770,7 @@ const GroupDetailPage: React.FC = () => {
                 <div className={activeTab === 'posts' ? 'space-y-4' : 'hidden'}>
                   {/* Create Post */}
                   {isMember && !isPostingRestricted && (
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="rounded-2xl border border-border-subtle bg-surface p-4">
                       <CreateGroupPost
                         onSubmit={handleCreatePost}
                       />
@@ -783,12 +783,13 @@ const GroupDetailPage: React.FC = () => {
                   )}
 
                   {canModerateContent && pendingPosts.length > 0 && (
-                    <div className="bg-white rounded-lg shadow-sm p-4 space-y-3">
+                    <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4">
                       <h3 className="font-semibold text-gray-900">Posts awaiting approval</h3>
                       {pendingPosts.map((post) => (
                         <GroupPostCard
                           key={`pending-${post.id}`}
                           post={post}
+                          embedded
                           onLike={() => toggleLike(post.id)}
                           onComment={() => handleComment(post.id)}
                           onShare={() => handleShare(post.id)}
@@ -819,7 +820,7 @@ const GroupDetailPage: React.FC = () => {
                   {postsLoading ? (
                     <GroupPostsFeedShimmer count={feedShimmerCount} />
                   ) : feedPosts.length === 0 ? (
-                    <div className="bg-white rounded-lg shadow-sm p-12 text-center">
+                    <div className="rounded-2xl border border-border-subtle bg-surface p-12 text-center">
                       <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                       <h3 className="text-lg font-medium text-gray-900 mb-2">No posts yet</h3>
                       <p className="text-gray-500">
@@ -884,7 +885,7 @@ const GroupDetailPage: React.FC = () => {
 
               {visitedTabs.has('about') && (
                 <div className={activeTab === 'about' ? 'space-y-4' : 'hidden'}>
-                  <div className="bg-white rounded-lg shadow-sm p-4">
+                  <div className="rounded-2xl border border-border-subtle bg-surface p-4">
                     <h3 className="font-semibold text-gray-900 mb-3">Description</h3>
                     <p className="text-md text-gray-700 mb-4">{group.description}</p>
 
@@ -914,7 +915,7 @@ const GroupDetailPage: React.FC = () => {
                       </button>
                     )}
                   </div>
-                  <div className="bg-white rounded-lg shadow-sm p-6 space-y-6">
+                  <div className="space-y-6 rounded-2xl border border-border-subtle bg-surface p-6">
                     {group.goals && group.goals.length > 0 && (
                       <div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center gap-2">
@@ -985,7 +986,7 @@ const GroupDetailPage: React.FC = () => {
                 <div className={activeTab === 'events' ? 'space-y-4' : 'hidden'}>
                   {/* Create Event Button */}
                   {(isMember || isAdmin) && (
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="rounded-2xl border border-border-subtle bg-surface p-4">
                       <div className="flex items-start justify-between w-full">
                         <h4 className=' font-semibold sm:text-lg text-sm'>UpComming Event</h4>
                         <button
@@ -1003,7 +1004,7 @@ const GroupDetailPage: React.FC = () => {
                   )}
 
                   {/* Events List */}
-                  <div className="bg-white rounded-lg shadow-sm sm:p-6 p-4">
+                  <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
                     <GroupEventsList
                       events={events}
                       loading={eventsLoading}
@@ -1017,7 +1018,7 @@ const GroupDetailPage: React.FC = () => {
 
               {visitedTabs.has('media') && (
                 <div className={activeTab === 'media' ? '' : 'hidden'}>
-                  <div className="bg-white rounded-lg shadow-sm p-6">
+                  <div className="rounded-2xl border border-border-subtle bg-surface p-6">
                     <GroupMediaGallery
                       items={mediaItems}
                       loading={mediaLoading}
@@ -1029,7 +1030,7 @@ const GroupDetailPage: React.FC = () => {
               {visitedTabs.has('members') && (
                 <div className={activeTab === 'members' ? 'space-y-4' : 'hidden'}>
                   {canManageJoinRequests && (group.is_public === false || pendingJoinCount > 0) && (
-                    <div className="bg-white rounded-lg shadow-sm p-6">
+                    <div className="rounded-2xl border border-border-subtle bg-surface p-6">
                       <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                         <Clock className="w-5 h-5 text-amber-600" />
                         Pending Join Requests
@@ -1046,7 +1047,7 @@ const GroupDetailPage: React.FC = () => {
                       />
                     </div>
                   )}
-                  <div className="bg-white rounded-lg shadow-sm p-6">
+                  <div className="rounded-2xl border border-border-subtle bg-surface p-6">
                     <GroupMembersList
                       groupId={group.id}
                       currentUserId={user?.id}
@@ -1059,7 +1060,7 @@ const GroupDetailPage: React.FC = () => {
               )}
 
               {activeTab === 'requests' && canManageJoinRequests && (
-                <div className="bg-white rounded-lg shadow-sm p-6">
+                <div className="rounded-2xl border border-border-subtle bg-surface p-6">
                   <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                     <Clock className="w-5 h-5 text-amber-600" />
                     Pending Join Requests
@@ -1073,7 +1074,7 @@ const GroupDetailPage: React.FC = () => {
               )}
 
               {activeTab === 'complaints' && canViewComplaints && (
-                <div className="bg-white rounded-lg shadow-sm p-6">
+                <div className="rounded-2xl border border-border-subtle bg-surface p-6">
                   <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
                     <Flag className="w-5 h-5 text-red-600" />
                     User complaints
@@ -1099,7 +1100,7 @@ const GroupDetailPage: React.FC = () => {
             {/* Right Sidebar */}
             <div className="lg:col-span-4 space-y-4">
               {/* Stats Card */}
-              <div className="sticky top-20 rounded-lg border border-border bg-surface p-4 shadow-sm">
+              <div className="sticky top-20 rounded-2xl border border-border-subtle bg-surface p-4">
                 <h3 className="mb-4 font-semibold text-content">Group Stats</h3>
                 <div className="space-y-3 text-sm">
                   <div className="flex items-center justify-between">

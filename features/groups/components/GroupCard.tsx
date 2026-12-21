@@ -70,7 +70,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
 
   if (variant === "compact") {
     return (
-      <div className="card p-4 sm:p-5 hover:shadow-md transition-shadow rounded-xl">
+      <div className="rounded-xl border border-border-subtle bg-surface p-4 transition-colors sm:p-5">
         <div className="flex gap-4">
           {/* Avatar */}
           <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-gradient-to-br from-primary-500 to-african-green text-white font-bold shrink-0">
@@ -138,7 +138,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
   }
 
   return (
-    <div className="rounded-xl overflow-hidden shadow-card hover:shadow-lg transition-shadow bg-white">
+    <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface transition-colors">
       {/* Banner */}
 
       <div className="relative group">
@@ -201,7 +201,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
             </button>
 
             {openMenu && (
-              <div className="absolute right-0 p-1 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+              <div className="absolute right-0 z-50 mt-2 w-40 rounded-lg border border-border-subtle bg-surface p-1">
                 <button
                   onClick={() => {
                     handleViewGroup();

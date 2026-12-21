@@ -38,6 +38,7 @@ function GroupSharedVideo({ src }: { src: string }) {
 
 interface GroupPostCardProps {
   post: GroupPost
+  embedded?: boolean
   onLike: () => void | boolean | Promise<void | boolean>
   onComment: () => void
   onShare: () => void
@@ -147,7 +148,7 @@ const GroupSharedPostPreview: React.FC<{
               inheritColor
               contentClassName={`whitespace-pre-wrap break-words text-sm ${
                 backgroundPreset
-                  ? `${backgroundPreset.textClass} font-semibold drop-shadow`
+                  ? `${backgroundPreset.textClass} font-semibold`
                   : 'text-gray-700'
               }`}
             />
@@ -198,6 +199,7 @@ const GroupSharedPostPreview: React.FC<{
 
 const GroupPostCard: React.FC<GroupPostCardProps> = ({
   post,
+  embedded = false,
   onLike,
   onComment,
   onShare,
@@ -345,7 +347,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-4">
+    <div className={`${embedded ? 'bg-surface' : 'rounded-2xl border border-border-subtle bg-surface'} p-4`}>
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-start gap-3 flex-1">
@@ -419,7 +421,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 id={postOptionsMenuId}
                 role="menu"
                 aria-label="Post actions"
-                className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg border border-gray-200 bg-white p-1 shadow-lg"
+                className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg border border-border-subtle bg-surface p-1"
               >
                 {isAuthor && onEdit && (
                   <li role="none" className="list-none">
@@ -568,7 +570,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
             style={{ background: backgroundPreset.css }}
           >
             {post.title && (
-              <h3 className={`mb-2 text-xl font-bold sm:text-2xl ${backgroundPreset.textClass} drop-shadow-lg`}>
+              <h3 className={`mb-2 text-xl font-bold sm:text-2xl ${backgroundPreset.textClass}`}>
                 {post.title}
               </h3>
             )}
@@ -576,7 +578,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
               <ChatRichTextRenderer
                 content={displayPostContent}
                 inheritColor
-                contentClassName={`whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed sm:text-xl ${backgroundPreset.textClass} drop-shadow-lg`}
+                contentClassName={`whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed sm:text-xl ${backgroundPreset.textClass}`}
               />
             ) : null}
           </div>
