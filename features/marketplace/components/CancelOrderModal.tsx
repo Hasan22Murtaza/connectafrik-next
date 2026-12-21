@@ -67,12 +67,12 @@ const CancelOrderModal: React.FC<CancelOrderModalProps> = ({
       onClick={handleClose}
     >
       <div
-        className="bg-surface rounded-xl max-w-md w-full mx-auto"
+        className="mx-auto w-full max-w-md rounded-2xl border border-border-subtle bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <XCircle className="w-5 h-5 text-red-600" />
+            <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
             <h2 className="text-xl font-semibold text-content">Cancel Order</h2>
           </div>
           <button
@@ -103,10 +103,10 @@ const CancelOrderModal: React.FC<CancelOrderModalProps> = ({
             </p>
           </div>
 
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+          <div className="mb-4 rounded-xl border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-950/30">
             <div className="flex items-start gap-2">
-              <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5 shrink-0" />
-              <p className="text-sm text-yellow-800">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-yellow-600 dark:text-yellow-300" />
+              <p className="text-sm text-yellow-800 dark:text-yellow-200">
                 This order has not shipped yet. Cancelling will issue a full refund to your
                 original payment method. This action cannot be undone.
               </p>

@@ -295,7 +295,7 @@ export function MarketplaceGridShimmer({ count }: { count: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-xl overflow-hidden bg-surface border border-border-subtle shadow-sm"
+          className="overflow-hidden rounded-2xl border border-border-subtle bg-surface"
         >
           <div className="aspect-square w-full animate-shimmer" />
           <div className="flex flex-col gap-2 px-3 pt-2.5 pb-3">
@@ -658,7 +658,7 @@ export function ProductDetailPageShimmer() {
         </div>
         <div className="lg:grid lg:grid-cols-12">
           <div className="lg:col-span-7 min-w-0">
-            <div className="aspect-square sm:aspect-[4/3] lg:aspect-square lg:mx-4 lg:rounded-2xl animate-shimmer" />
+            <div className="aspect-[4/3] animate-shimmer sm:aspect-[16/10] lg:mx-4 lg:aspect-[4/3] lg:rounded-2xl" />
             <div className="px-4 pt-5 space-y-3 lg:px-6">
               <div className="h-9 w-36 animate-shimmer rounded" />
               <div className="h-6 w-full max-w-md animate-shimmer rounded" />

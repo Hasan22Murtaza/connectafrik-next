@@ -13,12 +13,12 @@ export const MP = {
   sidebarBrowse:
     "hidden md:block sticky md:relative inset-y-0 left-0 z-20 w-[280px] shrink-0 py-3 px-4  sm:top-0 top-20 md:h-screen md:self-start md:overflow-y-auto scrollbar-hover",
   filterDrawer:
-    "fixed inset-y-0 left-0 z-50 w-[min(100vw-48px,360px)] max-w-[360px] bg-surface shadow-2xl flex flex-col transform transition-transform duration-300 ease-out",
+    "fixed inset-y-0 left-0 z-50 w-[min(100vw-48px,360px)] max-w-[360px] border-r border-border-subtle bg-surface flex flex-col transform transition-transform duration-300 ease-out",
   filterDrawerOpen: "translate-x-0",
   filterDrawerClosed: "-translate-x-full",
 
-  main: "flex-1 py-4 px-4 min-w-0 ",
-  mainBrowse: "flex-1 px-4 py-4 min-w-0 w-full",
+  main: "min-w-0 flex-1 px-3 py-4 sm:px-4",
+  mainBrowse: "min-w-0 w-full flex-1 px-3 py-4 sm:px-4",
 
   productGrid:
     "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4",
@@ -29,7 +29,7 @@ export const MP = {
 
   listStack: "space-y-1.5",
   listRow:
-    "w-full flex items-center gap-2 p-2 bg-surface rounded-lg border border-border-subtle hover:bg-surface-hover transition-colors text-left shadow-sm",
+    "w-full flex items-center gap-3 p-3 bg-surface rounded-xl border border-border-subtle hover:bg-surface-hover transition-colors text-left",
   listThumb: "w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-surface-secondary shrink-0",
 
   navList: "space-y-1",
@@ -61,11 +61,11 @@ export const MP = {
   filterRadio:
     "h-4 w-4 cursor-pointer appearance-none rounded-full border-2 border-border bg-surface transition-colors hover:border-orange-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/30 focus-visible:ring-offset-0 checked:border-orange-500 checked:bg-[radial-gradient(circle,_white_0_32%,_#f97316_36%)]",
 
-  card: "bg-surface rounded-lg border border-border-subtle shadow-sm",
+  card: "bg-surface rounded-xl border border-border-subtle",
   cardPadding: "p-2.5",
 
   sidebarRightStack: "space-y-2 sticky top-4",
-  sidebarRightCard: "bg-surface rounded-lg shadow-sm",
+  sidebarRightCard: "bg-surface rounded-xl border border-border-subtle",
   sidebarRightPadding: "p-3",
 
   searchInput:

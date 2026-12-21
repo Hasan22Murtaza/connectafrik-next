@@ -76,7 +76,7 @@ const ProductBrowseCard: React.FC<ProductBrowseCardProps> = ({
 
   return (
     <article
-      className="group cursor-pointer rounded-xl overflow-hidden bg-surface border border-border-subtle shadow-sm hover:bg-surface-hover hover:shadow-md transition-all duration-200"
+      className="group cursor-pointer overflow-hidden rounded-2xl border border-border-subtle bg-surface transition-colors duration-200 hover:border-border hover:bg-surface-hover"
       onClick={() => onView(product.id)}
       aria-label={`${product.title} - ${formatProductPrice(product)}`}
     >
@@ -91,9 +91,9 @@ const ProductBrowseCard: React.FC<ProductBrowseCardProps> = ({
         <button
           type="button"
           onClick={handleUnsaveClick}
-          className={`p-2.5 rounded-full backdrop-blur-sm shadow-sm transition-all active:scale-95 absolute top-2 right-2 ${isSaved
-              ? "bg-primary-600 text-white"
-              : "bg-surface/90 text-content hover:bg-surface"
+          className={`absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full border transition-colors active:scale-95 ${isSaved
+              ? "border-primary-600 bg-primary-600 text-white"
+              : "border-border-subtle bg-surface/95 text-content hover:bg-surface"
             }`}
           aria-label={isSaved ? "Unsave" : "Save"}
         >
@@ -103,17 +103,17 @@ const ProductBrowseCard: React.FC<ProductBrowseCardProps> = ({
         {!showStatusOverlay && (
           <div className="absolute top-2 left-2 flex flex-col items-start gap-1 z-10">
             {justListed && (
-              <span className="bg-surface/95 backdrop-blur-sm text-content text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-sm">
+              <span className="rounded-full border border-border-subtle bg-surface/95 px-2 py-1 text-[10px] font-semibold text-content">
                 Just listed
               </span>
             )}
             {product.is_featured && (
-              <span className="bg-primary-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-sm">
+              <span className="rounded-full bg-primary-600 px-2 py-1 text-[10px] font-semibold text-white">
                 Featured
               </span>
             )}
             {isUrgent && (
-              <span className="bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-sm">
+              <span className="rounded-full bg-red-600 px-2 py-1 text-[10px] font-semibold text-white">
                 Urgent
               </span>
             )}
@@ -129,18 +129,18 @@ const ProductBrowseCard: React.FC<ProductBrowseCardProps> = ({
         )}
       </div>
 
-      <div className="flex flex-col gap-1 px-3 pt-2.5 pb-3 min-w-0">
-        <p className="text-base font-bold text-content truncate leading-none">
+      <div className="flex min-w-0 flex-col gap-1.5 px-3 py-3">
+        <p className="truncate text-base font-bold leading-tight text-content">
           {formatProductPrice(product)}
         </p>
-        <h3 className="text-sm text-content line-clamp-2 leading-snug">
+        <h3 className="line-clamp-2 text-sm leading-snug text-content">
           {product.title}
         </h3>
         {location && (
-          <p className="text-xs text-content-secondary truncate">{location}</p>
+          <p className="truncate text-xs text-content-secondary">{location}</p>
         )}
         {conditionLabel && (
-          <p className="text-xs text-content-tertiary truncate">{conditionLabel}</p>
+          <p className="truncate text-xs text-content-tertiary">{conditionLabel}</p>
         )}
       </div>
     </article>

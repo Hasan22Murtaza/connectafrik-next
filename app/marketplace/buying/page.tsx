@@ -203,7 +203,7 @@ const BuyingPageContent: React.FC = () => {
       key={item.id}
       type="button"
       onClick={() => router.push(`/marketplace/${item.productId}`)}
-      className="group flex flex-col text-left bg-surface rounded-lg border border-border-subtle shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface text-left transition-colors hover:border-border hover:bg-surface-hover"
     >
       <div className="aspect-square bg-surface-secondary overflow-hidden">
         <img
@@ -213,7 +213,7 @@ const BuyingPageContent: React.FC = () => {
           onError={handleProductImageError}
         />
       </div>
-      <div className="p-2 min-w-0">
+      <div className="min-w-0 p-3 sm:p-4">
         <p className="text-sm text-content line-clamp-1 mt-0.5">{item.title}</p>
         <p className="font-bold text-content text-sm">
           {item.price === 0
@@ -258,7 +258,7 @@ const BuyingPageContent: React.FC = () => {
           e.stopPropagation();
           handleUnsave(product.id);
         }}
-        className="absolute top-1/2 -translate-y-1/2 right-2 p-1.5 rounded-full bg-surface/90 text-primary-600 shadow-sm hover:bg-surface"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-border-subtle bg-surface/95 p-1.5 text-primary-600 transition-colors hover:bg-surface-hover"
         aria-label="Remove from saved"
       >
         <Bookmark className="w-4 h-4 fill-current" />
@@ -283,7 +283,7 @@ const BuyingPageContent: React.FC = () => {
             <p className="text-sm text-content-tertiary mb-4">
               Listings you view or save will show up here
             </p>
-            <button onClick={() => router.push("/marketplace")} className="btn-primary">
+            <button onClick={() => router.push("/marketplace")} className="btn-primary hover:!shadow-none">
               Browse marketplace
             </button>
           </div>
@@ -302,7 +302,7 @@ const BuyingPageContent: React.FC = () => {
           <div className="text-center py-16 bg-surface rounded-xl border border-border-subtle">
             <Bookmark className="w-12 h-12 text-content-tertiary mx-auto mb-4" />
             <p className="text-content-secondary mb-2">No saved items</p>
-            <button onClick={() => router.push("/marketplace")} className="btn-primary">
+            <button onClick={() => router.push("/marketplace")} className="btn-primary hover:!shadow-none">
               Browse TradeHub
             </button>
           </div>
@@ -334,7 +334,7 @@ const BuyingPageContent: React.FC = () => {
             <p className="text-sm text-content-tertiary mb-4">
               Message a seller from a listing to start a chat
             </p>
-            <button onClick={() => router.push("/marketplace")} className="btn-primary">
+            <button onClick={() => router.push("/marketplace")} className="btn-primary hover:!shadow-none">
               Browse marketplace
             </button>
           </div>
@@ -392,7 +392,7 @@ const BuyingPageContent: React.FC = () => {
           <div className="text-center py-16 bg-surface rounded-xl border border-border-subtle">
             <Eye className="w-12 h-12 text-content-tertiary mx-auto mb-4" />
             <p className="text-content-secondary mb-2">No recently viewed listings</p>
-            <button onClick={() => router.push("/marketplace")} className="btn-primary">
+            <button onClick={() => router.push("/marketplace")} className="btn-primary hover:!shadow-none">
               Browse marketplace
             </button>
           </div>
@@ -406,7 +406,7 @@ const BuyingPageContent: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => router.push(`/marketplace/${item.id}`)}
-              className="group flex flex-col text-left bg-surface rounded-lg border border-border-subtle shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface text-left transition-colors hover:border-border hover:bg-surface-hover"
             >
               <div className="aspect-square bg-surface-secondary overflow-hidden">
                 <img
@@ -416,7 +416,7 @@ const BuyingPageContent: React.FC = () => {
                   onError={handleProductImageError}
                 />
               </div>
-              <div className="p-2 min-w-0">
+              <div className="min-w-0 p-3 sm:p-4">
                 <p className="font-bold text-content text-sm">
                   {item.price === 0
                     ? "FREE"
@@ -468,13 +468,13 @@ const BuyingPageContent: React.FC = () => {
     BUYING_TABS.find((t) => t.value === activeTab)?.label || "Recent activity";
 
   const viewToggle = (
-    <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-secondary shrink-0">
+    <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-border-subtle bg-surface-secondary p-1">
       <button
         type="button"
         onClick={() => setViewMode("grid")}
-        className={`p-1.5 rounded-md transition-colors ${
+        className={`flex h-9 w-9 items-center justify-center rounded-lg border border-transparent transition-colors ${
           viewMode === "grid"
-            ? "bg-surface text-primary-600 shadow-sm"
+            ? "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-500/30 dark:bg-primary-50/15 dark:text-primary-300"
             : "text-content-secondary hover:text-content"
         }`}
         aria-label="Grid view"
@@ -485,9 +485,9 @@ const BuyingPageContent: React.FC = () => {
       <button
         type="button"
         onClick={() => setViewMode("list")}
-        className={`p-1.5 rounded-md transition-colors ${
+        className={`flex h-9 w-9 items-center justify-center rounded-lg border border-transparent transition-colors ${
           viewMode === "list"
-            ? "bg-surface text-primary-600 shadow-sm"
+            ? "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-500/30 dark:bg-primary-50/15 dark:text-primary-300"
             : "text-content-secondary hover:text-content"
         }`}
         aria-label="List view"
@@ -563,9 +563,9 @@ const BuyingPageContent: React.FC = () => {
                   key={tab.value}
                   type="button"
                   onClick={() => setTab(tab.value)}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeTab === tab.value
-                      ? "bg-primary-600 text-white"
-                      : "bg-surface-secondary text-content-secondary"
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${activeTab === tab.value
+                      ? "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-500/30 dark:bg-primary-50/15 dark:text-primary-300"
+                      : "border-transparent bg-surface-secondary text-content-secondary hover:text-content"
                     }`}
                 >
                   {tab.label}

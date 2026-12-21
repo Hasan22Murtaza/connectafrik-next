@@ -383,11 +383,11 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className=" rounded-2xl border border-border-subtle shadow-sm p-4 sm:p-6 space-y-6">
+      <div className="space-y-6 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
         {profileLoading ? (
           <div className="text-sm text-content-secondary">Loading your profile…</div>
         ) : !hasSignupCountry ? (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
             Add your signup country in{" "}
             <Link href="/profile" className="font-semibold text-primary-600 hover:underline">
               profile settings
@@ -634,7 +634,7 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({
           </div>
           <div>
             <label className={labelClassName}>Country</label>
-            <div className="px-4 py-3 bg-transparent border border-gray-200 rounded-lg text-sm text-content">
+            <div className="rounded-lg border border-border-subtle bg-surface px-4 py-3 text-sm text-content">
               {profile?.country || "-"}
             </div>
           </div>

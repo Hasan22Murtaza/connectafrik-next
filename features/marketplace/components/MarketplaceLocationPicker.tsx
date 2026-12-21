@@ -325,7 +325,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
           type="button"
           onClick={() => !disabled && openPicker()}
           disabled={disabled}
-          className={`w-full text-left px-4 py-3 bg-surface-input border border-gray-200 rounded-lg text-sm text-content hover:bg-surface-hover focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all disabled:opacity-50 ${className}`}
+          className={`w-full rounded-lg border border-border bg-surface-input px-4 py-3 text-left text-sm text-content transition-colors hover:bg-surface-hover focus:border-orange-500 focus:outline-none focus:ring-0 disabled:opacity-50 ${className}`}
         >
           <div className="flex items-center gap-3">
             <MapPin className="w-4 h-4 text-primary-600 shrink-0" />
@@ -352,7 +352,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
               onClick={() => setOpen(false)}
             />
 
-            <div className="relative w-full sm:max-w-lg bg-surface rounded-2xl shadow-xl max-h-[92vh] overflow-hidden flex flex-col">
+            <div className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border-subtle bg-surface sm:max-w-lg sm:rounded-2xl">
               <div className="flex items-center justify-between px-4 py-4 shrink-0 bg-transparent relative">
                <div>
                 <h2
@@ -438,7 +438,7 @@ const MarketplaceLocationPicker: React.FC<MarketplaceLocationPickerProps> = ({
                       type="button"
                       onClick={handleLocateMe}
                       disabled={locating}
-                      className="rounded-lg border border-border bg-surface p-2 text-content-secondary shadow-md transition-colors hover:bg-surface-hover disabled:opacity-60"
+                      className="rounded-lg border border-border bg-surface p-2 text-content-secondary transition-colors hover:bg-surface-hover disabled:opacity-60"
                       aria-label="Locate me"
                       title="Locate me"
                     >

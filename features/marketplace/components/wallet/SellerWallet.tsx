@@ -125,15 +125,15 @@ function StripePayoutSection() {
 
   const statusBadgeClass =
     accountStatus === "active"
-      ? "bg-green-100 text-green-800"
+      ? "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300"
       : accountStatus === "pending"
-        ? "bg-amber-100 text-amber-800"
+        ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
         : "bg-surface-secondary text-content-secondary";
 
   const reserveBalance = Number(statusDetails?.seller_reserve_balance ?? 0);
 
   return (
-    <div className="card p-6">
+    <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
       <h2 className="text-lg font-semibold text-content mb-1">Bank Account for Payouts</h2>
       <p className="text-sm text-content-secondary mb-4">
         Add your bank account to receive payouts directly after delivery confirmation.
@@ -146,11 +146,11 @@ function StripePayoutSection() {
         </div>
       ) : statusError ? (
         <div>
-          <p className="text-sm text-red-600 mb-3">{statusError}</p>
+          <p className="mb-3 text-sm text-red-600 dark:text-red-400">{statusError}</p>
           <button
             type="button"
             onClick={loadBankAccountStatus}
-            className="btn-secondary text-sm"
+            className="btn-secondary text-sm hover:!shadow-none"
           >
             Try again
           </button>
@@ -174,7 +174,7 @@ function StripePayoutSection() {
             type="button"
             onClick={handleAddBankAccount}
             disabled={connecting || !connectEnabled}
-            className="btn-primary text-sm disabled:opacity-50"
+            className="btn-primary text-sm hover:!shadow-none disabled:opacity-50"
           >
             {connecting ? (
               <>
@@ -189,7 +189,7 @@ function StripePayoutSection() {
           </button>
 
           {!connectEnabled && (
-            <p className="text-xs text-amber-700 mt-3">
+            <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
               Stripe Connect is not configured on this platform yet. Set{" "}
               <code>STRIPE_SECRET_KEY</code> (and keep{" "}
               <code>MARKETPLACE_STRIPE_CONNECT_ENABLED</code> unset or{" "}
@@ -321,7 +321,7 @@ function WalletCardForm() {
 
   return (
     <>
-      <div className="card p-6 mb-4">
+      <div className="mb-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-lg font-semibold text-content mb-1">Add New Card</h2>
@@ -354,7 +354,7 @@ function WalletCardForm() {
                 })}
               />
               {errors.cardHolderName && (
-                <p className="text-xs text-red-600 mt-1">{errors.cardHolderName.message}</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.cardHolderName.message}</p>
               )}
             </div>
             <div>
@@ -387,7 +387,7 @@ function WalletCardForm() {
 
           <button
             type="submit"
-            className="btn-primary text-sm disabled:opacity-50"
+            className="btn-primary text-sm hover:!shadow-none disabled:opacity-50"
             disabled={!stripe || isLoading}
           >
             {isLoading ? (
@@ -403,14 +403,14 @@ function WalletCardForm() {
       </div>
 
       {loadingCards ? (
-        <div className="card p-6">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-content mb-3">Payment Methods</h2>
           <div className="flex justify-center py-4">
             <Loader2 className="w-5 h-5 animate-spin text-primary-600" />
           </div>
         </div>
       ) : cards.length > 0 ? (
-        <div className="card p-6 mb-4">
+        <div className="mb-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-content mb-3">Payment Methods</h2>
           {cards.map((card) => (
             <WalletCard
@@ -438,7 +438,7 @@ export default function SellerWallet() {
           <WalletCardForm />
         </Elements>
       ) : (
-        <div className="card p-6">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-content mb-3">Add New Card</h2>
           <div className="flex flex-col items-center py-4 text-sm text-content-secondary">
             <Loader2 className="w-6 h-6 animate-spin text-primary-600 mb-2" />

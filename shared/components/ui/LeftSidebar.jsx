@@ -119,7 +119,7 @@ const LeftSidebar = () => {
   const showLabels = mode === "expanded" || hoverExpanded;
 
   // Collapsed rail ~56px; expanded panel ~192px
-  const railClass = mode === "expanded" ? "w-48" : "w-14";
+  const railClass = mode === "expanded" ? "w-55" : "w-14";
 
   const itemClass = (isActive) =>
     [

@@ -458,7 +458,7 @@ const SellerListingsPageContent: React.FC = () => {
             </div>
             <button
               onClick={() => router.push(CREATE_LISTING_PATH)}
-              className="btn-primary flex items-center gap-1.5 text-sm lg:hidden"
+              className="btn-primary flex items-center gap-1.5 text-sm hover:!shadow-none lg:hidden"
             >
               <Plus className="w-3.5 h-3.5" />
               New Listing
@@ -572,7 +572,7 @@ const SellerListingsPageContent: React.FC = () => {
                   : "Try adjusting your search or filters"}
               </p>
               {listings.length === 0 && (
-                <button onClick={() => router.push(CREATE_LISTING_PATH)} className="btn-primary">
+                <button onClick={() => router.push(CREATE_LISTING_PATH)} className="btn-primary hover:!shadow-none">
                   Create Listing
                 </button>
               )}

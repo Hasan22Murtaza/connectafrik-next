@@ -2,6 +2,7 @@
 
 import { apiClient } from "@/lib/api-client";
 import { X } from "@/shared/icons";
+import { MP } from "@/features/marketplace/constants/marketplaceLayout";
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 
@@ -72,7 +73,7 @@ const ReportListingModal: React.FC<ReportListingModalProps> = ({
       />
       <form
         onSubmit={handleSubmit}
-        className="relative w-full sm:max-w-md bg-surface rounded-t-2xl sm:rounded-2xl border border-border shadow-xl p-5"
+        className="relative w-full rounded-t-2xl border border-border-subtle bg-surface p-5 sm:max-w-md sm:rounded-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-listing-title"
@@ -109,7 +110,7 @@ const ReportListingModal: React.FC<ReportListingModalProps> = ({
                 value={item.value}
                 checked={reason === item.value}
                 onChange={() => setReason(item.value)}
-                className="text-primary-600"
+                className={MP.filterRadio}
               />
               {item.label}
             </label>

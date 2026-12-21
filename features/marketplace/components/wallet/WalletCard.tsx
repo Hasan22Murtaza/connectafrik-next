@@ -70,7 +70,7 @@ const WalletCard: React.FC<WalletCardProps> = ({
 
   return (
     <>
-      <div className="rounded-lg border border-border bg-surface p-4 mb-3 hover:shadow-sm transition-shadow">
+      <div className="mb-3 rounded-xl border border-border-subtle bg-surface p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <input
@@ -93,12 +93,12 @@ const WalletCard: React.FC<WalletCardProps> = ({
               {format(new Date(card.created_at), "MMM d, yyyy")}
             </span>
             {card.is_default && (
-              <span className="text-xs font-semibold text-green-600">Default</span>
+              <span className="text-xs font-semibold text-green-600 dark:text-green-300">Default</span>
             )}
             <button
               type="button"
               onClick={handleDelete}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs text-red-600 border border-red-200 rounded-md hover:bg-red-50"
+              className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs text-red-600 transition-colors hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
             >
               <Trash2 className="w-3 h-3" />
               Delete
@@ -109,7 +109,7 @@ const WalletCard: React.FC<WalletCardProps> = ({
 
       {confirming && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-sm p-6">
+          <div className="w-full max-w-sm rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
             <h3 className="text-lg font-semibold text-content mb-2">Delete card?</h3>
             <p className="text-sm text-content-secondary mb-6">
               Are you sure you want to delete this card ending in {card.last_four}?
@@ -125,7 +125,7 @@ const WalletCard: React.FC<WalletCardProps> = ({
               <button
                 type="button"
                 onClick={confirmDelete}
-                className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700"
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white transition-colors hover:bg-red-700"
               >
                 Delete
               </button>

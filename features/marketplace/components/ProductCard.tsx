@@ -34,11 +34,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onSave, onView }) =>
 
   const getConditionColor = (condition: string) => {
     const colors: Record<string, string> = {
-      'new': 'bg-green-100 text-green-700',
-      'like-new': 'bg-blue-100 text-blue-700',
-      'good': 'bg-yellow-100 text-yellow-700',
-      'fair': 'bg-orange-100 text-orange-700',
-      'for-parts': 'bg-red-100 text-red-700',
+      'new': 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300',
+      'like-new': 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
+      'good': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
+      'fair': 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300',
+      'for-parts': 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
     }
     return colors[condition] || 'bg-surface-secondary text-content'
   }
@@ -83,7 +83,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onSave, onView }) =>
 
   return (
     <div
-      className="bg-surface rounded-2xl shadow-card overflow-hidden hover:shadow-xl transition-shadow duration-300 cursor-pointer group focus-within:ring-2 focus-within:ring-primary-500"
+      className="group cursor-pointer overflow-hidden rounded-2xl border border-border-subtle bg-surface transition-colors duration-200 hover:border-border hover:bg-surface-hover focus-within:ring-2 focus-within:ring-primary-500"
       onClick={() => onView(product.id)}
       role="article"
       aria-label={`${product.title} - ${getCurrencySymbol(product.currency)}${product.price.toLocaleString()}`}
@@ -113,7 +113,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onSave, onView }) =>
               e.stopPropagation()
               onSave(product.id)
             }}
-            className={`absolute top-2 right-2 p-2 rounded-full transition-colors ${
+            className={`absolute right-2 top-2 rounded-full border border-border-subtle p-2 transition-colors ${
               product.is_saved
                 ? 'bg-primary-600 text-white'
                 : 'bg-surface text-content-secondary transition-colors hover:bg-surface-hover hover:text-content'
@@ -149,7 +149,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onSave, onView }) =>
         {/* Share Button */}
         <button
           onClick={handleShareProduct}
-          className="absolute top-12 right-2 rounded-full bg-surface p-2 text-content-secondary shadow-md transition-colors hover:bg-surface-hover hover:text-content"
+          className="absolute right-2 top-12 rounded-full border border-border-subtle bg-surface p-2 text-content-secondary transition-colors hover:bg-surface-hover hover:text-content"
           aria-label="Share product"
         >
           <Share2 className="w-4 h-4" />

@@ -107,7 +107,7 @@ const SellerListingActions: React.FC<SellerListingActionsProps> = ({
       )}
 
       {isPending && (
-        <span className="flex-1 py-2 px-2.5 rounded-lg bg-yellow-50 text-yellow-800 text-sm font-medium text-center">
+        <span className="flex-1 rounded-lg bg-yellow-50 px-2.5 py-2 text-center text-sm font-medium text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300">
           Pending
         </span>
       )}
@@ -144,7 +144,7 @@ const SellerListingActions: React.FC<SellerListingActionsProps> = ({
         </button>
 
         {menuOpen && (
-          <div className="absolute right-0 bottom-full mb-2 w-52 bg-surface rounded-lg shadow-lg border border-border py-1 z-30">
+          <div className="absolute right-0 bottom-full z-30 mb-2 w-52 rounded-lg border border-border-subtle bg-surface py-1">
             {menuItems
               .filter((item) => !item.hidden)
               .map((item) => {
@@ -155,7 +155,7 @@ const SellerListingActions: React.FC<SellerListingActionsProps> = ({
                     type="button"
                     onClick={() => handleMenuClick(item.action)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm text-left transition-colors ${item.destructive
-                        ? "text-red-600 hover:bg-red-50"
+                        ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
                         : "text-content hover:bg-surface-hover"
                       }`}
                   >
@@ -177,11 +177,11 @@ export function getListingState(product: Product) {
   const isSold = !isActive && !isPending;
 
   let statusLabel = "Active";
-  let statusClassName = "bg-green-100 text-green-700";
+  let statusClassName = "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300";
 
   if (isPending) {
     statusLabel = "Pending";
-    statusClassName = "bg-yellow-100 text-yellow-800";
+    statusClassName = "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300";
   } else if (isSold) {
     statusLabel = "Sold";
     statusClassName = "bg-surface-secondary text-content";

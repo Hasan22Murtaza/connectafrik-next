@@ -78,7 +78,7 @@ const OpenDisputeModal: React.FC<OpenDisputeModalProps> = ({
       onClick={() => !isSubmitting && onClose()}
     >
       <div
-        className="bg-surface rounded-xl max-w-lg w-full mx-auto max-h-[90vh] overflow-y-auto"
+        className="mx-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border-subtle bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border px-6 py-4 flex items-center justify-between sticky top-0 bg-surface">
@@ -97,9 +97,9 @@ const OpenDisputeModal: React.FC<OpenDisputeModalProps> = ({
             <p className="mt-1"><span className="text-content-secondary">Product:</span> <span className="font-medium">{productTitle}</span></p>
           </div>
 
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 flex gap-2">
-            <AlertTriangle className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
-            <p className="text-sm text-orange-800">
+          <div className="flex gap-2 rounded-xl border border-orange-200 bg-orange-50 p-4 dark:border-orange-900 dark:bg-orange-950/30">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-600 dark:text-orange-300" />
+            <p className="text-sm text-orange-800 dark:text-orange-200">
               Opening a dispute will freeze the seller&apos;s payout while we review your case.
               The seller has 3 days to respond.
             </p>

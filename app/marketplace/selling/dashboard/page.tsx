@@ -163,7 +163,7 @@ const SellerDashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => router.push(CREATE_LISTING_PATH)}
-                className="btn-primary flex items-center gap-1.5 text-sm"
+                className="btn-primary flex items-center gap-1.5 text-sm hover:!shadow-none"
               >
                 <Plus className="w-3.5 h-3.5" />
                 New listing
@@ -226,7 +226,7 @@ const SellerDashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => router.push(CREATE_LISTING_PATH)}
-                      className="btn-primary"
+                      className="btn-primary hover:!shadow-none"
                     >
                       Create listing
                     </button>

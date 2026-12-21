@@ -48,7 +48,7 @@ interface TradeHubFilterSidebarProps {
 }
 
 const menuRowClass =
-  "w-full flex items-center justify-between gap-3 px-3 py-1.5 text-left text-sm hover:bg-primary-50 transition-colors rounded-lg";
+  "w-full flex items-center justify-between gap-3 px-3 py-1.5 text-left text-sm hover:bg-primary-50 dark:hover:bg-primary-50/15 transition-colors rounded-lg";
 
 const categoryRowClass =
   "w-full flex items-center justify-between gap-3 px-3 py-1.5 text-left text-sm hover:bg-surface-hover transition-colors rounded-lg";
@@ -57,7 +57,7 @@ const menuRowActiveClass = "bg-surface-secondary text-content";
 
 const sectionTitleClass = "px-3 pt-3 pb-1.5 text-sm font-semibold text-content";
 
-const dividerClass = "border-t border-gray-100 my-1";
+const dividerClass = "my-1 border-t border-border-subtle";
 
 const fieldClass =
   "w-full appearance-none px-3 py-2 bg-surface border border-border rounded-lg text-sm text-content focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200";
@@ -372,7 +372,7 @@ const TradeHubFilterSidebar: React.FC<TradeHubFilterSidebarProps> = ({
           <button
             type="button"
             onClick={backToMain}
-            className="w-full flex items-center gap-2 px-3 py-2.5 text-left border-b border-gray-200 hover:bg-primary-50 transition-colors sticky top-0 bg-surface z-10"
+            className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-border-subtle bg-surface px-3 py-2.5 text-left transition-colors hover:bg-surface-hover"
           >
             <ChevronRight className="w-4 h-4 text-primary-600 rotate-180 shrink-0" />
             <span className="text-xs font-semibold uppercase tracking-wide text-orange-500">

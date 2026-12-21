@@ -64,12 +64,12 @@ const CheckoutPageShell: React.FC<CheckoutPageShellProps> = ({
         </div>
 
         <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] gap-6 lg:gap-8 items-start">
-          <section className="bg-surface rounded-2xl border border-border-subtle shadow-sm p-5 sm:p-6">
+          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6">
             {children}
           </section>
 
           <aside className="lg:sticky lg:top-24 space-y-4">
-            <div className="bg-surface rounded-2xl border border-border-subtle shadow-sm p-5 sm:p-6">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6">
               <h2 className="text-sm font-semibold text-content uppercase tracking-wide">
                 Order summary
               </h2>
@@ -146,12 +146,12 @@ const CheckoutPageShell: React.FC<CheckoutPageShellProps> = ({
               {summaryFooter}
             </div>
 
-            <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+            <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300" />
                 <div>
-                  <p className="text-sm font-semibold text-blue-900">Buyer protection</p>
-                  <p className="text-xs text-blue-800 mt-1 leading-relaxed">
+                  <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">Buyer protection</p>
+                  <p className="mt-1 text-xs leading-relaxed text-blue-800 dark:text-blue-300">
                     Your payment is held securely until you confirm delivery.
                   </p>
                 </div>

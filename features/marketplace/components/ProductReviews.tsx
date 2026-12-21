@@ -278,7 +278,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({
               {user && user.id !== sellerId && !userReview && (
                 <button
                   onClick={() => setShowWriteReview(!showWriteReview)}
-                  className="mt-6 w-full btn-primary flex items-center justify-center gap-2"
+                  className="mt-6 w-full btn-primary flex items-center justify-center gap-2 hover:!shadow-none"
                 >
                   <MessageSquare className="w-5 h-5" />
                   Write a Review
@@ -333,7 +333,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({
                 <button
                   onClick={handleSubmitReview}
                   disabled={isSubmitting}
-                  className="flex-1 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 btn-primary hover:!shadow-none disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? 'Posting...' : (userReview ? 'Update Review' : 'Post Review')}
                 </button>
@@ -402,7 +402,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({
                       disabled={!user || review.user_id === user?.id}
                       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                         review.is_helpful
-                          ? 'bg-primary-100 text-orange-500'
+                          ? 'bg-primary-100 text-orange-500 dark:bg-primary-50/15 dark:text-orange-300'
                           : 'text-content-secondary hover:bg-surface-hover'
                       } disabled:opacity-50 disabled:cursor-not-allowed`}
                     >

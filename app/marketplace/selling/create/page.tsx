@@ -75,7 +75,7 @@ const CreateListingPageContent: React.FC = () => {
 
         <aside className="hidden xl:block w-[280px] shrink-0 py-6">
           <div className="sticky top-20 space-y-4">
-            <div className="bg-surface rounded-2xl border border-border-subtle p-4 shadow-sm">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-4">
               <div className="flex items-start gap-3">
                 <Lightbulb className="w-5 h-5 text-primary-600 shrink-0 mt-0.5" />
                 <div>
@@ -90,12 +90,12 @@ const CreateListingPageContent: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-blue-50 rounded-2xl border border-blue-100 p-4">
+            <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
               <div className="flex items-start gap-3">
-                <Shield className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <Shield className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300" />
                 <div>
-                  <h3 className="font-semibold text-blue-900 text-sm mb-1">Stay safe</h3>
-                  <p className="text-xs text-blue-800 leading-relaxed">
+                  <h3 className="mb-1 text-sm font-semibold text-blue-900 dark:text-blue-200">Stay safe</h3>
+                  <p className="text-xs leading-relaxed text-blue-800 dark:text-blue-300">
                     Meet in a public place, inspect the item, and arrange payment directly
                     with the buyer. Do not send money in advance.
                   </p>

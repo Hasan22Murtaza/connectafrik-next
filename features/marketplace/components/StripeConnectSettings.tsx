@@ -42,7 +42,7 @@ const StripeConnectSettings: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="card p-6 animate-pulse">
+      <div className="animate-pulse rounded-2xl border border-border-subtle bg-surface p-4 sm:p-6">
         <div className="h-6 bg-surface-tertiary rounded w-1/2 mb-4" />
         <div className="h-20 bg-surface-tertiary rounded" />
       </div>
@@ -55,8 +55,8 @@ const StripeConnectSettings: React.FC = () => {
   const reserveBalance = Number(status?.seller_reserve_balance ?? 0);
 
   return (
-    <div className="card">
-      <div className="p-6 border-b border-border">
+    <div className="rounded-2xl border border-border-subtle bg-surface">
+    <div className="border-b border-border-subtle p-4 sm:p-6">
         <div className="flex items-center gap-3">
           <CreditCard className="w-6 h-6 text-indigo-600" />
           <div>
@@ -68,32 +68,32 @@ const StripeConnectSettings: React.FC = () => {
         </div>
       </div>
 
-      <div className="p-6 space-y-4">
+      <div className="space-y-4 p-4 sm:p-6">
         {!enabled && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-800">
+          <div className="rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200">
             Stripe Connect is not configured on this platform yet.
           </div>
         )}
 
         {onboarded && payoutsEnabled ? (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-2">
-            <CheckCircle className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/30">
+            <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-600 dark:text-green-300" />
             <div>
-              <p className="font-medium text-green-800">Stripe Connect active</p>
-              <p className="text-sm text-green-700 mt-1">
+              <p className="font-medium text-green-800 dark:text-green-200">Stripe Connect active</p>
+              <p className="mt-1 text-sm text-green-700 dark:text-green-300">
                 Your account is ready to receive international payouts after delivery confirmation.
               </p>
             </div>
           </div>
         ) : onboarded ? (
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-2">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-sm text-amber-800">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" />
+            <p className="text-sm text-amber-800 dark:text-amber-200">
               Onboarding submitted - Stripe is verifying your account. Check back shortly.
             </p>
           </div>
         ) : (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
             Connect your Stripe account to receive payouts after delivery confirmation.
           </div>
         )}
@@ -111,7 +111,7 @@ const StripeConnectSettings: React.FC = () => {
             <button
               onClick={handleConnect}
               disabled={connecting}
-              className="btn-primary flex items-center gap-2 disabled:opacity-50"
+              className="btn-primary flex items-center gap-2 hover:!shadow-none disabled:opacity-50"
             >
               <ExternalLink className="w-4 h-4" />
               {onboarded ? "Update Stripe account" : "Connect with Stripe"}

@@ -312,7 +312,7 @@ const MarketplacePage: React.FC = () => {
   return (
     <div className={MP.page}>
       <div className={MP.shell}>
-        <aside className="hidden md:flex md:flex-col border-r border-gray-200 md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:w-[240px] md:shrink-0 md:self-start md:overflow-hidden bg-surface">
+        <aside className="hidden border-r border-border-subtle bg-surface md:sticky md:top-16 md:flex md:h-[calc(100vh-4rem)] md:w-[240px] md:shrink-0 md:flex-col md:self-start md:overflow-hidden">
           <div className="shrink-0 px-4 pt-3">
             <MarketplaceHubNav
               activeHub="browse"
@@ -333,18 +333,18 @@ const MarketplacePage: React.FC = () => {
               aria-hidden
             />
             <div
-              className="fixed inset-x-0 bottom-0 z-50 h-[min(85vh,720px)] bg-surface rounded-t-2xl shadow-2xl flex flex-col"
+              className="fixed inset-x-0 bottom-0 z-50 flex h-[min(85dvh,720px)] flex-col overflow-hidden rounded-t-2xl border-t border-border-subtle bg-surface"
               role="dialog"
               aria-modal="true"
               aria-label="TradeHub filters"
             >
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle shrink-0">
+              <div className="flex shrink-0 items-center justify-between border-b border-border-subtle px-4 py-3">
                 <span className="font-semibold text-sm text-content">Filters</span>
                 <button
                   type="button"
                   onClick={() => setIsFilterDrawerOpen(false)}
                   aria-label="Close filters"
-                  className="p-1.5 rounded-full hover:bg-surface-hover transition-colors"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-content-secondary transition-colors hover:bg-surface-hover hover:text-content"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -357,119 +357,118 @@ const MarketplacePage: React.FC = () => {
         )}
 
         <main className={MP.mainBrowse}>
-          <div className="pb-18 md:pb-0">
-          <div className="flex flex-col gap-3 mb-3 md:flex-row md:items-center md:justify-between">
+          <div className="pb-20 md:pb-0">
+            <div className="mb-4 flex flex-col gap-3 sm:mb-5 md:flex-row md:items-center md:justify-between">
               <h1 className={`${MP.pageTitleLg} truncate`}>Today&apos;s picks</h1>
-              
-            <div className="flex  flex-wrap gap-2 w-full md:w-auto">
-              <button
-                type="button"
-                onClick={() => setIsFilterDrawerOpen(true)}
-                className="md:hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-secondary text-content text-sm font-medium"
-                aria-label="Open filters"
-              >
-                <Filter className="w-4 h-4" />
-                Filters
-              </button>
 
-              <div className="relative flex-1 min-w-0 md:w-64 lg:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-content-secondary pointer-events-none" />
-                <input
-                  className={MP.searchInput}
-                  placeholder="Search TradeHub"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  aria-label="Search TradeHub"
-                />
-              </div>
-              <div className="hidden md:block">
-                {user && (
-                  <button
-                    onClick={goToCreateListing}
-                    className="btn-primary flex items-center gap-1.5 text-sm "
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Create Listing
-                  </button>
-                )}
+              <div className="flex w-full min-w-0 flex-wrap gap-2 md:w-auto md:flex-nowrap">
+                <button
+                  type="button"
+                  onClick={() => setIsFilterDrawerOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-surface px-3 py-2 text-sm font-medium text-content transition-colors hover:bg-surface-hover md:hidden"
+                  aria-label="Open filters"
+                >
+                  <Filter className="w-4 h-4" />
+                  Filters
+                </button>
+
+                <div className="relative min-w-0 flex-1 md:w-64 lg:w-72">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
+                  <input
+                    className="w-full rounded-full border border-border/80 bg-surface py-2.5 pl-10 pr-4 text-sm text-content placeholder:text-content-tertiary transition-colors focus:border-border focus:outline-none focus:ring-0"
+                    placeholder="Search TradeHub"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    aria-label="Search TradeHub"
+                  />
+                </div>
+                <div className="hidden md:block">
+                  {user && (
+                    <button
+                      onClick={goToCreateListing}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-[9px] text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Create Listing
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto pb-3 mb-1 scrollbar-hide -mx-1 px-1">
-            <button
-              type="button"
-              onClick={() => selectCategory("")}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${selectedCategory === ""
-                  ? "bg-surface-tertiary text-content border border-border"
-                  : "bg-surface-secondary text-content hover:bg-surface-hover"
-                }`}
-            >
-              All
-            </button>
-            {TRADEHUB_CATEGORIES.map((category) => (
+            <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-3 scrollbar-hide">
               <button
-                key={category.value}
                 type="button"
-                onClick={() => selectCategory(category.value)}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${selectedCategory === category.value
-                    ? "bg-surface-tertiary text-content border border-border"
-                    : "bg-surface-secondary text-content hover:bg-surface-hover"
-                  }`}
+                onClick={() => selectCategory("")}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 ${selectedCategory === ""
+                  ? "border-transparent bg-surface-tertiary text-content dark:bg-surface-hover"
+                  : "border-border-subtle bg-surface text-content-secondary hover:bg-surface-hover hover:text-content"
+                }`}
               >
-                {category.label}
+                All
               </button>
-            ))}
-          </div>
+              {TRADEHUB_CATEGORIES.map((category) => (
+                <button
+                  key={category.value}
+                  type="button"
+                  onClick={() => selectCategory(category.value)}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 ${selectedCategory === category.value
+                    ? "border-transparent bg-surface-tertiary text-content dark:bg-surface-hover"
+                    : "border-border-subtle bg-surface text-content-secondary hover:bg-surface-hover hover:text-content"
+                  }`}
+                >
+                  {category.label}
+                </button>
+              ))}
+            </div>
 
-          {loading ? (
-            <MarketplaceGridShimmer count={shimmerCount} />
-          ) : products.length === 0 ? (
-            renderEmptyState()
-          ) : (
-            <>
-              <div className={MP.productGrid}>
-                {products.map((product) => (
-                  <ProductBrowseCard
-                    key={product.id}
-                    product={product}
-                    onView={handleViewProduct}
-                  />
-                ))}
-              </div>
-
-              {(pageCount > 1 || page > 0) && (
-                <div className="mt-6 mb-2 flex justify-end">
-                  <ReactPaginate
-                    breakLabel="..."
-                    nextLabel="Next"
-                    previousLabel="Prev"
-                    onPageChange={({ selected }) => {
-                      setPage(selected);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    pageRangeDisplayed={3}
-                    marginPagesDisplayed={1}
-                    pageCount={pageCount}
-                    forcePage={page}
-                    renderOnZeroPageCount={null}
-                    containerClassName="marketplace-paginate"
-                    pageClassName="marketplace-paginate__item"
-                    pageLinkClassName="marketplace-paginate__link"
-                    activeClassName="marketplace-paginate__item--active"
-                    previousClassName="marketplace-paginate__item"
-                    nextClassName="marketplace-paginate__item"
-                    previousLinkClassName="marketplace-paginate__link marketplace-paginate__link--nav"
-                    nextLinkClassName="marketplace-paginate__link marketplace-paginate__link--nav"
-                    disabledClassName="marketplace-paginate__item--disabled"
-                    breakClassName="marketplace-paginate__item"
-                    breakLinkClassName="marketplace-paginate__link marketplace-paginate__link--break"
-                  />
+            {loading ? (
+              <MarketplaceGridShimmer count={shimmerCount} />
+            ) : products.length === 0 ? (
+              renderEmptyState()
+            ) : (
+              <>
+                <div className={MP.productGrid}>
+                  {products.map((product) => (
+                    <ProductBrowseCard
+                      key={product.id}
+                      product={product}
+                      onView={handleViewProduct}
+                    />
+                  ))}
                 </div>
-              )}
-            </>
-          )}
+
+                {(pageCount > 1 || page > 0) && (
+                  <div className="mb-2 mt-8 flex justify-end">
+                    <ReactPaginate
+                      breakLabel="..."
+                      nextLabel="Next"
+                      previousLabel="Prev"
+                      onPageChange={({ selected }) => {
+                        setPage(selected);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      pageRangeDisplayed={3}
+                      marginPagesDisplayed={1}
+                      pageCount={pageCount}
+                      forcePage={page}
+                      renderOnZeroPageCount={null}
+                      containerClassName="marketplace-paginate"
+                      pageClassName="marketplace-paginate__item"
+                      pageLinkClassName="marketplace-paginate__link"
+                      activeClassName="marketplace-paginate__item--active"
+                      previousClassName="marketplace-paginate__item"
+                      nextClassName="marketplace-paginate__item"
+                      previousLinkClassName="marketplace-paginate__link marketplace-paginate__link--nav"
+                      nextLinkClassName="marketplace-paginate__link marketplace-paginate__link--nav"
+                      disabledClassName="marketplace-paginate__item--disabled"
+                      breakClassName="marketplace-paginate__item"
+                      breakLinkClassName="marketplace-paginate__link marketplace-paginate__link--break"
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </main>
       </div>
@@ -477,7 +476,7 @@ const MarketplacePage: React.FC = () => {
       {user && (
         <button
           onClick={goToCreateListing}
-          className="sm:hidden fixed bottom-14 right-5 z-20 w-12 h-12 rounded-full bg-primary-600 text-white shadow-lg flex items-center justify-center hover:bg-primary-700 transition-colors"
+          className="fixed bottom-14 right-5 z-20 flex h-12 w-12 items-center justify-center rounded-full border border-primary-700/20 bg-primary-600 text-white transition-colors hover:bg-primary-700 sm:hidden"
           aria-label="Create Listing"
         >
           <Plus className="w-5 h-5" />

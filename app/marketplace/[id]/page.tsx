@@ -505,7 +505,7 @@ const ProductDetailPage: React.FC = () => {
               onTouchStart={onGalleryTouchStart}
               onTouchEnd={onGalleryTouchEnd}
             >
-              <div className="relative aspect-square sm:aspect-[4/3] lg:aspect-square overflow-hidden">
+              <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[16/10] lg:aspect-[4/3]">
                 <img
                   key={selectedImage}
                   src={images[selectedImage]}
@@ -532,7 +532,7 @@ const ProductDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="p-2.5 rounded-full bg-surface/90 backdrop-blur-sm text-content hover:bg-surface shadow-sm transition-all active:scale-95"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-surface/90 text-content transition-colors active:scale-95 hover:bg-surface"
                     aria-label="Share"
                   >
                     <Share2 className="w-4 h-4" />
@@ -541,7 +541,7 @@ const ProductDetailPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setReportOpen(true)}
-                      className="p-2.5 rounded-full bg-surface/90 backdrop-blur-sm text-content hover:bg-surface shadow-sm transition-all active:scale-95"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-surface/90 text-content transition-colors active:scale-95 hover:bg-surface"
                       aria-label="Report listing"
                     >
                       <Flag className="w-4 h-4" />
@@ -550,10 +550,10 @@ const ProductDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleSave}
-                    className={`p-2.5 rounded-full backdrop-blur-sm shadow-sm transition-all active:scale-95 ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors active:scale-95 ${
                       isSaved
-                        ? "bg-primary-600 text-white"
-                        : "bg-surface/90 text-content hover:bg-surface"
+                        ? "border-primary-600 bg-primary-600 text-white"
+                        : "border-border-subtle bg-surface/90 text-content hover:bg-surface"
                     }`}
                     aria-label={isSaved ? "Unsave" : "Save"}
                   >
@@ -567,7 +567,7 @@ const ProductDetailPage: React.FC = () => {
                     setLightboxOpen(true);
                     setLightboxZoom(1);
                   }}
-                  className="absolute bottom-3 right-3 p-2.5 rounded-full bg-surface/90 backdrop-blur-sm text-content shadow-sm hover:bg-surface transition-all active:scale-95"
+                  className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full border border-border-subtle bg-surface/90 text-content transition-colors active:scale-95 hover:bg-surface"
                   aria-label="Open fullscreen gallery"
                 >
                   <ZoomIn className="w-4 h-4" />
@@ -578,7 +578,7 @@ const ProductDetailPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => goToImage(selectedImage - 1)}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-surface/85 backdrop-blur-sm text-content shadow-sm hover:bg-surface transition-all active:scale-95 hidden sm:flex"
+                      className="absolute left-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border-subtle bg-surface/90 text-content transition-colors active:scale-95 hover:bg-surface sm:flex"
                       aria-label="Previous image"
                     >
                       <ChevronLeft className="w-5 h-5" />
@@ -586,7 +586,7 @@ const ProductDetailPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => goToImage(selectedImage + 1)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-surface/85 backdrop-blur-sm text-content shadow-sm hover:bg-surface transition-all active:scale-95 hidden sm:flex"
+                      className="absolute right-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border-subtle bg-surface/90 text-content transition-colors active:scale-95 hover:bg-surface sm:flex"
                       aria-label="Next image"
                     >
                       <ChevronRight className="w-5 h-5" />
@@ -761,7 +761,7 @@ const ProductDetailPage: React.FC = () => {
                     className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-50 ${
                       isFollowing
                         ? "text-content bg-surface-secondary hover:bg-surface-hover"
-                        : "text-orange-500 bg-primary-50 hover:bg-primary-100"
+                        : "text-orange-500 bg-primary-50 hover:bg-primary-100 dark:bg-primary-50/15 dark:text-orange-300 dark:hover:bg-primary-50/25"
                     }`}
                   >
                     <UserPlus className="w-4 h-4" />
@@ -932,7 +932,7 @@ const ProductDetailPage: React.FC = () => {
                   className={`w-full py-3.5 px-4 rounded-xl font-semibold text-[15px] flex items-center justify-center gap-2 transition-all active:scale-[0.99] ${
                     contactingSeller || isOwnProduct || isClosed
                       ? "bg-surface-secondary text-content-tertiary cursor-not-allowed"
-                      : "bg-primary-600 text-white hover:bg-primary-700 shadow-sm"
+                      : "bg-primary-600 text-white hover:bg-primary-700"
                   }`}
                 >
                   <MessageCircle className="w-5 h-5" />
