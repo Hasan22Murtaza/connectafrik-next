@@ -40,7 +40,7 @@ export default function FriendProfileCard({
 
   return (
     <article
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-surface ${className}`}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface transition-colors duration-300 ${className}`}
     >
       <Link
         href={`/user/${userId}`}
@@ -65,15 +65,13 @@ export default function FriendProfileCard({
       <UserAvatar
         name={displayName}
         imageUrl={avatarUrl}
-        className="relative z-10 -mt-7 ml-4 h-14 w-14 border-[3px] border-white text-lg shadow-md dark:border-surface"
+        className="relative z-10 -mt-7 ml-4 h-14 w-14 border-[3px] border-white text-lg dark:border-surface"
       />
 
       <div className="flex flex-1 flex-col px-4 pb-4 pt-2">
-        <Link href={`/user/${userId}`}>
-          <h3 className="truncate text-sm font-bold text-content transition-colors hover:text-orange-500">
-            {displayName}
-          </h3>
-        </Link>
+        <h3 className="truncate text-sm font-bold text-content">
+          {displayName}
+        </h3>
 
         {(username || location) && (
           <div className="mt-0.5 mb-3 flex min-w-0 items-center gap-1 truncate text-xs text-content-secondary">
@@ -111,7 +109,7 @@ export default function FriendProfileCard({
                       <UserAvatar
                         name={friendName}
                         imageUrl={friend.avatar_url}
-                        className="h-7 w-7 border-2 border-white text-[10px] shadow-sm dark:border-surface"
+                        className="h-7 w-7 border-2 border-white text-[10px] dark:border-surface"
                       />
                     </Link>
                   );

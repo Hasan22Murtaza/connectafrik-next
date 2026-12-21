@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProductionChat } from "@/contexts/ProductionChatContext";
 import { apiClient } from "@/lib/api-client";
 import {
+  BirthdayGridShimmer,
   BirthdayListShimmer,
   FriendProfileCardsShimmer,
   useShimmerCount,
@@ -20,6 +21,8 @@ import {
   ChevronRight,
   Clock,
   Gift,
+  LayoutGrid,
+  List,
   PartyPopper,
   Search,
   Users,
@@ -312,7 +315,7 @@ function SuggestionCard({
         type="button"
         onClick={onSend}
         disabled={sending}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-[#ff6900] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#e85f00] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-[#ff6900] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#e85f00] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {sending ? "Sending..." : "Link up"}
       </button>
@@ -351,6 +354,7 @@ const FriendsPageContent: React.FC = () => {
     () => parseFriendsSection(searchParams.get("tab")) ?? "all"
   );
   const [birthdayDisplayLimit, setBirthdayDisplayLimit] = useState(10);
+  const [birthdayView, setBirthdayView] = useState<"list" | "grid">("list");
   const [birthdayTabFriends, setBirthdayTabFriends] = useState<Friend[]>([]);
   const [birthdaysLoading, setBirthdaysLoading] = useState(false);
   const [birthdayWishesSent, setBirthdayWishesSent] = useState<Set<string>>(new Set());
@@ -802,7 +806,7 @@ const FriendsPageContent: React.FC = () => {
               onClick={() => selectSection("all")}
               className={`min-w-fit   text-center rounded-full px-3 py-1.5 font-medium transition-colors
                  ${activeSection === "home" || activeSection === "all" ?
-                  "border border-border bg-white text-content shadow-sm" : "text-content bg-surface-tertiary"
+                  "border border-border bg-white text-content" : "text-content bg-surface-tertiary"
                 }`}
             >
               All friends
@@ -811,7 +815,7 @@ const FriendsPageContent: React.FC = () => {
             <button
               onClick={() => selectSection("suggestions")}
               className={`min-w-fit flex-shrink-0  text-center rounded-full px-4 py-2 font-medium transition-colors 
-                ${activeSection === "suggestions" ? "border border-border bg-white text-content shadow-sm" : "text-content bg-surface-tertiary"
+                ${activeSection === "suggestions" ? "border border-border bg-white text-content" : "text-content bg-surface-tertiary"
                 }`}
             >
               Friend suggestions
@@ -820,7 +824,7 @@ const FriendsPageContent: React.FC = () => {
             {(loading || sentLoading || requests.length > 0 || sentRequests.length > 0) && (
               <button
                 onClick={() => selectSection("requests")}
-                className={`min-w-fit flex-shrink-0  text-center rounded-full px-4 py-2 font-medium transition-colors ${activeSection === "requests" ? "border border-border bg-white text-content shadow-sm" : "text-content bg-surface-tertiary"
+                className={`min-w-fit flex-shrink-0  text-center rounded-full px-4 py-2 font-medium transition-colors ${activeSection === "requests" ? "border border-border bg-white text-content" : "text-content bg-surface-tertiary"
                   }`}
               >
                 Friend requests
@@ -834,7 +838,7 @@ const FriendsPageContent: React.FC = () => {
 
             <button
               onClick={() => selectSection("birthdays")}
-              className={`min-w-fit flex-shrink-0  text-center rounded-full px-4 py-2 font-medium transition-colors ${activeSection === "birthdays" ? "border border-border bg-white text-content shadow-sm" : "text-content bg-surface-tertiary"
+              className={`min-w-fit flex-shrink-0  text-center rounded-full px-4 py-2 font-medium transition-colors ${activeSection === "birthdays" ? "border border-border bg-white text-content" : "text-content bg-surface-tertiary"
                 }`}
             >
               Birthdays
@@ -1061,14 +1065,14 @@ const FriendsPageContent: React.FC = () => {
               {/* Header */}
               <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
                 <h2 className="sm:text-2xl font-semibold text-content text-lg">All Friends</h2>
-                <div className="relative max-w-full w-sm ">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-content-secondary w-5 h-5" />
+                <div className="relative w-full max-w-[min(100%,28rem)]">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
                   <input
                     type="text"
                     placeholder="Search friends..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full px-3 py-2.5 pl-9 bg-surface-input hover:bg-surface-hover focus-visible:bg-surface-hover border border-border rounded-full focus:border-border focus:ring-0 focus:outline-none transition-colors text-sm text-content placeholder:text-content-tertiary"
+                    className="w-full rounded-full border border-border/80 bg-surface py-2.5 pl-10 pr-4 text-sm text-content placeholder:text-content-tertiary transition-colors focus:border-border focus:outline-none focus:ring-0"
                   />
                 </div>
               </div>
@@ -1128,16 +1132,16 @@ const FriendsPageContent: React.FC = () => {
           ) : activeSection === "suggestions" ? (
             <div>
               {/* Header */}
-              <div className="flex items-center justify-between mb-6 flex-wrap gap-2 ">
+              <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
                 <h2 className="sm:text-2xl font-semibold text-content text-lg">Suggestions</h2>
-                <div className="relative max-w-full w-sm">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-content-secondary w-5 h-5" />
+              <div className="relative w-full max-w-[min(100%,28rem)]">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
                   <input
                     type="text"
                     placeholder="Search suggestions..."
                     value={suggestionsSearchTerm}
                     onChange={(e) => setSuggestionsSearchTerm(e.target.value)}
-                    className="w-full px-3 py-2.5 pl-9 bg-surface-input hover:bg-surface-hover focus-visible:bg-surface-hover border border-border rounded-full focus:border-border focus:ring-0 focus:outline-none transition-colors text-sm text-content placeholder:text-content-tertiary"
+                  className="w-full rounded-full border border-border/80 bg-surface py-2.5 pl-10 pr-4 text-sm text-content placeholder:text-content-tertiary transition-colors focus:border-border focus:outline-none focus:ring-0"
                   />
                 </div>
               </div>
@@ -1172,31 +1176,65 @@ const FriendsPageContent: React.FC = () => {
               )}
             </div>
           ) : activeSection === "birthdays" ? (
-            <section className="mx-auto max-w-3xl">
-              <div className="mb-5 flex items-center justify-between gap-3">
+            <section className="w-full">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-bold uppercase tracking-wide text-content">Upcoming Birthdays</h2>
+                  <h2 className="text-lg font-semibold text-content sm:text-2xl">Upcoming Birthdays</h2>
                   {!birthdaysLoading && (
                     <span className="rounded-full bg-surface-tertiary px-2.5 py-1 text-xs font-semibold text-content-secondary">
                       {allBirthdayFriends.length}
                     </span>
                   )}
                 </div>
-                {allBirthdayFriends.length > birthdayDisplayLimit && (
-                  <button
-                    type="button"
-                    onClick={() => setBirthdayDisplayLimit(allBirthdayFriends.length)}
-                    className="flex shrink-0 items-center gap-1 text-sm font-semibold text-orange-600 hover:text-orange-700"
-                  >
-                    View All <ChevronRight className="h-4 w-4" />
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center rounded-full border border-border-subtle p-1">
+                    <button
+                      type="button"
+                      onClick={() => setBirthdayView("list")}
+                      aria-label="List view"
+                      aria-pressed={birthdayView === "list"}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                        birthdayView === "list"
+                          ? "bg-surface-secondary text-content"
+                          : "text-content-tertiary hover:bg-surface-hover"
+                      }`}
+                    >
+                      <List className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBirthdayView("grid")}
+                      aria-label="Grid view"
+                      aria-pressed={birthdayView === "grid"}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                        birthdayView === "grid"
+                          ? "bg-surface-secondary text-content"
+                          : "text-content-tertiary hover:bg-surface-hover"
+                      }`}
+                    >
+                      <LayoutGrid className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {allBirthdayFriends.length > birthdayDisplayLimit && (
+                    <button
+                      type="button"
+                      onClick={() => setBirthdayDisplayLimit(allBirthdayFriends.length)}
+                      className="flex shrink-0 items-center gap-1 text-sm font-semibold text-orange-600 hover:text-orange-700"
+                    >
+                      View All <ChevronRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {birthdaysLoading ? (
-                <BirthdayListShimmer count={shimmerCount} />
+                birthdayView === "grid" ? (
+                  <BirthdayGridShimmer count={shimmerCount * 2} />
+                ) : (
+                  <BirthdayListShimmer count={shimmerCount} />
+                )
               ) : allBirthdayFriends.length > 0 ? (
-                <div className="space-y-3">
+                <div className={birthdayView === "grid" ? "grid grid-cols-2 gap-3 lg:grid-cols-4" : "space-y-3"}>
                   {allBirthdayFriends.slice(0, birthdayDisplayLimit).map((friend) => {
                     const isToday = birthdayFriends.today.some((birthdayFriend) => birthdayFriend.id === friend.id);
                     const [, month, day] = String(friend.birthday).split("-").map(Number);
@@ -1207,88 +1245,93 @@ const FriendsPageContent: React.FC = () => {
                     return (
                       <article
                         key={friend.id}
-                        className="flex items-center gap-3 rounded-[20px] border border-border bg-surface p-3.5 shadow-sm transition-colors hover:bg-surface-hover sm:gap-4 sm:p-4"
+                        className={
+                          birthdayView === "grid"
+                            ? "flex min-h-[148px] flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4"
+                            : "flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3.5 sm:gap-4 sm:p-4"
+                        }
                       >
-                        <Link
-                          href={`/user/${friend.id}`}
-                          aria-label={`View ${friend.full_name}'s profile`}
-                          className="flex shrink-0"
-                        >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <Link
+                            href={`/user/${friend.id}`}
+                            aria-label={`View ${friend.full_name}'s profile`}
+                            className="flex shrink-0"
+                          >
                             <UserAvatar
                               name={friend.full_name}
                               imageUrl={friend.avatar_url}
                               className="h-12 w-12 text-sm sm:h-14 sm:w-14"
                               roundedClassName="rounded-2xl"
                             />
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <Link
-                              href={`/user/${friend.id}`}
-                              className="truncate text-sm font-semibold text-content hover:text-orange-600"
-                            >
-                              {friend.full_name}
-                            </Link>
-                            {isToday && (
-                              <span className="shrink-0 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-                                Today
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 flex items-center gap-2 text-xs text-content-secondary">
-                            {isToday ? (
-                              <Cake className="h-3.5 w-3.5 text-orange-500" />
-                            ) : (
-                              <Gift className="h-3.5 w-3.5 text-content-tertiary" />
-                            )}
-                            <span>{birthdayLabel}</span>
-                            {(friend.mutual_friends_count ?? 0) > 0 && (
-                              <>
-                                <span aria-hidden="true">•</span>
-                                <span>
-                                  {friend.mutual_friends_count} mutual{" "}
-                                  {friend.mutual_friends_count === 1 ? "friend" : "friends"}
+                          </Link>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <h3 className="truncate text-sm font-semibold text-content">
+                                {friend.full_name}
+                              </h3>
+                              {isToday && (
+                                <span className="shrink-0 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                                  Today
                                 </span>
-                              </>
-                            )}
-                          </p>
+                              )}
+                            </div>
+                            <p className="mt-1 flex items-center gap-2 text-xs text-content-secondary">
+                              {isToday ? (
+                                <Cake className="h-3.5 w-3.5 text-orange-500" />
+                              ) : (
+                                <Gift className="h-3.5 w-3.5 text-content-tertiary" />
+                              )}
+                              <span>{birthdayLabel}</span>
+                              {(friend.mutual_friends_count ?? 0) > 0 && (
+                                <>
+                                  <span aria-hidden="true">•</span>
+                                  <span>
+                                    {friend.mutual_friends_count} mutual{" "}
+                                    {friend.mutual_friends_count === 1 ? "friend" : "friends"}
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          </div>
                         </div>
-                        {isToday ? (
-                          <button
-                            type="button"
-                            onClick={() => handleStartBirthdayChat(friend)}
-                            disabled={
-                              birthdayWishesSending.has(friend.id) ||
-                              birthdayWishesSent.has(friend.id)
-                            }
-                            className="flex shrink-0 items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-600 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-orange-400/30 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20 sm:px-4"
+                        <div className={birthdayView === "grid" ? "flex items-center justify-between gap-2" : "flex shrink-0 items-center gap-2"}>
+                          {isToday ? (
+                            <button
+                              type="button"
+                              onClick={() => handleStartBirthdayChat(friend)}
+                              disabled={
+                                birthdayWishesSending.has(friend.id) ||
+                                birthdayWishesSent.has(friend.id)
+                              }
+                              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-600 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-orange-400/30 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20 sm:px-4"
+                            >
+                              <PartyPopper className="h-4 w-4" />
+                              <span>
+                                {birthdayWishesSending.has(friend.id)
+                                  ? "Sending..."
+                                  : birthdayWishesSent.has(friend.id)
+                                    ? "Sent"
+                                    : "Wish"}
+                              </span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openBirthdayCountdown(friend)}
+                              aria-label={`Show countdown to ${friend.full_name}'s birthday`}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-content-secondary transition-colors hover:bg-surface-hover"
+                            >
+                              <Clock className="h-5 w-5" />
+                            </button>
+                          )}
+                          <Link
+                            href={`/user/${friend.id}`}
+                            aria-label={`Open ${friend.full_name}'s profile`}
+                            className="flex h-10 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
                           >
-                            <PartyPopper className="h-4 w-4" />
-                            <span>
-                              {birthdayWishesSending.has(friend.id)
-                                ? "Sending..."
-                                : birthdayWishesSent.has(friend.id)
-                                  ? "Sent"
-                                  : "Wish"}
-                            </span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openBirthdayCountdown(friend)}
-                            aria-label={`Show countdown to ${friend.full_name}'s birthday`}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-content-secondary transition-colors hover:bg-surface-hover"
-                          >
-                            <Clock className="h-5 w-5" />
-                          </button>
-                        )}
-                        <Link
-                          href={`/user/${friend.id}`}
-                          aria-label={`Open ${friend.full_name}'s profile`}
-                          className="flex h-10 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
-                        >
-                          <ChevronRight className="h-5 w-5" />
-                        </Link>
+                            <ChevronRight className="h-5 w-5" />
+                          </Link>
+                        </div>
                       </article>
                     );
                   })}
@@ -1311,7 +1354,7 @@ const FriendsPageContent: React.FC = () => {
           ) : (
             <div>
               <h2 className="text-2xl font-bold text-content mb-6">Custom Lists</h2>
-              <div className="bg-surface rounded-lg shadow-sm p-8 text-center">
+              <div className="rounded-lg border border-border-subtle bg-surface p-8 text-center">
                 <p className="text-content-secondary">Coming soon...</p>
               </div>
             </div>
@@ -1327,7 +1370,7 @@ const FriendsPageContent: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="birthday-countdown-title"
-            className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-2xl sm:p-6"
+            className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-1 flex items-start justify-between gap-3">
