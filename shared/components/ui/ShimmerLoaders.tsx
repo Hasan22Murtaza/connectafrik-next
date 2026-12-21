@@ -594,7 +594,7 @@ export function BirthdayListShimmer({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 rounded-[20px] border border-border bg-surface p-3.5 shadow-sm sm:gap-4 sm:p-4"
+          className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-3.5 sm:gap-4 sm:p-4"
         >
           <div className="h-12 w-12 shrink-0 animate-shimmer rounded-2xl sm:h-14 sm:w-14" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -603,6 +603,34 @@ export function BirthdayListShimmer({ count = 4 }: { count?: number }) {
           </div>
           <div className="h-10 w-10 shrink-0 animate-shimmer rounded-xl" />
           <div className="h-10 w-9 shrink-0 animate-shimmer rounded-xl" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function BirthdayGridShimmer({ count = 8 }: { count?: number }) {
+  return (
+    <div
+      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      aria-hidden="true"
+    >
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className="flex min-h-[148px] flex-col gap-4 rounded-2xl border border-border-subtle bg-surface p-4"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="h-12 w-12 shrink-0 animate-shimmer rounded-2xl sm:h-14 sm:w-14" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-4 w-3/4 max-w-40 animate-shimmer rounded" />
+              <div className="h-3 w-1/2 max-w-28 animate-shimmer rounded" />
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 animate-shimmer rounded-xl" />
+            <div className="h-10 w-9 animate-shimmer rounded-xl" />
+          </div>
         </div>
       ))}
     </div>

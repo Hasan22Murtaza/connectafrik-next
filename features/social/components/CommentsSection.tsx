@@ -572,7 +572,7 @@ const FBCommentItem: React.FC<FBCommentItemProps> = ({
     >
       <div className="flex gap-2">
         {/* Avatar */}
-        <div className="flex-shrink-0 pt-0.5">
+        <div className={`flex shrink-0 items-center justify-center ${depth > 0 ? 'h-7 w-7' : 'h-8 w-8'}`}>
           {comment.author.avatar_url ? (
             <img
               src={comment.author.avatar_url}
@@ -614,7 +614,7 @@ const FBCommentItem: React.FC<FBCommentItemProps> = ({
             <div className="relative group inline-block max-w-full">
               <div className=" px-3 py-1.5 inline-block max-w-full">
                 {/* Author name */}
-                <span className="text-[13px] font-semibold text-gray-900 leading-tight">
+                <span className="block text-[13px] font-semibold text-gray-900 leading-[16px]">
                   {comment.author.full_name}
                   {comment.author.is_verified && (
                     <CheckCircle className="inline-block ml-0.5 h-3 w-3 text-blue-500" />
