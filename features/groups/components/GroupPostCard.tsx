@@ -218,6 +218,8 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
 }) => {
   const { user } = useAuth()
   const router = useRouter()
+  const authorId = post.author?.id || post.author_id
+  const canOpenAuthorProfile = Boolean(authorId && authorId !== 'unknown')
   const [showMenu, setShowMenu] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showReportModal, setShowReportModal] = useState(false)
@@ -236,6 +238,12 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   })
 
   const isAuthor = user?.id === post.author_id
+
+  const openAuthorProfile = () => {
+    if (canOpenAuthorProfile) {
+      router.push(`/user/${encodeURIComponent(authorId)}`)
+    }
+  }
 
   const isSharedPost = Boolean(post.shared_post_id || post.shared_group_post_id)
   const shareContentPrefix = 'Shared post\n\n'
@@ -352,7 +360,13 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-start gap-3 flex-1">
           {/* Avatar */}
-          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
+          <button
+            type="button"
+            onClick={openAuthorProfile}
+            disabled={!canOpenAuthorProfile}
+            aria-label={`View ${post.author?.full_name || post.author?.username || 'author'}'s profile`}
+            className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 cursor-pointer hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-default"
+          >
             {post.author?.avatar_url ? (
               <img
                 src={post.author.avatar_url}
@@ -364,13 +378,20 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 {(post.author?.full_name || post.author?.username || 'U')[0].toUpperCase()}
               </span>
             )}
-          </div>
+          </button>
 
           {/* Author Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h4 className="font-semibold text-gray-900 !no-underline">
-                {post.author?.full_name || post.author?.username || 'Unknown'}
+                <button
+                  type="button"
+                  onClick={openAuthorProfile}
+                  disabled={!canOpenAuthorProfile}
+                  className="cursor-pointer text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-default"
+                >
+                  {post.author?.full_name || post.author?.username || 'Unknown'}
+                </button>
               </h4>
               {post.is_pinned && (
                 <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">Pinned</span>
