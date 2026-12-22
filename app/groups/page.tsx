@@ -336,7 +336,7 @@ const GroupsPage: React.FC = () => {
 
         <div className="mx-auto flex min-h-screen min-w-0 gap-4">
           {/* Secondary Groups nav - sits beside the global icon rail */}
-          <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto bg-background px-4 py-4 md:block">
+          <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto border-r border-border-subtle bg-background px-4 py-4 md:block">
             <GroupsSidebar
               view={view}
               onViewChange={handleViewChange}
