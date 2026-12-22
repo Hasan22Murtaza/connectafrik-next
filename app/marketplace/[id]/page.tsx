@@ -59,6 +59,7 @@ import {
 import Link from "next/link";
 
 const DESC_COLLAPSE_CHARS = 320;
+const SELLER_BIO_COLLAPSE_CHARS = 180;
 
 const getValidProductImages = (images: Product["images"] | null | undefined): string[] =>
   Array.isArray(images)
@@ -80,6 +81,7 @@ const ProductDetailPage: React.FC = () => {
   const [selectedImage, setSelectedImage] = useState(0);
   const [contactingSeller, setContactingSeller] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
+  const [sellerBioExpanded, setSellerBioExpanded] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1);
   const [similar, setSimilar] = useState<Product[]>([]);
@@ -103,6 +105,7 @@ const ProductDetailPage: React.FC = () => {
       recordRecentlyViewed(productData);
       setSelectedImage(0);
       setDescExpanded(false);
+      setSellerBioExpanded(false);
       requestAnimationFrame(() => setFadeIn(true));
     } catch (error: any) {
       console.error("Error fetching product:", error);
@@ -402,6 +405,12 @@ const ProductDetailPage: React.FC = () => {
     needsCollapse && !descExpanded
       ? `${description.slice(0, DESC_COLLAPSE_CHARS).trimEnd()}…`
       : description;
+  const sellerBio = product.seller?.bio?.trim() || "";
+  const sellerBioNeedsCollapse = sellerBio.length > SELLER_BIO_COLLAPSE_CHARS;
+  const shownSellerBio =
+    sellerBioNeedsCollapse && !sellerBioExpanded
+      ? `${sellerBio.slice(0, SELLER_BIO_COLLAPSE_CHARS).trimEnd()}…`
+      : sellerBio;
 
   const specRows: { label: string; value: string }[] = [
     { label: "Category", value: getCategoryLabel(product.category) },
@@ -708,87 +717,6 @@ const ProductDetailPage: React.FC = () => {
               )}
             </section>
 
-            {/* Seller */}
-            <section className="mx-4 lg:mx-6 border-t border-border py-6">
-              <h2 className="text-lg font-bold text-content mb-4">Seller</h2>
-              <div className="flex items-start gap-3">
-                <button
-                  type="button"
-                  onClick={openSellerProfile}
-                  className="shrink-0 rounded-full overflow-hidden ring-1 ring-border-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                  aria-label="View seller profile"
-                >
-                  <img
-                    src={
-                      product.seller?.avatar_url ||
-                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                        product.seller?.full_name || "User"
-                      )}&background=random`
-                    }
-                    alt=""
-                    className="w-14 h-14 object-cover"
-                  />
-                </button>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={openSellerProfile}
-                    className="text-left group"
-                  >
-                    <p className="font-semibold text-content group-hover:text-primary-600 transition-colors truncate">
-                      {product.seller?.full_name || "Unknown"}
-                    </p>
-                    <p className="text-sm text-content-secondary truncate">
-                      @{product.seller?.username || "unknown"}
-                    </p>
-                  </button>
-                   {!isOwnProduct && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {product.contact_phone && (
-                    <a
-                      href={`tel:${product.contact_phone}`}
-                      className="px-4 py-2.5 rounded-xl text-sm font-semibold text-content bg-surface-secondary hover:bg-surface-hover transition-colors active:scale-[0.98] inline-flex items-center gap-1.5"
-                    >
-                      <Phone className="w-4 h-4" />
-                      Call
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleFollowSeller}
-                    disabled={followLoading}
-                    className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-50 ${
-                      isFollowing
-                        ? "text-content bg-surface-secondary hover:bg-surface-hover"
-                        : "text-orange-500 bg-primary-50 hover:bg-primary-100 dark:bg-primary-50/15 dark:text-orange-300 dark:hover:bg-primary-50/25"
-                    }`}
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    {isFollowing ? "Tap In" : "UnTap In"}
-                  </button>
-                </div>
-              )}
-                  </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs text-content-secondary">
-                    {sellerListingCount != null && (
-                      <span>
-                        {sellerListingCount} active listing
-                        {sellerListingCount === 1 ? "" : "s"}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {product.seller?.bio && (
-                <p className="mt-3 text-sm text-content-secondary leading-relaxed line-clamp-3">
-                  {product.seller.bio}
-                </p>
-              )}
-
-             
-            </section>
 
             {/* Description */}
             <section className="mx-4 lg:mx-6 border-t border-border py-6">
@@ -951,7 +879,7 @@ const ProductDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setReportOpen(true)}
-                    className="w-full py-2 text-sm font-semibold text-content-secondary hover:text-content"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-secondary px-4 py-3.5 text-[15px] font-semibold text-content transition-colors hover:bg-surface-hover active:scale-[0.99]"
                   >
                     Report listing
                   </button>
@@ -968,6 +896,102 @@ const ProductDetailPage: React.FC = () => {
                 )}
               </div>
             </div>
+
+
+  {/* Seller */}
+            <section className="mx-4 lg:mx-6  py-6">
+              <h2 className="text-lg font-bold text-content mb-4">Seller</h2>
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={openSellerProfile}
+                  className="shrink-0 rounded-full overflow-hidden ring-1 ring-border-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  aria-label="View seller profile"
+                >
+                  <img
+                    src={
+                      product.seller?.avatar_url ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        product.seller?.full_name || "User"
+                      )}&background=random`
+                    }
+                    alt=""
+                    className="w-14 h-14 object-cover"
+                  />
+                </button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={openSellerProfile}
+                    className="text-left group"
+                  >
+                    <p className="font-semibold text-content group-hover:text-primary-600 transition-colors truncate">
+                      {product.seller?.full_name || "Unknown"}
+                    </p>
+                    <p className="text-sm text-content-secondary truncate">
+                      @{product.seller?.username || "unknown"}
+                    </p>
+                  </button>
+                   {!isOwnProduct && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {product.contact_phone && (
+                    <a
+                      href={`tel:${product.contact_phone}`}
+                      className="px-4 py-2.5 rounded-xl text-sm font-semibold text-content bg-surface-secondary hover:bg-surface-hover transition-colors active:scale-[0.98] inline-flex items-center gap-1.5"
+                    >
+                      <Phone className="w-4 h-4" />
+                      Call
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleFollowSeller}
+                    disabled={followLoading}
+                    className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-50 ${
+                      isFollowing
+                        ? "text-content bg-surface-secondary hover:bg-surface-hover"
+                        : "text-orange-500 bg-primary-50 hover:bg-primary-100 dark:bg-primary-50/15 dark:text-orange-300 dark:hover:bg-primary-50/25"
+                    }`}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    {isFollowing ? "Tap In" : "UnTap In"}
+                  </button>
+                </div>
+              )}
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs text-content-secondary">
+                    {sellerListingCount != null && (
+                      <span>
+                        {sellerListingCount} active listing
+                        {sellerListingCount === 1 ? "" : "s"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {sellerBio && (
+                <p className="mt-3 text-sm leading-relaxed text-content-secondary">
+                  {shownSellerBio}
+                  {sellerBioNeedsCollapse && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        onClick={() => setSellerBioExpanded((expanded) => !expanded)}
+                        aria-expanded={sellerBioExpanded}
+                        className="inline font-medium text-primary-600 transition-colors hover:text-orange-500"
+                      >
+                        {sellerBioExpanded ? "Read less" : "Read more"}
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
+
+
+            </section>
           </aside>
         </div>
 
