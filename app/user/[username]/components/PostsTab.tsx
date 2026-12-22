@@ -73,7 +73,7 @@ const PostsTab: React.FC<PostsTabProps> = ({
 }) => {
   if (posts.length === 0) {
     return (
-      <div className="bg-white sm:rounded-2xl shadow-card">
+      <div className="border border-border-subtle bg-white sm:rounded-2xl">
         <EmptyState
           icon={MessageSquare}
           title="No posts yet"

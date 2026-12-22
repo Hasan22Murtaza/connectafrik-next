@@ -29,6 +29,7 @@ import PhotosTab from './components/PhotosTab'
 import FriendsTab from './components/FriendsTab'
 import FriendsSidebar, { type FriendsSection } from '@/features/social/components/FriendsSidebar'
 import { CheckCheckIcon, Fullscreen } from 'lucide-react'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 
 interface PostWithAuthor {
   id: string; content: string
@@ -113,17 +114,15 @@ const ProfileSkeleton = ({
 }: {
   onSectionSelect: (section: FriendsSection) => void;
 }) => (
-  <div className="mx-auto flex min-h-screen gap-6 sm:px-0 px-4 pb-20 sm:pb-8">
-    <aside className="fixed top-[55px] hidden h-[calc(100dvh-73px)]  shrink-0 self-start overflow-y-auto  bg-background  md:block">
-      <FriendsSidebar
-        onSectionSelect={onSectionSelect}
-      />
+  <div className="mx-auto flex min-h-screen gap-6  pb-20 sm:pb-8">
+    <aside className="fixed top-[55px] hidden h-[calc(100dvh-73px)] shrink-0 self-start overflow-y-auto bg-background md:block">
+      <FriendsSidebar activeSection="all" onSectionSelect={onSectionSelect} />
     </aside>
-    <main className="flex-1 max-w-full py-3 sm:py-6 pr-4 md:ml-64">
-      <div >
-        <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
+    <main className="flex-1 max-w-full py-3 px-4 sm:py-6 md:ml-56">
+      <div>
+        <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface">
           <div className="relative h-32 animate-shimmer sm:h-48 lg:h-56">
-            <div className="absolute -bottom-8 left-4 z-10 h-[76px] w-[76px] rounded-2xl border-2 border-white bg-surface-tertiary shadow-card sm:left-5 sm:h-[88px] sm:w-[88px]" />
+            <div className="absolute -bottom-8 left-4 z-10 h-[76px] w-[76px] rounded-2xl border-2 border-white bg-surface-tertiary sm:left-5 sm:h-[88px] sm:w-[88px]" />
           </div>
           <div className="flex flex-col gap-4 px-4 pb-4 pt-10 sm:px-5 sm:pt-12 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0 flex-1 space-y-3">
@@ -156,7 +155,7 @@ const ProfileSkeleton = ({
 
         <div className="mt-4 flex w-full flex-col gap-4 lg:flex-row">
           <div className="hidden w-full lg:block lg:w-[300px] lg:shrink-0">
-            <div className="space-y-3 rounded-2xl bg-surface p-4 shadow-sm">
+            <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
@@ -167,7 +166,7 @@ const ProfileSkeleton = ({
             </div>
           </div>
           <div className="flex-1 space-y-4">
-            <div className="space-y-3 rounded-2xl bg-surface p-4 shadow-sm">
+            <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 animate-shimmer rounded-full bg-surface-tertiary" />
                 <div className="flex-1 space-y-2">
@@ -531,24 +530,24 @@ const UserProfilePage: React.FC = () => {
     if (!canViewProfile(user.id, profile.id, profileVisibility, isMutual)) return
 
     let cancelled = false
-    ;(async () => {
-      try {
-        const res = await apiClient.get<{ count: number; data: MutualFriend[] }>(
-          `/api/friends/mutual/${profile.id}`,
-          { limit: 50 }
-        )
-        if (!cancelled) {
-          setMutualFriendsCount(res.count || 0)
-          setMutualFriends(res.data || [])
+      ; (async () => {
+        try {
+          const res = await apiClient.get<{ count: number; data: MutualFriend[] }>(
+            `/api/friends/mutual/${profile.id}`,
+            { limit: 50 }
+          )
+          if (!cancelled) {
+            setMutualFriendsCount(res.count || 0)
+            setMutualFriends(res.data || [])
+          }
+        } catch (error) {
+          console.error('Mutual friends error:', error)
+          if (!cancelled) {
+            setMutualFriends([])
+            setMutualFriendsCount(0)
+          }
         }
-      } catch (error) {
-        console.error('Mutual friends error:', error)
-        if (!cancelled) {
-          setMutualFriends([])
-          setMutualFriendsCount(0)
-        }
-      }
-    })()
+      })()
 
     return () => { cancelled = true }
   }, [profile?.id, profile?.profile_visibility, user?.id, isMutual])
@@ -775,7 +774,7 @@ const UserProfilePage: React.FC = () => {
 
   if (!profile) return (
     <div className="min-h-screen  flex items-center justify-center p-4">
-      <div className="bg-surface rounded-2xl shadow-card p-8 max-w-md text-center">
+      <div className="max-w-md rounded-2xl border border-border-subtle bg-surface p-8 text-center">
         <div className="w-20 h-20 rounded-full bg-surface-secondary flex items-center justify-center mx-auto mb-5">
           <Users className="w-10 h-10 text-content-tertiary" />
         </div>
@@ -811,7 +810,7 @@ const UserProfilePage: React.FC = () => {
 
   if (!canView) return (
     <div className="min-h-screen  flex items-center justify-center p-4">
-      <div className="bg-surface rounded-2xl shadow-card  p-8 max-w-md text-center">
+      <div className="max-w-md rounded-2xl border border-border-subtle bg-surface p-8 text-center">
         <div className="w-20 h-20 rounded-full bg-surface-tertiary flex items-center justify-center mx-auto mb-6">
           <span className="text-4xl font-bold text-content-tertiary">{profile.full_name?.charAt(0)?.toUpperCase() ?? '?'}</span>
         </div>
@@ -834,17 +833,13 @@ const UserProfilePage: React.FC = () => {
   const btnGray = `${btnBase} bg-surface-secondary text-content hover:bg-surface-hover`
 
   return (
-    <div className="mx-auto flex min-h-screen gap-6 px-4 pb-20 sm:pb-8">
-      {/* Left Sidebar */}
-      <aside className="fixed top-[55px]  hidden h-[calc(100dvh-73px)]  shrink-0 self-start overflow-y-auto  bg-background  py-4 md:block">
-        <FriendsSidebar
-          onSectionSelect={navigateToFriendsSection}
-        />
+    <div className="mx-auto flex min-h-screen gap-6  pb-20 sm:pb-8">
+      <aside className="fixed top-[55px] hidden h-[calc(100dvh-73px)] shrink-0 self-start overflow-y-auto bg-background  md:block">
+        <FriendsSidebar activeSection="all" onSectionSelect={navigateToFriendsSection} />
       </aside>
-
-      <main className="flex-1 max-w-full py-3 sm:py-6 pr-4 md:ml-64">
+      <main className="flex-1 max-w-full py-3 px-4 sm:py-6 md:ml-56">
         <div>
-          <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
+          <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface">
             <div className="relative h-34 bg-gradient-to-br from-orange-200 via-amber-100 to-sky-100 sm:h-48 lg:h-56">
               <div className="absolute inset-0 overflow-hidden">
                 <img
@@ -863,23 +858,17 @@ const UserProfilePage: React.FC = () => {
                 onClick={() => setBannerViewerOpen(true)}
                 aria-label="View cover photo"
                 title="View cover photo"
-                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-gray-400 shadow-sm backdrop-blur-sm transition hover:bg-black/65 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/45 text-gray-400 backdrop-blur-sm transition hover:bg-black/65 focus:outline-none focus:ring-2 focus:ring-gray-400"
               >
                 <Fullscreen className="h-5 w-5" aria-hidden="true" />
               </button>
-              <div className="absolute -bottom-8 left-4 z-10 h-[76px] w-[76px] overflow-hidden rounded-2xl border-2 border-white bg-surface shadow-card sm:left-5 sm:h-[88px] sm:w-[88px]">
-                {profile.avatar_url ? (
-                  <img src={profile.avatar_url} alt={profile.full_name}
-                   className="h-full w-full object-cover" 
-                   onError={(event) => {
-                    event.currentTarget.src = "/assets/images/profile-dp.svg";
-                  }}
-                   />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-primary-100 text-xl font-semibold text-primary-600">
-                    {profile.full_name?.charAt(0).toUpperCase() }
-                  </div>
-                )}
+              <div className="absolute -bottom-8 left-4 z-10 h-[76px] w-[76px] overflow-hidden rounded-2xl border-2 border-white bg-surface sm:left-5 sm:h-[88px] sm:w-[88px]">
+                <UserAvatar
+                  name={profile.full_name}
+                  imageUrl={profile.avatar_url}
+                  className="h-full w-full object-cover font-bold  text-lg sm:text-xl"
+                  roundedClassName="rounded-2xl"
+                />
               </div>
             </div>
 
@@ -896,7 +885,7 @@ const UserProfilePage: React.FC = () => {
                 </button>
               ) : (
                 <>
-                {showFollowBtn && (
+                  {showFollowBtn && (
                     <button
                       onClick={handleFollow}
                       disabled={followLoading}
@@ -930,7 +919,7 @@ const UserProfilePage: React.FC = () => {
                       </summary>
                       <div
                         aria-label="Contact options"
-                        className="absolute right-0 z-30 mt-2 w-40 rounded-lg border border-border bg-surface-elevated p-1.5 shadow-dropdown"
+                        className="absolute right-0 z-30 mt-2 w-40 rounded-lg border border-border bg-surface-elevated p-1.5"
                       >
                         {showMessageBtn && (
                           <button
@@ -974,7 +963,7 @@ const UserProfilePage: React.FC = () => {
                       </div>
                     </details>
                   )}
-                  
+
                 </>
               )}
             </div>
@@ -1005,15 +994,15 @@ const UserProfilePage: React.FC = () => {
                       {bioExpanded || profile.bio.length <= 120
                         ? profile.bio
                         : `${profile.bio.slice(0, 220).trimEnd()}...`}{' '}
-                    {profile.bio.length > 120 && (
-                      <button
-                        type="button"
-                        onClick={() => setBioExpanded((expanded) => !expanded)}
-                        className="whitespace-nowrap text-sm font-medium text-primary-600 underline-offset-2 transition-colors hover:text-primary-700 hover:underline focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary-500"
-                      >
-                        {bioExpanded ? 'Read less' : 'Read more'}
-                      </button>
-                    )}
+                      {profile.bio.length > 120 && (
+                        <button
+                          type="button"
+                          onClick={() => setBioExpanded((expanded) => !expanded)}
+                          className="whitespace-nowrap text-sm font-medium text-primary-600 underline-offset-2 transition-colors hover:text-primary-700 hover:underline focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary-500"
+                        >
+                          {bioExpanded ? 'Read less' : 'Read more'}
+                        </button>
+                      )}
                     </p>
                   </div>
                 )}
@@ -1078,7 +1067,7 @@ const UserProfilePage: React.FC = () => {
           <div className="mt-3 sm:mt-4 w-full flex flex-col lg:flex-row gap-0 sm:gap-4">
 
             <div className={`w-full lg:w-[300px] flex-shrink-0 space-y-2 sm:space-y-4 lg:sticky lg:top-20 lg:self-start ${activeTab === 'posts' ? 'hidden lg:block' : activeTab === 'about' || activeTab === 'photos' || activeTab === 'friends' ? 'hidden lg:block' : ''}`}>
-              <div className="bg-surface sm:rounded-2xl shadow-card p-4">
+              <div className="border border-border-subtle bg-surface sm:rounded-2xl p-4">
                 <h2 className="text-base sm:text-lg font-semibold text-content mb-3">Personal details</h2>
                 {profile.bio && (
                   <div className="mt-1 max-w-2xl">
@@ -1086,15 +1075,15 @@ const UserProfilePage: React.FC = () => {
                       {bioExpanded || profile.bio.length <= 120
                         ? profile.bio
                         : `${profile.bio.slice(0, 120).trimEnd()}...`}{' '}
-                    {profile.bio.length > 120 && (
-                      <button
-                        type="button"
-                        onClick={() => setBioExpanded((expanded) => !expanded)}
-                        className="whitespace-nowrap text-sm font-medium text-primary-600 underline-offset-2 transition-colors hover:text-primary-700 hover:underline focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary-500"
-                      >
-                        {bioExpanded ? 'Read less' : 'Read more'}
-                      </button>
-                    )}
+                      {profile.bio.length > 120 && (
+                        <button
+                          type="button"
+                          onClick={() => setBioExpanded((expanded) => !expanded)}
+                          className="whitespace-nowrap text-sm font-medium text-primary-600 underline-offset-2 transition-colors hover:text-primary-700 hover:underline focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary-500"
+                        >
+                          {bioExpanded ? 'Read less' : 'Read more'}
+                        </button>
+                      )}
                     </p>
                   </div>
                 )}
@@ -1113,7 +1102,7 @@ const UserProfilePage: React.FC = () => {
               </div>
 
               {user && user.id !== profile.id && visibleFields.followersList && mutualFriendsCount > 0 && (
-                <div className="bg-surface sm:rounded-2xl shadow-card p-4">
+                <div className="border border-border-subtle bg-surface sm:rounded-2xl p-4">
                   <h2 className="text-base sm:text-lg font-semibold text-content">Friends</h2>
                   <div className="grid grid-cols-3 gap-2 pt-2">
                     {mutualFriends.slice(0, 6).map((f) => (
@@ -1144,7 +1133,7 @@ const UserProfilePage: React.FC = () => {
               )}
 
               {sidebarPhotos.length > 0 && (
-                <div className="bg-surface sm:rounded-2xl shadow-card p-4">
+                <div className="border border-border-subtle bg-surface sm:rounded-2xl p-4">
                   <div className="flex items-center justify-between mb-3">
                     <h2 className="text-base sm:text-lg font-semibold text-content">Photos</h2>
                     <button onClick={() => setActiveTab('photos')} className="text-sm text-[#F97316] hover:underline font-medium">See all</button>
@@ -1163,7 +1152,7 @@ const UserProfilePage: React.FC = () => {
             <div className="flex-1 min-w-0">
               {activeTab === 'posts' && (
                 postsTabLoading && !postsTabFetched ? (
-                  <div className="bg-surface sm:rounded-2xl shadow-card py-20 flex justify-center">
+                  <div className="flex justify-center rounded-2xl border border-border-subtle bg-surface py-20">
                     <Spinner className="w-8 h-8 text-[#F97316]" />
                   </div>
                 ) : (
@@ -1196,7 +1185,7 @@ const UserProfilePage: React.FC = () => {
 
               {activeTab === 'photos' && (
                 photosTabLoading && !photosTabFetched ? (
-                  <div className="bg-surface sm:rounded-2xl shadow-card py-20 flex justify-center">
+                  <div className="flex justify-center rounded-2xl border border-border-subtle bg-surface py-20">
                     <Spinner className="w-8 h-8 text-[#F97316]" />
                   </div>
                 ) : (
@@ -1206,7 +1195,7 @@ const UserProfilePage: React.FC = () => {
 
               {activeTab === 'friends' && (
                 friendsTabLoading && !friendsTabFetched ? (
-                  <div className="bg-surface sm:rounded-2xl shadow-card py-20 flex justify-center">
+                  <div className="flex justify-center rounded-2xl border border-border-subtle bg-surface py-20">
                     <Spinner className="w-8 h-8 text-[#F97316]" />
                   </div>
                 ) : (
@@ -1221,7 +1210,6 @@ const UserProfilePage: React.FC = () => {
           </div>
         </div>
       </main>
-
       {shareModalState.open && shareModalState.postId && (
         <ShareModal
           isOpen={shareModalState.open}
@@ -1254,7 +1242,7 @@ const UserProfilePage: React.FC = () => {
               if (event.currentTarget.src.endsWith("/assets/images/no-cover.svg")) return;
               event.currentTarget.src = "/assets/images/no-cover.svg";
             }}
-            className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
+            className="max-h-full max-w-full rounded-lg border border-white/20 object-contain"
             onClick={(event) => event.stopPropagation()}
           />
         </div>

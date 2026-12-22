@@ -39,9 +39,11 @@ function DetailRow({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex justify-between items-start gap-4 py-2.5 border-b border-gray-50 last:border-0">
-      <span className="text-sm text-gray-500 shrink-0">{label}</span>
-      <span className="text-sm font-medium text-gray-900 text-right">{value}</span>
+    <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-start gap-3 border-b border-gray-100 py-3 last:border-0 sm:gap-4">
+      <span className="text-sm text-gray-500">{label}</span>
+      <span className="min-w-0 break-words text-right text-sm font-medium text-gray-900">
+        {value}
+      </span>
     </div>
   );
 }
@@ -130,7 +132,7 @@ export default function AdminUserDetailPage() {
 
   if (error || !user) {
     return (
-      <div className="max-w-6xl mx-auto">
+      <div className="mx-auto min-w-0 max-w-6xl">
         <AdminErrorState
           title="User not found"
           message="This profile may have been removed or you may not have access."
@@ -145,7 +147,7 @@ export default function AdminUserDetailPage() {
     .join(", ");
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto min-w-0 max-w-6xl">
       <div className="mb-4">
         <Link
           href="/admin/users"
@@ -190,10 +192,10 @@ export default function AdminUserDetailPage() {
               <img
                 src={user.avatar_url}
                 alt={user.full_name}
-                className="w-24 h-24 rounded-full object-cover ring-4 ring-primary-50 shadow-md mb-4"
+                className="mb-4 h-20 w-20 rounded-full object-cover ring-4 ring-primary-50 sm:h-24 sm:w-24"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-primary-50 flex items-center justify-center ring-4 ring-primary-50 shadow-md mb-4">
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary-50 ring-4 ring-primary-50 sm:h-24 sm:w-24">
                 <span className="text-3xl font-bold text-primary-600">
                   {user.full_name?.charAt(0) || user.username?.charAt(0) || "?"}
                 </span>
@@ -205,7 +207,7 @@ export default function AdminUserDetailPage() {
 
             <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
               {user.is_verified && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
                   <BadgeCheck className="w-3 h-3" aria-hidden="true" />
                   Verified
                 </span>
@@ -214,7 +216,7 @@ export default function AdminUserDetailPage() {
             </div>
 
             {user.bio && (
-              <p className="text-sm text-gray-600 leading-relaxed border-t border-gray-100 pt-4 w-full">
+              <p className="w-full border-t border-gray-100 pt-4 text-sm leading-relaxed text-gray-600">
                 {user.bio}
               </p>
             )}
@@ -226,21 +228,21 @@ export default function AdminUserDetailPage() {
             <h3 className="text-sm font-semibold text-gray-900 mb-3">Contact & Location</h3>
             <div className="space-y-1">
               {user.email && (
-                <div className="flex items-center gap-2 text-sm text-gray-600 py-1">
+                <div className="flex min-w-0 items-center gap-2 py-1 text-sm text-gray-600">
                   <Mail className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
-                  <span className="truncate">{user.email}</span>
+                  <span className="min-w-0 break-all">{user.email}</span>
                 </div>
               )}
               {user.phone_number && (
-                <div className="flex items-center gap-2 text-sm text-gray-600 py-1">
+                <div className="flex min-w-0 items-center gap-2 py-1 text-sm text-gray-600">
                   <Phone className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
-                  <span>{user.phone_number}</span>
+                  <span className="min-w-0 break-words">{user.phone_number}</span>
                 </div>
               )}
               {location && (
-                <div className="flex items-center gap-2 text-sm text-gray-600 py-1">
+                <div className="flex min-w-0 items-center gap-2 py-1 text-sm text-gray-600">
                   <MapPin className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
-                  <span>{location}</span>
+                  <span className="min-w-0 break-words">{location}</span>
                 </div>
               )}
               {!user.email && !user.phone_number && !location && (
@@ -271,7 +273,7 @@ export default function AdminUserDetailPage() {
         </div>
       </div>
 
-      <div className={`${AP.card} ${AP.cardPadding} border-red-100`}>
+      <div className={`${AP.card} ${AP.cardPadding} border-red-200`}>
         <h3 className="text-sm font-semibold text-red-700 mb-1 flex items-center gap-2">
           <UserX className="w-4 h-4" aria-hidden="true" />
           Account actions
@@ -286,7 +288,7 @@ export default function AdminUserDetailPage() {
               type="button"
               onClick={() => setConfirmAction("unsuspend")}
               disabled={actionLoading}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl text-sm font-medium hover:bg-green-700 active:scale-[0.98] transition-all disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-green-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 active:scale-[0.98] disabled:opacity-50 sm:px-4"
             >
               <ShieldOff className="w-4 h-4" aria-hidden="true" />
               Reactivate account
@@ -296,7 +298,7 @@ export default function AdminUserDetailPage() {
               type="button"
               onClick={() => setConfirmAction("suspend")}
               disabled={actionLoading}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 text-white rounded-xl text-sm font-medium hover:bg-amber-700 active:scale-[0.98] transition-all disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-amber-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-700 active:scale-[0.98] disabled:opacity-50 sm:px-4"
             >
               <UserX className="w-4 h-4" aria-hidden="true" />
               Suspend account
@@ -306,7 +308,7 @@ export default function AdminUserDetailPage() {
             type="button"
             onClick={() => setConfirmAction("delete")}
             disabled={actionLoading}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 active:scale-[0.98] transition-all disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 active:scale-[0.98] disabled:opacity-50 sm:px-4"
           >
             <Trash2 className="w-4 h-4" aria-hidden="true" />
             Delete user
@@ -315,8 +317,8 @@ export default function AdminUserDetailPage() {
       </div>
 
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className={`${AP.card} shadow-2xl w-full max-w-md p-6`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className={`${AP.card} w-full max-w-md p-4 sm:p-6`}>
             <h2 className="font-semibold text-lg mb-1">
               {confirmAction === "suspend" && "Suspend user"}
               {confirmAction === "unsuspend" && "Reactivate user"}
@@ -335,7 +337,7 @@ export default function AdminUserDetailPage() {
                 type="button"
                 onClick={handleConfirmAction}
                 disabled={actionLoading}
-                className={`flex-1 px-4 py-2 text-white rounded-xl text-sm font-medium active:scale-[0.98] transition-all disabled:opacity-50 ${
+                className={`min-h-10 flex-1 rounded-xl px-4 py-2 text-sm font-medium text-white transition-colors active:scale-[0.98] disabled:opacity-50 ${
                   confirmAction === "delete"
                     ? "bg-red-600 hover:bg-red-700"
                     : confirmAction === "suspend"
@@ -349,7 +351,7 @@ export default function AdminUserDetailPage() {
                 type="button"
                 onClick={() => setConfirmAction(null)}
                 disabled={actionLoading}
-                className={AP.btnSecondary}
+                className={`${AP.btnSecondary} min-h-10`}
               >
                 Cancel
               </button>
