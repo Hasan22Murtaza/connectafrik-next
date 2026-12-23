@@ -976,7 +976,7 @@ const ProductDetailPage: React.FC = () => {
                   {shownSellerBio}
                   {sellerBioNeedsCollapse && (
                     <>
-                      {" "}
+                      
                       <button
                         type="button"
                         onClick={() => setSellerBioExpanded((expanded) => !expanded)}

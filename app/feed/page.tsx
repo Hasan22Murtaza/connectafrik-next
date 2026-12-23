@@ -22,6 +22,8 @@ import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
 import { SmartInfiniteScroll } from '@/shared/components/ui/SmartInfiniteScroll'
 import type { PostCategory } from '@/shared/constants/postCategories'
 import FeedDiscoverFilters, { type FeedCategoryFilter } from '@/features/social/components/FeedDiscoverFilters'
+import { ArrowBigDown } from 'lucide-react'
+import { FaAngleDown } from 'react-icons/fa'
 
 const FeedPage: React.FC = () => {
   const { user, loading: authLoading } = useAuth()
@@ -91,7 +93,7 @@ const FeedPage: React.FC = () => {
     }
     return true
   }, [posts, toggleLike, user?.id])
- 
+
 
   const handleComment = useCallback((postId: string) => {
     const post = posts.find(p => p.id === postId)
@@ -330,10 +332,16 @@ const FeedPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setFiltersOpen((open) => !open)}
-                    className="btn-primary shrink-0 px-3 py-1.5 text-xs sm:text-sm"
+                    className="btn-primary shrink-0 px-3 !py-2.5 text-xs sm:text-sm !rounded-full"
                     aria-expanded={filtersOpen}
                   >
                     Discover More
+                    {filtersOpen ?
+                      <FaAngleDown className="ml-1 h-4 w-4" />
+                      :
+                      <FaAngleDown
+                        className="ml-1 h-4 w-4 rotate-180 transform" />
+                    }
                   </button>
                 </div>
                 {discoverFilters}

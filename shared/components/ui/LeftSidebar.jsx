@@ -56,20 +56,20 @@ function isPathActive(pathname, to) {
 }
 
 function readStoredMode() {
-  if (typeof window === "undefined") return "collapsed";
+  if (typeof window === "undefined") return "expanded";
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === "expanded" || raw === "collapsed" || raw === "hover") return raw;
   } catch {
     /* ignore */
   }
-  return "collapsed";
+  return "expanded";
 }
 
 const LeftSidebar = () => {
   const pathname = usePathname();
   const { unreadMessages, callBadgeCount } = useHeaderInboxCounts();
-  const [mode, setMode] = useState(/** @type {SidebarMode} */ ("collapsed"));
+  const [mode, setMode] = useState(/** @type {SidebarMode} */ ("expanded"));
   const [hydrated, setHydrated] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [controlOpen, setControlOpen] = useState(false);

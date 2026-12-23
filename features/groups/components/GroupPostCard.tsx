@@ -16,6 +16,7 @@ import { getPostBackgroundPreset } from '@/features/social/constants/postBackgro
 import { canModerateGroupContent, type GroupPostModerationAction } from '@/lib/groups/roles'
 import { POST_REPORT_REASON_OPTIONS, type PostReportReason } from '@/lib/reports/types'
 import { apiClient } from '@/lib/api-client'
+import { supabase } from '@/lib/supabase'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
 import toast from 'react-hot-toast'
 import { isBunnyStreamVideoUrl, isImageMediaUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
@@ -226,8 +227,37 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const [reportReason, setReportReason] = useState<PostReportReason>('spam_or_misleading')
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [commentsCount, setCommentsCount] = useState(post.comments_count)
   const postOptionsMenuId = React.useId()
   const menuRef = React.useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setCommentsCount(post.comments_count)
+  }, [post.id, post.comments_count])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`group-post-comments-count:${post.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'group_posts',
+          filter: `id=eq.${post.id}`,
+        },
+        (payload) => {
+          if (typeof payload.new.comments_count === 'number') {
+            setCommentsCount(payload.new.comments_count)
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [post.id])
 
   // Fetch reactions with user data
   const {
@@ -653,7 +683,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       <PostEngagement
         reactionGroups={getReactionGroups()}
         totalReactionCount={prefetchedReactionGroups ? (prefetchedTotalReactionCount ?? 0) : reactions.totalCount}
-        commentsCount={post.comments_count}
+        commentsCount={commentsCount}
         sharesCount={post.shares_count ?? 0}
         onLike={(emoji) => onEmojiReaction
           ? onEmojiReaction(post.id, emoji || '👍')

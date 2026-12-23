@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { apiClient, ApiError } from '@/lib/api-client'
 import type { PostVisibility, ProfileVisibilityLevel } from '@/shared/types'
 import type { PostCategory } from '@/shared/constants/postCategories'
+import { useRealtimePosts } from '@/shared/hooks/useRealtime'
 
 const PAGE_SIZE = 10
 
@@ -114,6 +115,20 @@ export const usePosts = (category?: string) => {
   const hasMoreRef = useRef(true)
   const loadingRef = useRef(true)
   const loadingMoreRef = useRef(false)
+
+  const handleRealtimePostUpdate = useCallback((updatedPost: { id?: string; shares_count?: number }) => {
+    const sharesCount = updatedPost.shares_count
+    if (!updatedPost.id || typeof sharesCount !== 'number') return
+
+    setPosts((prev) => prev.map((post) =>
+      post.id === updatedPost.id
+        ? { ...post, shares_count: sharesCount }
+        : post
+    ))
+  }, [])
+  const ignoreRealtimeNewPost = useCallback(() => {}, [])
+
+  useRealtimePosts(ignoreRealtimeNewPost, handleRealtimePostUpdate)
 
   hasMoreRef.current = hasMore
   loadingRef.current = loading
