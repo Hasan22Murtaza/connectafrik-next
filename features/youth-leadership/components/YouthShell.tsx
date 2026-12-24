@@ -23,18 +23,18 @@ export default function YouthShell({
 }) {
   return (
     <div className={YOUTH_PAGE_SHELL} data-tour="youth-page">
-      <div className="mb-6 space-y-4" data-tour="youth-page-header">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-5 space-y-5 sm:mb-7" data-tour="youth-page-header">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
               {title ? (
-                <h1 className="text-xl font-semibold tracking-tight text-content sm:text-2xl">
+                <h1 className="text-2xl font-semibold tracking-tight text-content sm:text-3xl">
                   {title}
                 </h1>
               ) : null}
             </div>
             {subtitle ? (
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-content-secondary">
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-content-secondary sm:text-base">
                 {subtitle}
               </p>
             ) : null}

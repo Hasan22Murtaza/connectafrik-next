@@ -69,7 +69,7 @@ export default function YouthFilterDrawer({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className={`absolute inset-y-0 right-0 flex h-[100dvh] w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl transition-transform duration-200 ease-out ${
+          className={`absolute inset-y-0 right-0 flex h-[100dvh] w-full max-w-md flex-col border-l border-border bg-surface transition-transform duration-200 ease-out ${
             visible ? 'translate-x-0' : 'translate-x-full'
           }`}
         >

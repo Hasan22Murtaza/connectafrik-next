@@ -31,7 +31,7 @@ export default function ProgramCard({ program }: { program: YouthProgram }) {
       href={`/youth-leadership/programs/${program.id}`}
       className={`${YOUTH_CARD_INTERACTIVE} group flex h-full flex-col`}
     >
-      <h3 className="text-[0.98rem] font-semibold leading-snug tracking-tight text-content transition group-hover:text-primary">
+      <h3 className="text-[0.98rem] font-semibold leading-snug tracking-tight text-content">
         {program.title}
       </h3>
 

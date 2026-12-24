@@ -70,13 +70,13 @@ export const YOUTH_GUARDIAN_TABS = [
 ] as const
 
 export const YOUTH_PAGE_SHELL =
-  'mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8'
+  'mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8'
 
 export const YOUTH_CARD =
-  'rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+  'rounded-2xl border border-border bg-surface p-4 sm:p-5'
 
 export const YOUTH_CARD_INTERACTIVE =
-  'rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30'
+  'rounded-2xl border border-border bg-surface p-4 transition-colors sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30'
 
 export const YOUTH_SECTION_TITLE =
   'text-base font-semibold tracking-tight text-content sm:text-lg'

@@ -99,7 +99,7 @@ export default function ApplicationsPanel() {
           title="No applications yet"
           description="Browse published programs and submit your first application."
           action={
-            <Link href="/youth-leadership" className="btn-primary">
+            <Link href="/youth-leadership" className="btn-primary hover:!shadow-none">
               Discover programs
             </Link>
           }

@@ -137,9 +137,9 @@ export default function DiscoverProgramsPanel() {
 
   return (
     <>
-      <section className="mb-6 space-y-3">
+      <section className="mb-7 space-y-4">
         <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-2.5"
           onSubmit={(e) => {
             e.preventDefault()
             setSearch(searchInput.trim())
@@ -152,21 +152,21 @@ export default function DiscoverProgramsPanel() {
               aria-hidden
             />
             <input
-              className="h-11 w-full rounded-xl border border-border/80 bg-surface pl-10 pr-3 text-sm text-content outline-none transition placeholder:text-content-tertiary shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:border-border focus:ring-0"
+              className="h-11 w-full rounded-xl border border-border bg-surface pl-10 pr-3 text-sm text-content outline-none transition-colors placeholder:text-content-tertiary focus:border-primary focus:ring-2 focus:ring-primary/15"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search programs, skills, or organizations…"
             />
           </label>
 
-          <div className="flex items-center gap-2 sm:ml-auto">
-            <button type="submit" className="btn-primary h-11 shrink-0 px-5">
+          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+            <button type="submit" className="btn-primary h-11 flex-1 px-5 hover:!shadow-none sm:flex-none">
               Explore
             </button>
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              className="relative inline-flex h-11 items-center gap-2 rounded-xl border border-border/80 bg-surface px-3.5 text-sm font-medium text-content shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-primary/40 hover:text-primary"
+              className="relative inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-sm font-medium text-content transition-colors hover:border-primary/40 hover:text-primary"
               aria-expanded={filtersOpen}
               aria-controls="youth-filters-drawer"
             >
@@ -214,18 +214,18 @@ export default function DiscoverProgramsPanel() {
         <label className="sr-only" htmlFor="youth-sort">
           Sort
         </label>
-        <select
-          id="youth-sort"
-          className="h-9 rounded-lg border border-border/80 bg-surface px-3 text-xs font-medium text-content outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+       <select
+  id="youth-sort"
+  className="h-9 rounded-lg border border-border/80 bg-surface  text-xs font-medium text-content outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+  value={sort}
+  onChange={(e) => setSort(e.target.value)}
+>
+  {SORTS.map((s) => (
+    <option key={s.value} value={s.value}>
+      {s.label}
+    </option>
+  ))}
+</select>
       </YouthSectionHeader>
 
       {loading ? (
@@ -235,13 +235,13 @@ export default function DiscoverProgramsPanel() {
           title="No programs found"
           description="Try adjusting filters, or check back later when organizations publish new opportunities."
           action={
-            <button type="button" className="btn-secondary" onClick={resetFilters}>
+            <button type="button" className="btn-secondary hover:!shadow-none" onClick={resetFilters}>
               Clear filters
             </button>
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {programs.map((program) => (
             <ProgramCard key={program.id} program={program} />
           ))}
@@ -254,12 +254,12 @@ export default function DiscoverProgramsPanel() {
         onClose={() => setFiltersOpen(false)}
         footer={
           <>
-            <button type="button" className="btn-secondary" onClick={resetFilters}>
+            <button type="button" className="btn-secondary hover:!shadow-none" onClick={resetFilters}>
               Reset
             </button>
             <button
               type="button"
-              className="btn-primary"
+              className="btn-primary hover:!shadow-none"
               onClick={() => setFiltersOpen(false)}
             >
               Show results

@@ -16,7 +16,7 @@ export default function YouthHubTabs({
 }) {
   return (
     <div
-      className="flex flex-wrap gap-2"
+      className="flex flex-wrap gap-1.5 border-b border-border pb-2 sm:gap-2"
       role="tablist"
       aria-label="Section views"
     >
@@ -31,8 +31,8 @@ export default function YouthHubTabs({
             onClick={() => onChange(tab.id)}
             className={
               active
-                ? 'rounded-full bg-surface-tertiary px-3.5 py-1.5 text-sm font-semibold text-content'
-                : 'rounded-full px-3.5 py-1.5 text-sm font-medium text-content-secondary transition hover:bg-surface-secondary/80 hover:text-content'
+                ? 'rounded-lg bg-surface-secondary px-3.5 py-2 text-sm font-semibold text-content'
+                : 'rounded-lg px-3.5 py-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-secondary/70 hover:text-content'
             }
           >
             {tab.label}
