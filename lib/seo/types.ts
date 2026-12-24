@@ -10,6 +10,7 @@ export type SeoPageType =
   | 'groupPost'
   | 'reel'
   | 'product'
+  | 'marketplace'
 
 export interface SeoAuthor {
   name: string
@@ -48,6 +49,11 @@ export interface SeoInput {
     url: string
     durationSeconds?: number
     thumbnailUrl?: string
+  }
+  offer?: {
+    price?: number | null
+    currency?: string | null
+    available?: boolean
   }
 }
 
@@ -105,6 +111,41 @@ export interface PublicGroupPostSeo {
     avatar_url: string | null
   } | null
   group: PublicGroupSeo
+}
+
+export interface PublicProfileSeo {
+  id: string
+  username: string | null
+  full_name: string | null
+  avatar_url: string | null
+  banner_image: string | null
+  bio: string | null
+  country: string | null
+  profile_visibility: string | null
+  post_visibility: string | null
+  show_location: boolean | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface PublicProductSeo {
+  id: string
+  title: string
+  description: string | null
+  price: number | null
+  currency: string | null
+  category: string | null
+  condition: string | null
+  location: string | null
+  country: string | null
+  images: string[] | null
+  is_available: boolean
+  created_at: string
+  updated_at: string | null
+  seller: {
+    username: string | null
+    full_name: string | null
+  } | null
 }
 
 export interface PublicReelSeo {

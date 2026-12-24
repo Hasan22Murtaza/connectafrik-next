@@ -114,6 +114,43 @@ export function generateJsonLd(input: SeoInput): Record<string, unknown>[] {
     })
   }
 
+  if (input.type === 'profile') {
+    nodes.push({
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      name: input.title,
+      description: input.description,
+      url: canonical,
+      mainEntity: {
+        '@type': 'Person',
+        name: input.title,
+        url: canonical,
+        ...(input.image?.url ? { image: absolute(input.image.url) } : {}),
+      },
+    })
+  }
+
+  if (input.type === 'product') {
+    nodes.push({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: input.title,
+      description: input.description,
+      url: canonical,
+      ...(input.image?.url ? { image: [absolute(input.image.url)] } : {}),
+      offers: {
+        '@type': 'Offer',
+        url: canonical,
+        availability:
+          input.offer?.available === false
+            ? 'https://schema.org/OutOfStock'
+            : 'https://schema.org/InStock',
+        ...(input.offer?.price != null ? { price: input.offer.price } : {}),
+        ...(input.offer?.currency ? { priceCurrency: input.offer.currency } : {}),
+      },
+    })
+  }
+
   if (input.type === 'group') {
     nodes.push({
       '@context': 'https://schema.org',

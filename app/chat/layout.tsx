@@ -1,19 +1,12 @@
-"use client";
+import { getNoIndexMetadata } from '@/lib/seo'
+import ChatLayoutClient from './ChatLayoutClient'
 
-import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import ChatPageView from "@/features/chat/components/ChatPageView";
+export const metadata = getNoIndexMetadata('Messages')
 
-export default function ChatLayout({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const parts = pathname.split("/").filter(Boolean);
-  const selectedThreadId =
-    parts[0] === "chat" && parts[1] ? decodeURIComponent(parts[1]) : undefined;
-
-  return (
-    <div className="">
-      <ChatPageView selectedThreadId={selectedThreadId} />
-      {children}
-    </div>
-  );
+export default function ChatLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return <ChatLayoutClient>{children}</ChatLayoutClient>
 }

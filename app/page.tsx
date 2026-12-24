@@ -307,6 +307,8 @@ const Home: React.FC = () => {
             alt=""
             className="h-full w-full object-cover object-center"
             loading="eager"
+            fetchPriority="high"
+            decoding="async"
             aria-hidden="true"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#FBF6EF]/95 via-[#FBF6EF]/75 to-[#FBF6EF]/35 sm:via-[#FBF6EF]/70 sm:to-transparent" />
@@ -431,6 +433,9 @@ const Home: React.FC = () => {
                       src={avatars.daniel}
                       alt="Daniel Carter"
                       className="h-10 w-10 rounded-full object-cover"
+                      width={40}
+                      height={40}
+                      decoding="async"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-[#111827] dark:text-slate-100">

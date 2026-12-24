@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/post/', '/groups/', '/reels/'],
+        allow: ['/', '/post/', '/groups/', '/reels/', '/user/', '/marketplace', '/marketplace/'],
         disallow: [
           '/api/',
           '/admin',
@@ -33,9 +33,15 @@ export default function robots(): MetadataRoute.Robots {
           '/call/',
           '/stories/',
           '/my-orders',
+          '/family-circle',
+          '/global-hub',
+          '/youth-leadership',
+          '/api-docs',
+          '/open',
           '/marketplace/selling',
           '/marketplace/buying',
           '/marketplace/disputes',
+          '/marketplace/*/checkout',
           '/groups/create',
           '/groups/*/edit',
           '/reels/foryou',
@@ -43,7 +49,6 @@ export default function robots(): MetadataRoute.Robots {
           '/reels/following',
           '/reels/my-videos',
           '/reels/create',
-          '/user/',
         ],
       },
     ],

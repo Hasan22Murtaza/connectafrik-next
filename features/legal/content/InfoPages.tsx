@@ -33,21 +33,30 @@ export function CookiePolicy() {
         </p>
       </section>
       <section>
-        <h2>2. Advertising</h2>
+        <h2>2. Analytics cookies</h2>
+        <p>
+          If analytics is enabled, CribsTalk may use Google Analytics or Google Tag Manager to
+          understand how the product is used. These cookies load only after you allow analytics.
+          We do not send names, email addresses, phone numbers, or message content to analytics.
+        </p>
+      </section>
+      <section>
+        <h2>3. Advertising</h2>
         <p>
           We do not sell personal information. If we use cookies for personalized advertising, we
           will ask for consent where the law requires it. You can read more in the Privacy Policy.
         </p>
       </section>
       <section>
-        <h2>3. Your choices</h2>
+        <h2>4. Your choices</h2>
         <p>
-          You can control cookies in your browser. Blocking essential cookies will break sign-in.
-          Account privacy choices are in <Link href="/profile?tab=privacy">Privacy settings</Link>.
+          You can allow or decline analytics cookies in the consent banner, and control cookies in
+          your browser. Blocking essential cookies will break sign-in. Account privacy choices are
+          in <Link href="/profile?tab=privacy">Privacy settings</Link>.
         </p>
       </section>
       <section>
-        <h2>4. Contact</h2>
+        <h2>5. Contact</h2>
         <p>
           Questions: <a href="mailto:privacy@alloradigitalgroup.com">privacy@alloradigitalgroup.com</a>
         </p>

@@ -55,3 +55,21 @@ export function getSeoSiteUrl(): string {
 export function getSeoMetadataBase(): URL {
   return new URL(`${getSeoSiteUrl()}/`)
 }
+
+export function getGoogleSiteVerification(): string | undefined {
+  const value = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim()
+  return value || undefined
+}
+
+export function getTwitterSiteHandle(): string | undefined {
+  const explicit = process.env.NEXT_PUBLIC_TWITTER_SITE?.trim()
+  if (explicit) return explicit.startsWith('@') ? explicit : `@${explicit}`
+  const xUrl = process.env.NEXT_PUBLIC_SOCIAL_X_URL?.trim()
+  if (!xUrl) return undefined
+  try {
+    const handle = new URL(xUrl).pathname.split('/').filter(Boolean)[0]
+    return handle ? `@${handle.replace(/^@/, '')}` : undefined
+  } catch {
+    return undefined
+  }
+}

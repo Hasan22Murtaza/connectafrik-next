@@ -29,6 +29,7 @@ import toast from "react-hot-toast";
 import ReportListingModal from "@/features/marketplace/components/ReportListingModal";
 import { recordRecentlyViewed } from "@/features/marketplace/utils/recentlyViewed";
 import { startMarketplaceConversation } from "@/features/marketplace/services/marketplaceInboxService";
+import { trackEvent } from "@/lib/analytics/events";
 import { buildMarketplaceSeedThread } from "@/features/marketplace/utils/marketplaceChatThread";
 import {
   formatProductLocation,
@@ -101,6 +102,9 @@ const ProductDetailPage: React.FC = () => {
       const res = await apiClient.get<{ data: Product }>(`/api/marketplace/${id}`);
       const productData = res.data;
       setProduct(productData);
+      if (productData?.id) {
+        trackEvent("marketplace_view", { item_id: productData.id, content_type: "listing" });
+      }
       setIsSaved(!!productData.is_saved);
       recordRecentlyViewed(productData);
       setSelectedImage(0);

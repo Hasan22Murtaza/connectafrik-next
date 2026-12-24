@@ -46,3 +46,28 @@ export function isIndexableReel(input: { is_public?: boolean; is_deleted?: boole
   if (input.is_deleted) return false
   return input.is_public === true
 }
+
+export function isPublicProfileVisibility(visibility: string | null | undefined): boolean {
+  if (!visibility) return true
+  return visibility === 'public' || visibility === 'everyone'
+}
+
+export function isIndexableProfile(input: {
+  profile_visibility?: string | null
+}): boolean {
+  return isPublicProfileVisibility(input.profile_visibility)
+}
+
+export function isIndexableProduct(input: { is_available?: boolean | null; title?: string | null }): boolean {
+  if (input.is_available === false) return false
+  return Boolean(input.title?.trim())
+}
+
+export function isIndexablePostContent(input: {
+  content?: string | null
+  media_urls?: string[] | null
+}): boolean {
+  const text = (input.content ?? '').replace(/\s+/g, ' ').trim()
+  if (text.length >= 8) return true
+  return Boolean(input.media_urls?.length)
+}

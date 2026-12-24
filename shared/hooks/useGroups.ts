@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import { Group, GroupMembership } from '@/shared/types'
 import toast from 'react-hot-toast'
+import { trackEvent } from '@/lib/analytics/events'
 
 const groupsCache = new Map<string, Group[]>()
 const managedGroupsCache = new Map<string, Group[]>()
@@ -186,6 +187,7 @@ export const useGroups = () => {
         toast.success('Join request sent. Waiting for approval.')
       } else {
         toast.success('Joined group successfully!')
+        trackEvent('join_group', { item_id: groupId })
       }
 
       updateGroups(prev =>

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getPostAuthRedirect } from '@/lib/auth/postAuthRedirect'
+import { trackEvent } from '@/lib/analytics/events'
 
 function AuthCallbackContent() {
   const searchParams = useSearchParams()
@@ -84,6 +85,7 @@ function AuthCallbackContent() {
         (data.session?.user?.app_metadata?.platform_role as string | undefined) ??
         (data.session?.user?.user_metadata?.platform_role as string | undefined)
 
+      trackEvent('login', { method: 'oauth' })
       const redirectTo = getPostAuthRedirect(platformRole, redirectParam)
       window.location.replace(redirectTo)
     }

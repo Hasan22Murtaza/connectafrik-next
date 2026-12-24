@@ -5,12 +5,17 @@ import { pickMediaImage } from './openGraph'
 import {
   isIndexableGroup,
   isIndexableGroupPost,
+  isIndexablePostContent,
+  isIndexableProduct,
+  isIndexableProfile,
   isIndexableReel,
   isPublicPostVisibility,
 } from './robots-policy'
 import type {
   PublicGroupPostSeo,
   PublicGroupSeo,
+  PublicProductSeo,
+  PublicProfileSeo,
   PublicReelSeo,
   PublicPostSeo,
   SeoInput,
@@ -19,24 +24,39 @@ import type { Metadata } from 'next'
 
 function authorPath(username: string | null | undefined): string | undefined {
   if (!username) return undefined
-  return `/user/${username}`
+  return `/user/${encodeURIComponent(username)}`
+}
+
+function getPostHeadline(post: PublicPostSeo): { title: string; description: string; authorName: string } {
+  const authorName = displayName(post.author)
+  const snippet = truncatePlainText(post.content)
+  const headline = snippet
+    ? snippet.length > 55
+      ? `${snippet.slice(0, 52).trimEnd()}…`
+      : snippet
+    : `Post by ${authorName}`
+  return {
+    title: snippet ? `${headline} | ${authorName}` : headline,
+    description: snippet || `Post by ${authorName} on CribsTalk.`,
+    authorName,
+  }
 }
 
 export function getPostMetadata(post: PublicPostSeo): Metadata {
-  const authorName = displayName(post.author)
-  const snippet = truncatePlainText(post.content) || `A post by ${authorName} on CribsTalk`
-  const title = snippet.length > 55 ? `${snippet.slice(0, 52).trimEnd()}…` : snippet
-  const indexable = isPublicPostVisibility(post.visibility ?? post.author?.post_visibility)
+  const { title, description, authorName } = getPostHeadline(post)
+  const indexable =
+    isPublicPostVisibility(post.visibility ?? post.author?.post_visibility) &&
+    isIndexablePostContent(post)
   const image = {
     url: `${getSeoSiteUrl()}${seoPaths.post(post.id)}/opengraph-image`,
-    alt: `${title} | ${authorName}`,
+    alt: title,
     width: 1200,
     height: 630,
   }
   const tags = (post.tags ?? []).filter(Boolean)
   const input: SeoInput = {
-    title: `${title} | ${authorName}`,
-    description: snippet,
+    title,
+    description,
     path: seoPaths.post(post.id),
     type: 'article',
     indexable,
@@ -158,15 +178,17 @@ export function getReelMetadata(reel: PublicReelSeo): Metadata {
 }
 
 export function getPostSeoInput(post: PublicPostSeo): SeoInput {
-  const meta = getPostMetadata(post)
+  const { title, description, authorName } = getPostHeadline(post)
   return {
-    title: String(meta.title ?? ''),
-    description: String(meta.description ?? ''),
+    title,
+    description,
     path: seoPaths.post(post.id),
     type: 'article',
-    indexable: isPublicPostVisibility(post.visibility ?? post.author?.post_visibility),
+    indexable:
+      isPublicPostVisibility(post.visibility ?? post.author?.post_visibility) &&
+      isIndexablePostContent(post),
     image: pickMediaImage(post.media_urls, post.media_type),
-    author: { name: displayName(post.author), url: authorPath(post.author?.username) },
+    author: { name: authorName, url: authorPath(post.author?.username) },
     publishedTime: post.created_at,
     modifiedTime: post.updated_at || post.created_at,
     section: post.category || 'general',
@@ -246,6 +268,124 @@ export function getReelSeoInput(reel: PublicReelSeo): SeoInput {
           thumbnailUrl: reel.thumbnail_url ?? undefined,
         }
       : undefined,
+  }
+}
+
+export function getMarketplaceMetadata(): Metadata {
+  return getPageMetadata({
+    title: 'TradeHub',
+    description:
+      'Browse public TradeHub listings on CribsTalk. Discover items for sale from people and communities around the world.',
+    path: seoPaths.marketplace(),
+    type: 'marketplace',
+    indexable: true,
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'TradeHub', path: seoPaths.marketplace() },
+    ],
+  })
+}
+
+export function getProfileMetadata(profile: PublicProfileSeo): Metadata {
+  const name = displayName(profile)
+  const handle = profile.username?.trim()
+  const indexable = isIndexableProfile(profile)
+  const bio = truncatePlainText(profile.bio)
+  const location =
+    profile.show_location !== false && profile.country?.trim()
+      ? profile.country.trim()
+      : null
+  const description =
+    bio ||
+    `${name}${handle ? ` (@${handle})` : ''} on CribsTalk${location ? ` · ${location}` : ''}.`
+  const image = profile.banner_image
+    ? { url: profile.banner_image, alt: `${name} on CribsTalk` }
+    : profile.avatar_url
+      ? { url: profile.avatar_url, alt: `${name} on CribsTalk` }
+      : null
+
+  return getPageMetadata({
+    title: handle ? `${name} (@${handle})` : name,
+    description,
+    path: seoPaths.profile(profile.id),
+    type: 'profile',
+    indexable,
+    image,
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name, path: seoPaths.profile(profile.id) },
+    ],
+  })
+}
+
+export function getProductMetadata(product: PublicProductSeo): Metadata {
+  const indexable = isIndexableProduct(product)
+  const title = truncatePlainText(product.title, 70) || 'TradeHub listing'
+  const price =
+    product.price != null && product.currency
+      ? `${product.currency} ${product.price}`
+      : null
+  const description =
+    truncatePlainText(product.description) ||
+    `${title}${price ? ` · ${price}` : ''} on CribsTalk TradeHub.`
+  const imageUrl = product.images?.find(Boolean)
+
+  return getPageMetadata({
+    title,
+    description,
+    path: seoPaths.listing(product.id),
+    type: 'product',
+    indexable,
+    keywords: [product.category, product.condition, product.country].filter(Boolean) as string[],
+    image: imageUrl ? { url: imageUrl, alt: title } : null,
+    publishedTime: product.created_at,
+    modifiedTime: product.updated_at || product.created_at,
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'TradeHub', path: seoPaths.marketplace() },
+      { name: title, path: seoPaths.listing(product.id) },
+    ],
+  })
+}
+
+export function getProfileSeoInput(profile: PublicProfileSeo): SeoInput {
+  const name = displayName(profile)
+  const handle = profile.username?.trim()
+  return {
+    title: handle ? `${name} (@${handle})` : name,
+    description: truncatePlainText(profile.bio) || `${name} on CribsTalk`,
+    path: seoPaths.profile(profile.id),
+    type: 'profile',
+    indexable: isIndexableProfile(profile),
+    image: profile.avatar_url ? { url: profile.avatar_url, alt: name } : null,
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name, path: seoPaths.profile(profile.id) },
+    ],
+  }
+}
+
+export function getProductSeoInput(product: PublicProductSeo): SeoInput {
+  const title = truncatePlainText(product.title, 70) || 'TradeHub listing'
+  return {
+    title,
+    description: truncatePlainText(product.description) || title,
+    path: seoPaths.listing(product.id),
+    type: 'product',
+    indexable: isIndexableProduct(product),
+    image: product.images?.[0] ? { url: product.images[0], alt: title } : null,
+    offer: {
+      price: product.price,
+      currency: product.currency,
+      available: product.is_available !== false,
+    },
+    publishedTime: product.created_at,
+    modifiedTime: product.updated_at || product.created_at,
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'TradeHub', path: seoPaths.marketplace() },
+      { name: title, path: seoPaths.listing(product.id) },
+    ],
   }
 }
 

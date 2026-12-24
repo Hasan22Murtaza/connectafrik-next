@@ -2,6 +2,8 @@
 export {
   getSeoSiteUrl,
   getSeoMetadataBase,
+  getGoogleSiteVerification,
+  getTwitterSiteHandle,
   SEO_DEFAULT_DESCRIPTION,
   SEO_DEFAULT_TITLE,
   SEO_SITE_NAME,
@@ -22,16 +24,23 @@ export {
   getGroupMetadata,
   getGroupPostMetadata,
   getReelMetadata,
+  getMarketplaceMetadata,
+  getProfileMetadata,
+  getProductMetadata,
   getPostSeoInput,
   getGroupSeoInput,
   getGroupPostSeoInput,
   getReelSeoInput,
+  getProfileSeoInput,
+  getProductSeoInput,
 } from './builders'
 export {
   getPostSeoData,
   getGroupSeoData,
   getGroupPostSeoData,
   getReelSeoData,
+  getProfileSeoData,
+  getProductSeoData,
 } from './queries'
 export {
   indexFollowRobots,
@@ -40,6 +49,10 @@ export {
   isIndexableGroup,
   isIndexableGroupPost,
   isIndexableReel,
+  isIndexableProfile,
+  isIndexableProduct,
+  isIndexablePostContent,
+  isPublicProfileVisibility,
 } from './robots-policy'
 export type {
   SeoInput,
@@ -49,4 +62,6 @@ export type {
   PublicGroupSeo,
   PublicGroupPostSeo,
   PublicReelSeo,
+  PublicProfileSeo,
+  PublicProductSeo,
 } from './types'

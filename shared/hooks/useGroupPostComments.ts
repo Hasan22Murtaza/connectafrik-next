@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { apiClient } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import toast from 'react-hot-toast'
+import { trackEvent } from '@/lib/analytics/events'
 
 export interface GroupPostComment {
   id: string
@@ -106,6 +107,7 @@ export const useGroupPostComments = (groupId: string, groupPostId: string) => {
       }
 
       toast.success('Comment posted!')
+      trackEvent('comment', { content_type: 'group_post', item_id: groupPostId })
       return { error: null }
     } catch (err: any) {
       console.error('Error adding comment:', err)

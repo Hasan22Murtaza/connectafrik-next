@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { apiClient } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
+import { trackEvent } from '@/lib/analytics/events'
 import {
   Reel,
   REEL_PAGE_SIZE,
@@ -555,6 +556,7 @@ export const useReelComments = (reelId: string, enabled: boolean = false) => {
 
       const data = res?.data ?? null
       if (data) {
+        trackEvent('comment', { content_type: 'reel', item_id: reelId })
         if (parentId) {
           setComments((prev) =>
             prev.map((c) =>

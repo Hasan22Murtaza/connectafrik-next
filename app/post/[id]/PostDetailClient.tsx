@@ -288,7 +288,11 @@ const PostDetailPage: React.FC = () => {
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <h1 className="text-lg font-semibold">Post</h1>
+            <h1 className="text-lg font-semibold">
+              {post?.content?.trim()
+                ? post.content.trim().slice(0, 80)
+                : 'Post'}
+            </h1>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-xl bg-surface min-h-full">

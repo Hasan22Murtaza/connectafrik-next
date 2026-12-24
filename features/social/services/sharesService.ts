@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api-client'
 import { buildShareLink } from '@/lib/deeplink/links'
+import { trackEvent } from '@/lib/analytics/events'
 
 export interface Share {
   id: string
@@ -11,6 +12,9 @@ export interface Share {
 export const sharePost = async (postId: string): Promise<{ success: boolean; error?: string }> => {
   try {
     const result = await apiClient.post<{ success: boolean; error?: string }>(`/api/posts/${postId}/share`)
+    if (result.success) {
+      trackEvent('share_post', { content_type: 'post', item_id: postId })
+    }
 
     // Also copy a deep link to clipboard (Universal / App Link that opens the
     // app when installed, otherwise the web page).

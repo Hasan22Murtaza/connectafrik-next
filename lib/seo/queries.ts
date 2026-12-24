@@ -4,9 +4,15 @@ import { createServiceClient } from '@/lib/supabase-server'
 import type {
   PublicGroupPostSeo,
   PublicGroupSeo,
+  PublicProductSeo,
+  PublicProfileSeo,
   PublicReelSeo,
   PublicPostSeo,
 } from './types'
+import { isIndexablePostContent, isPublicPostVisibility } from './robots-policy'
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function getSeoSupabase(): SupabaseClient {
   try {
@@ -216,7 +222,7 @@ export async function listPublicPostsForSitemap(offset: number, limit: number) {
   const { data, error } = await supabase
     .from('posts')
     .select(
-      'id, created_at, updated_at, author:profiles!posts_author_id_fkey(post_visibility)'
+      'id, content, media_urls, visibility, created_at, updated_at, author:profiles!posts_author_id_fkey(post_visibility)'
     )
     .eq('is_deleted', false)
     .order('created_at', { ascending: false })
@@ -224,8 +230,14 @@ export async function listPublicPostsForSitemap(offset: number, limit: number) {
 
   if (error || !data) return []
   return data.filter((row) => {
-    const vis = (row.author as { post_visibility?: string | null } | null)?.post_visibility
-    return !vis || vis === 'public' || vis === 'everyone'
+    const vis =
+      (row as { visibility?: string | null }).visibility ??
+      (row.author as { post_visibility?: string | null } | null)?.post_visibility
+    if (!isPublicPostVisibility(vis)) return false
+    return isIndexablePostContent({
+      content: (row as { content?: string | null }).content,
+      media_urls: (row as { media_urls?: string[] | null }).media_urls,
+    })
   })
 }
 
@@ -299,6 +311,129 @@ export async function listPublicReelsForSitemap(offset: number, limit: number) {
     .select('id, created_at, updated_at')
     .eq('is_deleted', false)
     .eq('is_public', true)
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1)
+  if (error || !data) return []
+  return data
+}
+
+export const getProfileSeoData = cache(async (identifier: string): Promise<PublicProfileSeo | null> => {
+  try {
+    const supabase = getSeoSupabase()
+    const select =
+      'id, username, full_name, avatar_url, banner_image, bio, country, profile_visibility, post_visibility, show_location, created_at, updated_at'
+    const query = supabase.from('profiles').select(select)
+    const { data, error } = UUID_RE.test(identifier)
+      ? await query.eq('id', identifier).maybeSingle()
+      : await query.eq('username', identifier).maybeSingle()
+
+    if (error || !data) return null
+    return {
+      id: String(data.id),
+      username: (data.username as string | null) ?? null,
+      full_name: (data.full_name as string | null) ?? null,
+      avatar_url: (data.avatar_url as string | null) ?? null,
+      banner_image: (data.banner_image as string | null) ?? null,
+      bio: (data.bio as string | null) ?? null,
+      country: (data.country as string | null) ?? null,
+      profile_visibility: (data.profile_visibility as string | null) ?? null,
+      post_visibility: (data.post_visibility as string | null) ?? null,
+      show_location: (data.show_location as boolean | null) ?? null,
+      created_at: (data.created_at as string | null) ?? null,
+      updated_at: (data.updated_at as string | null) ?? null,
+    }
+  } catch (error) {
+    console.error('SEO profile query failed:', error)
+    return null
+  }
+})
+
+export const getProductSeoData = cache(async (id: string): Promise<PublicProductSeo | null> => {
+  try {
+    const supabase = getSeoSupabase()
+    const { data, error } = await supabase
+      .from('products')
+      .select(
+        'id, title, description, price, currency, category, condition, location, country, images, is_available, created_at, updated_at, seller_id'
+      )
+      .eq('id', id)
+      .maybeSingle()
+
+    if (error || !data) return null
+
+    let seller: PublicProductSeo['seller'] = null
+    if (data.seller_id) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('username, full_name')
+        .eq('id', data.seller_id)
+        .maybeSingle()
+      seller = profile
+        ? {
+            username: (profile.username as string | null) ?? null,
+            full_name: (profile.full_name as string | null) ?? null,
+          }
+        : null
+    }
+
+    return {
+      id: String(data.id),
+      title: String(data.title ?? ''),
+      description: (data.description as string | null) ?? null,
+      price: typeof data.price === 'number' ? data.price : Number(data.price) || null,
+      currency: (data.currency as string | null) ?? null,
+      category: (data.category as string | null) ?? null,
+      condition: (data.condition as string | null) ?? null,
+      location: (data.location as string | null) ?? null,
+      country: (data.country as string | null) ?? null,
+      images: (data.images as string[] | null) ?? null,
+      is_available: data.is_available !== false,
+      created_at: String(data.created_at ?? ''),
+      updated_at: (data.updated_at as string | null) ?? null,
+      seller,
+    }
+  } catch (error) {
+    console.error('SEO product query failed:', error)
+    return null
+  }
+})
+
+export async function countPublicProfiles(): Promise<number> {
+  const supabase = getSeoSupabase()
+  const { count } = await supabase
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .or('profile_visibility.is.null,profile_visibility.eq.public,profile_visibility.eq.everyone')
+  return count ?? 0
+}
+
+export async function listPublicProfilesForSitemap(offset: number, limit: number) {
+  const supabase = getSeoSupabase()
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, created_at, updated_at, profile_visibility')
+    .or('profile_visibility.is.null,profile_visibility.eq.public,profile_visibility.eq.everyone')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1)
+  if (error || !data) return []
+  return data
+}
+
+export async function countPublicProducts(): Promise<number> {
+  const supabase = getSeoSupabase()
+  const { count } = await supabase
+    .from('products')
+    .select('id', { count: 'exact', head: true })
+    .eq('is_available', true)
+  return count ?? 0
+}
+
+export async function listPublicProductsForSitemap(offset: number, limit: number) {
+  const supabase = getSeoSupabase()
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, created_at, updated_at')
+    .eq('is_available', true)
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
   if (error || !data) return []

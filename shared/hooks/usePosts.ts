@@ -4,6 +4,7 @@ import { apiClient, ApiError } from '@/lib/api-client'
 import type { PostVisibility, ProfileVisibilityLevel } from '@/shared/types'
 import type { PostCategory } from '@/shared/constants/postCategories'
 import { useRealtimePosts } from '@/shared/hooks/useRealtime'
+import { trackEvent } from '@/lib/analytics/events'
 
 const PAGE_SIZE = 10
 
@@ -230,6 +231,7 @@ export const usePosts = (category?: string) => {
       if (!user) throw new Error('User not authenticated')
 
       const response = await apiClient.post<SinglePostResponse>('/api/posts', postData)
+      trackEvent('create_post', { content_type: postData.media_type || 'none' })
 
       if (!category || category === 'all' || response.data.category === category) {
         setPosts(prev => [{ ...response.data, isLiked: false }, ...prev])
@@ -304,6 +306,7 @@ export const usePosts = (category?: string) => {
     try {
       const response = await apiClient.post<ShareResponse>(`/api/posts/${postId}/share`)
       if (response.success) {
+        trackEvent('share_post', { content_type: 'post', item_id: postId })
         setPosts(prev => prev.map(p =>
           p.id === postId
             ? {

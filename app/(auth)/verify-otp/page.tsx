@@ -17,6 +17,7 @@ import {
 } from '@/lib/auth/clientStorage'
 import toast from 'react-hot-toast'
 import { AuthPageShell } from '@/shared/components/auth/AuthPageShell'
+import { trackEvent } from '@/lib/analytics/events'
 import { OtpInput } from '@/shared/components/auth/OtpInput'
 
 const RESEND_COOLDOWN = 60
@@ -104,6 +105,7 @@ const VerifyOTPForm: React.FC = () => {
 
         setIsSuccess(true)
         toast.success('Verification successful! Welcome back!')
+        trackEvent('login', { method: 'otp' })
         const redirectTo = searchParams.get('redirect') || '/feed'
         setTimeout(() => {
           window.location.href = redirectTo
@@ -140,6 +142,10 @@ const VerifyOTPForm: React.FC = () => {
           toast.error(setSessionError.message)
           setIsLoading(false)
           return
+        }
+
+        if (purpose === 'login' || purpose === 'two_factor') {
+          trackEvent('login', { method: purpose === 'two_factor' ? 'two_factor' : 'otp' })
         }
 
         clearPendingLogin()

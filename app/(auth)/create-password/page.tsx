@@ -16,6 +16,7 @@ import {
 import type { OtpPurpose } from '@/lib/auth/otpTypes'
 import toast from 'react-hot-toast'
 import { AuthPageShell } from '@/shared/components/auth/AuthPageShell'
+import { trackEvent, trackReferralSignupIfPresent } from '@/lib/analytics/events'
 import { PasswordStrengthMeter } from '@/shared/components/auth/PasswordStrengthMeter'
 
 const CreatePasswordForm: React.FC = () => {
@@ -105,6 +106,10 @@ const CreatePasswordForm: React.FC = () => {
           ? 'Password updated successfully!'
           : 'Welcome to CribsTalk!'
       )
+      if (purpose !== 'recovery') {
+        trackEvent('sign_up', { method: 'email' })
+        trackReferralSignupIfPresent()
+      }
 
       const redirectTo = getPostAuthRedirect(data.platform_role, '/feed')
       setTimeout(() => {

@@ -14,6 +14,7 @@ import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { AppleLogo } from "@/shared/components/auth/AppleLogo";
 import { startOAuthSignIn } from "@/lib/auth/oauthSignIn";
+import { trackEvent } from "@/lib/analytics/events";
 
 const oauthButtonClassName =
   "flex h-12 w-full min-h-12 items-center justify-center gap-2 rounded-full border border-[#E5E7EB] bg-white text-sm font-medium text-[#374151] dark:text-slate-200 transition-colors !hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50";
@@ -114,6 +115,7 @@ const SigninForm: React.FC = () => {
         }
 
         toast.success("Welcome back!");
+        trackEvent("login", { method: "email" });
         const redirectTo = getPostAuthRedirect(
           data.platform_role,
           searchParams.get("redirect")

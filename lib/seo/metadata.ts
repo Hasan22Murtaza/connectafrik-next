@@ -1,6 +1,11 @@
 import type { Metadata } from 'next'
 import { getCanonicalUrl } from './canonical'
-import { SEO_DEFAULT_DESCRIPTION, SEO_DEFAULT_TITLE, SEO_SITE_NAME } from './config'
+import {
+  getGoogleSiteVerification,
+  SEO_DEFAULT_DESCRIPTION,
+  SEO_DEFAULT_TITLE,
+  SEO_SITE_NAME,
+} from './config'
 import { buildOpenGraph, buildTwitterCard, resolveSeoImage } from './openGraph'
 import { indexFollowRobots, noIndexNoFollowRobots } from './robots-policy'
 import type { SeoInput } from './types'
@@ -33,10 +38,11 @@ export function getPageMetadata(input: SeoInput): Metadata {
   const canonical = getCanonicalUrl(input.path)
   const image = resolveSeoImage(input.image)
   const indexable = input.indexable !== false
-  const resolved: SeoInput = { ...input, title, description, image }
+  const absoluteTitle = title.includes(SEO_SITE_NAME) ? title : `${SEO_SITE_NAME} | ${title}`
+  const resolved: SeoInput = { ...input, title: absoluteTitle, description, image }
 
   return {
-    title,
+    title: { absolute: absoluteTitle },
     description,
     keywords: input.keywords?.length ? input.keywords : undefined,
     alternates: { canonical },
@@ -53,13 +59,17 @@ export function getPageMetadata(input: SeoInput): Metadata {
 }
 
 export function getRootMetadata(): Metadata {
-  return getPageMetadata({
-    title: SEO_DEFAULT_TITLE,
-    description: SEO_DEFAULT_DESCRIPTION,
-    path: '/',
-    type: 'website',
-    indexable: true,
-  })
+  const verification = getGoogleSiteVerification()
+  return {
+    ...getPageMetadata({
+      title: SEO_DEFAULT_TITLE,
+      description: SEO_DEFAULT_DESCRIPTION,
+      path: '/',
+      type: 'website',
+      indexable: true,
+    }),
+    ...(verification ? { verification: { google: verification } } : {}),
+  }
 }
 
 export { SEO_SITE_NAME }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { trackEvent } from '@/lib/analytics/events'
 
 type Platform = 'ios' | 'android' | 'desktop'
 
@@ -129,6 +130,7 @@ export default function OpenClient({
             <a
               href={storeUrl}
               className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-800"
+              onClick={() => trackEvent('app_download_click', { method: platform })}
             >
               {platform === 'ios' ? 'Get it on the App Store' : 'Get it on Google Play'}
             </a>

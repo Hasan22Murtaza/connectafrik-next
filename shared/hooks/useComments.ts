@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiClient } from '@/lib/api-client'
 import { uploadFileToBunny } from '@/shared/lib/uploadClient'
+import { trackEvent } from '@/lib/analytics/events'
 
 
 export type CommentAttachmentType = 'image' | 'gif' | 'sticker'
@@ -441,6 +442,7 @@ export const useComments = (postId: string, options?: UseCommentsOptions) => {
       )
       const data = response?.data
       if (!data) throw new Error('Failed to create comment')
+      trackEvent('comment', { content_type: 'post', item_id: postId })
 
       const parsed = parseCommentContent(data.content)
 

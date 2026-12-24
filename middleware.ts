@@ -267,6 +267,7 @@ export async function middleware(request: NextRequest) {
     /^\/post\/[^/]+\/?$/.test(pathname) ||
     (/^\/groups\/[^/]+\/?$/.test(pathname) && !pathname.startsWith('/groups/create')) ||
     /^\/groups\/[^/]+\/post\/[^/]+\/?$/.test(pathname) ||
+    /^\/user\/[^/]+\/?$/.test(pathname) ||
     (() => {
       const match = pathname.match(/^\/reels\/([^/]+)\/?$/)
       return Boolean(match && !reelAppSegments.has(match[1]))
@@ -286,7 +287,6 @@ export async function middleware(request: NextRequest) {
   const isProtectedRoute =
     !isPublicSeoContentPath &&
     (protectedRoutes.some((route) => matchesRoute(pathname, route)) ||
-      pathname.startsWith('/user/') ||
       matchesRoute(pathname, '/admin') ||
       isMarketplaceHubRoute)
 
@@ -294,7 +294,8 @@ export async function middleware(request: NextRequest) {
   const isPublicRoute =
     publicRoutes.some((route) => pathname === route) ||
     publicPrefixes.some((prefix) => pathname.startsWith(prefix)) ||
-    isMarketplaceProductDetail
+    isMarketplaceProductDetail ||
+    /^\/user\/[^/]+\/?$/.test(pathname)
 
   // If user is authenticated and tries to access sign-in/sign-up routes, redirect to feed
   if (session && isAuthRouteThatRedirectsWhenLoggedIn) {

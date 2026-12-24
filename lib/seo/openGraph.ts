@@ -1,5 +1,5 @@
 ﻿import { getCanonicalUrl } from './canonical'
-import { getSeoSiteUrl, SEO_DEFAULT_OG_IMAGE_PATH, SEO_SITE_NAME } from './config'
+import { getSeoSiteUrl, getTwitterSiteHandle, SEO_DEFAULT_OG_IMAGE_PATH, SEO_SITE_NAME } from './config'
 import type { SeoImage, SeoInput } from './types'
 
 function toAbsoluteUrl(url: string): string {
@@ -52,7 +52,9 @@ export function buildOpenGraph(input: SeoInput) {
   const ogType =
     input.type === 'article' || input.type === 'groupPost' || input.type === 'reel'
       ? 'article'
-      : 'website'
+      : input.type === 'profile'
+        ? 'profile'
+        : 'website'
 
   return {
     type: ogType,
@@ -89,10 +91,12 @@ export function buildOpenGraph(input: SeoInput) {
 
 export function buildTwitterCard(input: SeoInput) {
   const image = resolveSeoImage(input.image)
+  const site = getTwitterSiteHandle()
   return {
     card: 'summary_large_image' as const,
     title: input.title,
     description: input.description,
     images: [image.url],
+    ...(site ? { site } : {}),
   }
 }

@@ -30,6 +30,7 @@ import FriendsTab from './components/FriendsTab'
 import FriendsSidebar, { type FriendsSection } from '@/features/social/components/FriendsSidebar'
 import { CheckCheckIcon, Fullscreen } from 'lucide-react'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
+import { trackEvent } from '@/lib/analytics/events'
 
 interface PostWithAuthor {
   id: string; content: string
@@ -260,6 +261,10 @@ const UserProfilePage: React.FC = () => {
   }, [])
 
   useEffect(() => { if (profileIdentifier) fetchUserProfile() }, [profileIdentifier])
+  useEffect(() => {
+    if (!profile?.id || profile.profile_restricted) return
+    trackEvent('view_profile', { item_id: profile.id })
+  }, [profile?.id, profile?.profile_restricted])
   useEffect(() => { if (profile && user && user.id !== profile.id) checkFollowStatus() }, [profile?.id, user?.id])
 
   useEffect(() => {
@@ -515,7 +520,7 @@ const UserProfilePage: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error fetching profile:', error)
-      toast.error('User not found'); router.push('/feed')
+      toast.error('User not found'); router.push(user ? '/feed' : '/')
     } finally { setLoading(false) }
   }
 

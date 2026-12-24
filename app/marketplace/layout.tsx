@@ -1,6 +1,6 @@
-import { getNoIndexMetadata } from '@/lib/seo'
+import { getMarketplaceMetadata } from '@/lib/seo'
 
-export const metadata = getNoIndexMetadata('TradeHub')
+export const metadata = getMarketplaceMetadata()
 
 export default function MarketplaceLayout({
   children,

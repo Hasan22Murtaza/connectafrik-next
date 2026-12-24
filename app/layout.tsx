@@ -16,6 +16,7 @@ import {
   getRootMetadata,
 } from "@/lib/seo";
 import { THEME_STORAGE_KEY } from "@/shared/theme/types";
+import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 
 
 
@@ -91,6 +92,7 @@ export default function RootLayout({
             <ConditionalFooter />
           </div>
           <GlobalComponents />
+          <AnalyticsProvider />
         </Providers>
       </body>
     </html>

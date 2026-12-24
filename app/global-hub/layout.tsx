@@ -1,4 +1,7 @@
 import { GschShell } from '@/features/gsch/components/GschShell'
+import { getNoIndexMetadata } from '@/lib/seo'
+
+export const metadata = getNoIndexMetadata('Global Hub')
 
 export default function GlobalHubLayout({
   children,

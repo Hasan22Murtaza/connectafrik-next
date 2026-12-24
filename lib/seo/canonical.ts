@@ -27,4 +27,7 @@ export const seoPaths = {
   group: (id: string) => `/groups/${id}`,
   groupPost: (groupId: string, postId: string) => `/groups/${groupId}/post/${postId}`,
   reel: (id: string) => `/reels/${id}`,
+  profile: (id: string) => `/user/${id}`,
+  marketplace: () => '/marketplace',
+  listing: (id: string) => `/marketplace/${id}`,
 } as const
