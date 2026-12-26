@@ -309,7 +309,7 @@ export default function PartnershipsPanel() {
             {sent.length === 0 ? (
               <EmptyState
                 title="No sent requests"
-                description="Start a new request to propose a sister-city, trade, or cultural partnership with a published city."
+                description="Start a new request to propose a sister city, trade, or cultural partnership with a published city."
               />
             ) : (
               <GschDataTable>
@@ -372,7 +372,7 @@ export default function PartnershipsPanel() {
           {partnerships.length === 0 ? (
           <EmptyState
             title="No active partnerships yet"
-            description="Accept an inbound request or send a new proposal - accepted links show up here with lifecycle controls."
+            description="Accept an inbound request or send a new proposal. Accepted links show up here with lifecycle controls."
             action={
               <button
                 type="button"

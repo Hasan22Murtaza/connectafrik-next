@@ -133,7 +133,7 @@ export default function SectorsPanel({
 
         <div>
           <label htmlFor="gsch-sub-sector-select" className={GSCH_LABEL}>
-            Sub-industry
+            Sub industry
           </label>
           <select
             id="gsch-sub-sector-select"
@@ -144,7 +144,7 @@ export default function SectorsPanel({
             data-tour="gsch-sub-sector-dropdown"
           >
             <option value="">
-              {subSectors.length === 0 ? 'No sub-industries' : 'All sub-industries'}
+              {subSectors.length === 0 ? 'No sub industries' : 'All sub industries'}
             </option>
             {subSectors.map((sub) => (
               <option key={sub.id} value={sub.slug}>

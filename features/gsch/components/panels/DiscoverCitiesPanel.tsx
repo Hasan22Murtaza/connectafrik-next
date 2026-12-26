@@ -304,7 +304,7 @@ export default function DiscoverCitiesPanel() {
       ) : cities.length === 0 ? (
         <EmptyState
           title="No cities found"
-          description="Broaden your search or filters-or publish a city profile so others can discover your community."
+          description="Broaden your search or filters, or publish a city profile so others can discover your community."
         />
       ) : (
         <>

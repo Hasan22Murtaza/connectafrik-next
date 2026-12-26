@@ -536,7 +536,7 @@ export default function BusinessCentrePanel() {
           ) : profiles.length === 0 ? (
             <EmptyState
               title="No matching profiles"
-              description="Broaden search or filters - or create your organization’s profile under My profile."
+              description="Broaden search or filters, or create your organization’s profile under My profile."
             />
           ) : (
             renderProfileTable(profiles)
@@ -557,7 +557,7 @@ export default function BusinessCentrePanel() {
             {myProfiles.length === 0 ? (
               <EmptyState
                 title="No business profile yet"
-                description="Publish what you seek and offer so sister-city partners can send trade enquiries."
+                description="Publish what you seek and offer so sister city partners can send trade enquiries."
                 action={
                   <button type="button" className="btn-primary text-sm" onClick={openCreate}>
                     Create business profile
@@ -754,13 +754,13 @@ export default function BusinessCentrePanel() {
           <div className="grid gap-4 sm:grid-cols-2">
             <input
               className={GSCH_FIELD}
-              placeholder="Export markets (comma-separated)"
+              placeholder="Export markets (comma separated)"
               value={form.export_markets}
               onChange={(e) => setForm((f) => ({ ...f, export_markets: e.target.value }))}
             />
             <input
               className={GSCH_FIELD}
-              placeholder="Import needs (comma-separated)"
+              placeholder="Import needs (comma separated)"
               value={form.import_needs}
               onChange={(e) => setForm((f) => ({ ...f, import_needs: e.target.value }))}
             />

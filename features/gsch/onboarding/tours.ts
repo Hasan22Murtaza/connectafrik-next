@@ -14,7 +14,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Welcome to the Global Partnership!',
         description:
-          'Connect cities worldwide, create partnerships, explore collaboration opportunities, and build international relationships - all from this hub.',
+          'Connect cities worldwide, create partnerships, explore collaboration opportunities, and build international relationships, all from this hub.',
       },
       {
         element: page('home-welcome'),
@@ -40,7 +40,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         element: nav('partnerships'),
         title: 'Partnerships',
-        description: 'Send and manage sister-city partnership requests with other organizations.',
+        description: 'Send and manage sister city partnership requests with other organizations.',
         side: 'right',
       },
       {
@@ -60,7 +60,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Discover cities',
         description:
-          'Search and explore published city profiles to find potential sister-city partners around the world.',
+          'Search and explore published city profiles to find potential sister city partners around the world.',
       },
       {
         element: page('page-header'),
@@ -119,7 +119,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Verification',
         description:
-          'Submit documents for human review. Organizations are never auto-verified - reviews keep the hub trustworthy.',
+          'Submit documents for human review. Organizations are never automatically verified. Reviews keep the hub trustworthy.',
       },
       {
         element: page('page-header'),
@@ -144,7 +144,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'City profiles',
         description:
-          'Create and manage city profiles that showcase your community to potential sister-city partners.',
+          'Create and manage city profiles that showcase your community to potential sister city partners.',
       },
       {
         element: page('primary-cta'),
@@ -221,7 +221,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
       {
         title: 'Partnership Builder',
         description:
-          'Draft structured agreements, track milestones, and record approval intent. This is not legal e-signature.',
+          'Draft structured agreements, track milestones, and record approval intent. This is not a legal electronic signature.',
       },
       {
         element: page('primary-cta'),
@@ -321,7 +321,7 @@ export const GSCH_TOURS: ScreenTourConfig[] = [
     steps: [
       {
         title: 'Global Events',
-        description: 'Discover sister-city events and register your interest or attendance.',
+        description: 'Discover sister city events and register your interest or attendance.',
       },
       {
         element: page('primary-cta'),

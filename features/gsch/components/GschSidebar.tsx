@@ -98,7 +98,7 @@ export function GschSidebar() {
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : ''
 
   return (
-    <aside className="h-full w-full min-w-0 shrink-0 overflow-x-hidden px-3 py-4 md:w-56 lg:w-60">
+    <aside className="h-full w-full min-w-0 shrink-0 overflow-x-hidden px-2 py-4 md:w-56 ">
       <div className="mb-4 px-2.5">
         <h2 className="text-[15px] font-semibold leading-tight tracking-tight text-content">
           Global Partnership

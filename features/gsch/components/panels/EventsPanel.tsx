@@ -557,7 +557,7 @@ export default function EventsPanel() {
             />
             <input
               className={GSCH_FIELD}
-              placeholder="Tags (comma-separated)"
+              placeholder="Tags (comma separated)"
               value={form.tags}
               onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
             />
@@ -586,7 +586,7 @@ export default function EventsPanel() {
           description={
             mine
               ? 'Publish conferences, trade missions, workshops, or networking sessions for the hub.'
-              : 'Try different dates, types, or locations - or publish your own event.'
+              : 'Try different dates, types, or locations, or publish your own event.'
           }
         />
       ) : !mine ? (

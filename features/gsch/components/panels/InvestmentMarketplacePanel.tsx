@@ -624,7 +624,7 @@ export default function InvestmentMarketplacePanel() {
           />
           <input
             className={GSCH_FIELD}
-            placeholder="Required partners (comma-separated)"
+            placeholder="Required partners (comma separated)"
             value={form.required_partners}
             onChange={(e) =>
               setForm((f) => ({ ...f, required_partners: e.target.value }))
@@ -688,7 +688,7 @@ export default function InvestmentMarketplacePanel() {
               ? 'List a project to share funding needs and partnership opportunities with other cities.'
               : mode === 'saved'
                 ? 'Save projects from Discover to compare and follow up later.'
-                : 'Try adjusting filters or search - or list your own project when your organization is ready.'
+                : 'Try adjusting filters or search, or list your own project when your organization is ready.'
           }
         />
       ) : (

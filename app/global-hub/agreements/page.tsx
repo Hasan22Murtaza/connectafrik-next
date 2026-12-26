@@ -7,7 +7,7 @@ export default function GlobalHubAgreementsPage() {
   return (
     <GschPageShell
       title="Partnership agreements"
-      subtitle="Draft structured MOUs, track workflow status, and record approval intent - not legal e-signatures."
+      subtitle="Draft structured MOUs, track workflow status, and record approval intent. This is not a legal electronic signature."
     >
       <AgreementsPanel />
     </GschPageShell>

@@ -146,7 +146,7 @@ export default function MatchingPanel({
         <h2 className={GSCH_SECTION_TITLE}>Transparent partner matching</h2>
         <p className={`${GSCH_MUTED} mt-2`}>
           Scores use only real profile overlap (weighted_v1). Empty fields contribute
-          zero - nothing is invented. Advanced AI matching is future work; opportunity
+          zero. Nothing is invented. Advanced AI matching is future work; opportunity
           affinity is a light secondary insight when city interests share tags with
           published opportunities.
         </p>

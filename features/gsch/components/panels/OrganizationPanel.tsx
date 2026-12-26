@@ -137,7 +137,7 @@ export default function OrganizationPanel() {
         toast.success('Organization updated')
       } else {
         await apiClient.post('/api/gsch/organizations', payload)
-        toast.success('Organization created as draft - verification required')
+        toast.success('Organization created as draft. Verification required')
       }
       setForm(EMPTY_FORM)
       setEditingId(null)
@@ -371,7 +371,7 @@ export default function OrganizationPanel() {
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="gsch-org-interests" className={GSCH_LABEL}>
-              Areas of interest (comma-separated)
+              Areas of interest (comma separated)
             </label>
             <input
               id="gsch-org-interests"

@@ -213,7 +213,7 @@ export default function VerificationPanel() {
             <p className="text-sm font-semibold text-content">Admin review required</p>
             <p className={`${GSCH_MUTED} mt-1`}>
               Verification is reviewed by CribsTalk platform admins. Organizations are never
-              auto-verified - including municipalities. Upload supporting documents and wait for
+              automatically verified, including municipalities. Upload supporting documents and wait for
               a human decision.
             </p>
           </div>

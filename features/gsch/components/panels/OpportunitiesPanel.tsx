@@ -532,7 +532,7 @@ export default function OpportunitiesPanel() {
           />
           <input
             className={GSCH_FIELD}
-            placeholder="Tags (comma-separated)"
+            placeholder="Tags (comma separated)"
             value={form.tags}
             onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
           />
@@ -556,7 +556,7 @@ export default function OpportunitiesPanel() {
           title={mine ? 'No opportunities from your orgs' : 'No published opportunities'}
           description={
             mine
-              ? 'Post a grant, conference, trade mission, or sister-city call - drafts stay private until you publish.'
+              ? 'Post a grant, conference, trade mission, or sister city call. Drafts stay private until you publish.'
               : 'Try different search terms or filters, or ask a partner organization to publish a listing.'
           }
         />

@@ -538,7 +538,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="gsch-org-detail-interests" className={GSCH_LABEL}>
-              Areas of interest (comma-separated)
+              Areas of interest (comma separated)
             </label>
             <input
               id="gsch-org-detail-interests"

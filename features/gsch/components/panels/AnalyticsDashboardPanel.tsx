@@ -96,7 +96,7 @@ export default function AnalyticsDashboardPanel() {
           <div className="min-w-0">
             <h2 className={GSCH_SECTION_TITLE}>Platform analytics</h2>
             <p className="mt-1 text-sm leading-relaxed text-content-secondary">
-              Live aggregate counts from the database - no hardcoded stats.
+              Live aggregate counts from the database. No hardcoded stats.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-end gap-2">

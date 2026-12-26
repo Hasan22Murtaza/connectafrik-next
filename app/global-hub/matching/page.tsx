@@ -12,7 +12,7 @@ function MatchingPageInner() {
   return (
     <GschPageShell
       title="Partner matching"
-      subtitle="Rank partner cities with transparent weighted scores from real profile overlap - no invented compatibility."
+      subtitle="Rank partner cities with transparent weighted scores from real profile overlap. No compatibility is invented."
     >
       <MatchingPanel initialCityId={cityId} />
     </GschPageShell>
