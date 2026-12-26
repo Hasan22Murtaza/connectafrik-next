@@ -36,54 +36,76 @@ function StatSkeleton() {
   )
 }
 
-function TableSkeleton({ rows = 5 }: { rows?: number }) {
+function ToolbarSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Shimmer className="h-5 w-40" />
-          <Shimmer className="h-5 w-14 rounded-full" />
-        </div>
-        <div className="flex gap-2">
-          <Shimmer className="h-9 w-24 rounded-lg" />
-          <Shimmer className="h-9 w-20 rounded-lg" />
-        </div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="inline-flex w-fit max-w-full items-center gap-1 rounded-xl border border-border-subtle bg-surface p-1">
+        <Shimmer className="h-8 w-20 rounded-lg" />
+        <Shimmer className="h-8 w-24 rounded-lg" />
       </div>
-      <div className={`${GSCH_CARD} overflow-hidden p-0`}>
-        <div className="flex items-center gap-4 border-b border-border bg-surface-secondary/50 px-5 py-3.5">
-          <Shimmer className="h-4 w-28" />
-          <Shimmer className="h-4 w-20" />
-          <Shimmer className="ml-auto h-4 w-16" />
-        </div>
-        {Array.from({ length: rows }).map((_, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-4 border-b border-border/70 px-5 py-4 last:border-b-0"
-          >
-            <Shimmer className="h-4 w-40 max-w-[40%]" />
-            <Shimmer className="h-4 w-24" />
-            <Shimmer className="ml-auto h-5 w-20 rounded-full" />
-            <Shimmer className="h-9 w-9 rounded-lg" />
-          </div>
-        ))}
+      <div className="flex shrink-0 items-center gap-2">
+        <Shimmer className="h-10 w-28 rounded-lg" />
+        <Shimmer className="h-10 w-20 rounded-lg" />
       </div>
+    </div>
+  )
+}
+
+function TableBodySkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className={`${GSCH_CARD} overflow-hidden p-0`}>
+      <div className="flex items-center gap-4 border-b border-border bg-surface-secondary/50 px-4 py-2.5">
+        <Shimmer className="h-4 w-28" />
+        <Shimmer className="h-4 w-20" />
+        <Shimmer className="hidden h-4 w-20 sm:block" />
+        <Shimmer className="ml-auto h-4 w-16" />
+      </div>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-4 border-b border-border/70 px-4 py-3 last:border-b-0"
+        >
+          <Shimmer className="h-4 w-40 max-w-[40%]" />
+          <Shimmer className="h-4 w-24" />
+          <Shimmer className="ml-auto h-5 w-20 rounded-full" />
+          <Shimmer className="h-8 w-8 rounded-lg" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TableSkeleton({
+  rows = 5,
+  showToolbar = false,
+}: {
+  rows?: number
+  showToolbar?: boolean
+}) {
+  return (
+    <div className="space-y-5" aria-busy="true" aria-label="Loading">
+      {showToolbar ? <ToolbarSkeleton /> : null}
+      <TableBodySkeleton rows={rows} />
     </div>
   )
 }
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading">
+    <div className="space-y-5 sm:space-y-6" aria-busy="true" aria-label="Loading">
       <div className={`${GSCH_CARD} space-y-3`}>
+        <Shimmer className="h-3 w-20" />
         <Shimmer className="h-6 w-56 max-w-full" />
         <Shimmer className="h-3.5 w-full max-w-xl" />
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Shimmer className="h-9 w-36 rounded-lg" />
-          <Shimmer className="h-9 w-28 rounded-lg" />
-          <Shimmer className="h-9 w-32 rounded-lg" />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
+          <div className="flex flex-wrap gap-2">
+            <Shimmer className="h-8 w-36 rounded-lg" />
+            <Shimmer className="h-8 w-28 rounded-lg" />
+          </div>
+          <Shimmer className="h-5 w-40" />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
         {Array.from({ length: 6 }).map((_, i) => (
           <StatSkeleton key={i} />
         ))}
@@ -91,7 +113,7 @@ function DashboardSkeleton() {
       <div className={`${GSCH_CARD} overflow-hidden p-0`}>
         <Shimmer className="h-64 w-full rounded-none sm:h-80" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <CardSkeleton key={i} />
         ))}
@@ -116,7 +138,7 @@ function DetailSkeleton() {
           <Shimmer className="h-10 w-28 shrink-0 rounded-lg" />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <StatSkeleton key={i} />
         ))}
@@ -137,10 +159,12 @@ export default function GschSkeleton({
   count = 3,
   variant = 'card',
   className = '',
+  showToolbar = false,
 }: {
   count?: number
   variant?: GschSkeletonVariant
   className?: string
+  showToolbar?: boolean
 }) {
   if (variant === 'block') {
     return (
@@ -151,11 +175,13 @@ export default function GschSkeleton({
   }
   if (variant === 'dashboard') return <DashboardSkeleton />
   if (variant === 'detail') return <DetailSkeleton />
-  if (variant === 'table') return <TableSkeleton rows={count} />
+  if (variant === 'table') {
+    return <TableSkeleton rows={count} showToolbar={showToolbar} />
+  }
 
   const layout =
     variant === 'stat'
-      ? `grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 ${className}`
+      ? `grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6 ${className}`
       : `grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${className}`
 
   const Item = variant === 'stat' ? StatSkeleton : CardSkeleton

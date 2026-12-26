@@ -23,7 +23,7 @@ export default function MatchCard({
         <div className="min-w-0">
           <Link
             href={city ? `/global-hub/cities/${city.id}` : '#'}
-            className="truncate font-semibold text-content hover:text-primary"
+            className="break-words font-semibold tracking-tight text-content hover:text-primary"
           >
             {city?.name || 'Recommended city'}
           </Link>
@@ -34,7 +34,7 @@ export default function MatchCard({
             </p>
           ) : null}
         </div>
-        <div className="shrink-0 rounded-xl bg-primary/10 px-3 py-1.5 text-center">
+        <div className="shrink-0 rounded-xl border border-border-subtle bg-primary/10 px-3 py-1.5 text-center">
           <p className="text-lg font-semibold tabular-nums text-primary">
             {score.toFixed(1)}
           </p>
@@ -82,7 +82,7 @@ export default function MatchCard({
       </div>
 
       {showBreakdown && match.score_breakdown ? (
-        <ul className="mt-3 space-y-1.5 rounded-xl bg-surface-secondary/60 p-3 text-xs">
+        <ul className="mt-4 space-y-1.5 rounded-xl border border-border/60 bg-surface-secondary/60 p-3.5 text-xs">
           {Object.entries(match.score_breakdown).map(([key, value]) => (
             <li key={key} className="flex items-center justify-between gap-2">
               <span className="capitalize text-content-secondary">

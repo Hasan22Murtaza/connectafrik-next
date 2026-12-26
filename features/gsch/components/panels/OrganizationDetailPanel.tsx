@@ -20,6 +20,7 @@ import {
   GSCH_CARD,
   GSCH_CHIP,
   GSCH_FIELD,
+  GSCH_LABEL,
   GSCH_SECTION_TITLE,
 } from '@/features/gsch/constants/styles'
 import {
@@ -236,7 +237,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {dialog}
 
       <GschDetailHeader
@@ -267,7 +268,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
 
         <section className={org.description ? 'border-t border-border/60 pt-6' : undefined}>
           <h3 className={GSCH_SECTION_TITLE}>Contact & details</h3>
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Website
@@ -424,9 +425,9 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
           </>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-org-detail-name" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-name" className={GSCH_LABEL}>
               Name
             </label>
             <input
@@ -438,7 +439,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-detail-type" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-type" className={GSCH_LABEL}>
               Organization type
             </label>
             <select
@@ -475,7 +476,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-detail-country" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-country" className={GSCH_LABEL}>
               Country
             </label>
             <input
@@ -489,7 +490,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-detail-state" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-state" className={GSCH_LABEL}>
               State / province
             </label>
             <input
@@ -502,7 +503,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-detail-website" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-website" className={GSCH_LABEL}>
               Website
             </label>
             <input
@@ -513,7 +514,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-detail-email" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-email" className={GSCH_LABEL}>
               Official email
             </label>
             <input
@@ -525,7 +526,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-org-detail-desc" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-desc" className={GSCH_LABEL}>
               Description
             </label>
             <textarea
@@ -536,7 +537,7 @@ export default function OrganizationDetailPanel({ id }: { id: string }) {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-org-detail-interests" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-detail-interests" className={GSCH_LABEL}>
               Areas of interest (comma-separated)
             </label>
             <input

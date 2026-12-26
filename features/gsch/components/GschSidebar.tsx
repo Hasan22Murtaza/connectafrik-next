@@ -66,7 +66,7 @@ function NavLink({
       href={item.href}
       data-tour={`gsch-nav-${gschNavTourKey(basePath)}`}
       aria-current={active ? 'page' : undefined}
-      className={`group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors duration-200 ${
+      className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-200 ${
         active
           ? 'bg-surface-secondary font-medium text-content'
           : 'text-content-secondary hover:bg-surface-secondary hover:text-content'
@@ -84,7 +84,7 @@ function NavLink({
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {item.comingSoon ? (
-        <span className="shrink-0 rounded bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-content-tertiary">
+        <span className="shrink-0 rounded-md border border-border/70 bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-content-tertiary">
           Soon
         </span>
       ) : null}
@@ -98,17 +98,17 @@ export function GschSidebar() {
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : ''
 
   return (
-    <aside className="h-full w-full shrink-0 border-r border-border px-2 py-4 md:w-56">
-      <div className="mb-5 px-2">
-        <h2 className="mt-0.5 font-semibold leading-tight text-content">
+    <aside className="h-full w-full min-w-0 shrink-0 overflow-x-hidden px-3 py-4 md:w-56 lg:w-60">
+      <div className="mb-4 px-2.5">
+        <h2 className="text-[15px] font-semibold leading-tight tracking-tight text-content">
           Global Partnership
         </h2>
       </div>
 
-      <nav className="space-y-2" aria-label="Global Sister Cities sections">
+      <nav className="space-y-5" aria-label="Global Sister Cities sections">
         {GSCH_NAV_GROUPS.map((group) => (
           <div key={group.id}>
-            <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-content-tertiary">
+            <p className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-content-tertiary">
               {group.label}
             </p>
             <div className="space-y-0.5">

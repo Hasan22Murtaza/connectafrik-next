@@ -13,6 +13,11 @@ import {
   Send,
   UserPlus,
 } from '@/shared/icons'
+import {
+  GSCH_MENU,
+  GSCH_MENU_ICON,
+  GSCH_MENU_ITEM,
+} from '@/features/gsch/constants/styles'
 
 export type GschDetailMenuItem = {
   id: string
@@ -98,11 +103,11 @@ export default function GschDetailHeader({
   }, [menuOpen])
 
   return (
-    <header className="space-y-4">
+    <header className="space-y-3 sm:space-y-4">
       <div className="flex items-center justify-between gap-3">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-sm text-content-secondary transition hover:bg-surface-secondary hover:text-content"
+          className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-sm text-content-secondary transition hover:bg-surface hover:text-content"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
           {backLabel}
@@ -112,7 +117,7 @@ export default function GschDetailHeader({
           <div className="relative shrink-0" ref={menuRef}>
             <button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border/80 text-content-secondary transition hover:bg-surface-secondary hover:text-content"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-content-secondary transition hover:bg-surface-secondary hover:text-content"
               aria-label="Actions"
               aria-expanded={menuOpen}
               aria-haspopup="menu"
@@ -125,16 +130,15 @@ export default function GschDetailHeader({
               <div
                 id={menuId}
                 role="menu"
-                className="absolute right-0 top-full z-30 mt-1 min-w-[12rem] rounded-xl border border-border bg-surface py-1 shadow-lg"
+                className={`absolute right-0 top-full z-30 mt-1 ${GSCH_MENU}`}
               >
                 {visibleItems.map((item) => {
                   const Icon = menuIconFor(item)
-                  const className =
-                    'flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50'
+                  const className = GSCH_MENU_ITEM
 
                   const content = (
                     <>
-                      {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
+                      {Icon ? <Icon className={GSCH_MENU_ICON} /> : null}
                       {item.label}
                     </>
                   )
@@ -190,10 +194,10 @@ export default function GschDetailHeader({
         ) : null}
       </div>
 
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="space-y-2 p-5 sm:p-6">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
+        <div className="space-y-2 p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-content sm:text-2xl">
+            <h2 className="break-words text-xl font-semibold tracking-tight text-content sm:text-2xl">
               {title}
             </h2>
             {badges}
@@ -204,7 +208,7 @@ export default function GschDetailHeader({
           {meta ? <div className="text-sm text-content-tertiary">{meta}</div> : null}
         </div>
         {children ? (
-          <div className="space-y-6 border-t border-border/70 px-5 py-5 sm:px-6 sm:py-6">
+          <div className="space-y-5 border-t border-border-subtle px-4 py-5 sm:space-y-6 sm:px-6 sm:py-6">
             {children}
           </div>
         ) : null}

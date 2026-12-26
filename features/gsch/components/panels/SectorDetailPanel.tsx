@@ -101,7 +101,7 @@ export default function SectorDetailPanel({
     (sector.sub_sectors || []).find((s) => s.slug === subSectorSlug) || null
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div className="space-y-3">
         {!hideTitle ? (
           <div className="flex items-center gap-2">
@@ -183,7 +183,7 @@ export default function SectorDetailPanel({
                 </Link>
               </div>
             </GschSectionHeader>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {cities.map((city) => (
                 <CityCard key={city.id} city={city} />
               ))}
@@ -217,7 +217,7 @@ export default function SectorDetailPanel({
               View all
             </Link>
           </GschSectionHeader>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {businesses.map((profile) => (
               <BusinessProfileCard key={profile.id} profile={profile} />
             ))}

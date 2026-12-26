@@ -18,6 +18,7 @@ import {
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
+import { ShieldCheck } from '@/shared/icons'
 import {
   GSCH_CARD,
   GSCH_COUNT_BADGE,
@@ -51,40 +52,51 @@ function verificationFlowIndex(status: string | undefined): number {
 
 function VerificationProgress({ status }: { status: string | undefined }) {
   const active = verificationFlowIndex(status)
+  const lastIndex = VERIFICATION_FLOW.length - 1
+  const progress = lastIndex === 0 ? 0 : active / lastIndex
+
   return (
-    <ol className="flex flex-wrap gap-2 sm:gap-0">
+    <ol className="relative isolate flex w-full items-start justify-between pb-6">
+      <span
+        className="absolute left-4 right-4 top-[15px] h-0.5 bg-border-subtle"
+        aria-hidden
+      />
+      <span
+        className="absolute left-4 top-[15px] h-0.5 bg-primary"
+        style={{ width: `calc((100% - 2rem) * ${progress})` }}
+        aria-hidden
+      />
       {VERIFICATION_FLOW.map((step, index) => {
         const done = index < active
         const current = index === active
+        const labelAlign =
+          index === 0
+            ? 'left-0 text-left'
+            : index === lastIndex
+              ? 'right-0 text-right'
+              : 'left-1/2 -translate-x-1/2 text-center'
+
         return (
-          <li
-            key={step.key}
-            className="flex min-w-0 flex-1 items-center gap-2 sm:gap-0"
-          >
-            <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center sm:px-1">
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                  done
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    : current
-                      ? 'bg-primary/15 text-primary ring-2 ring-primary/25'
-                      : 'bg-surface-secondary text-content-tertiary'
-                }`}
-                aria-current={current ? 'step' : undefined}
-              >
-                {done ? '✓' : index + 1}
-              </span>
-              <span
-                className={`max-w-[5.5rem] text-xs font-medium ${
-                  current ? 'text-content' : 'text-content-secondary'
-                }`}
-              >
-                {step.label}
-              </span>
-            </div>
-            {index < VERIFICATION_FLOW.length - 1 ? (
-              <div className="hidden h-px min-w-[0.5rem] flex-1 bg-border sm:block" aria-hidden />
-            ) : null}
+          <li key={step.key} className="relative z-10 h-8 w-8 shrink-0">
+            <span
+              className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${
+                done
+                  ? 'bg-primary text-white'
+                  : current
+                    ? 'border-2 border-primary bg-surface text-primary'
+                    : 'border border-border-subtle bg-surface text-content-tertiary'
+              }`}
+              aria-current={current ? 'step' : undefined}
+            >
+              {done ? '✓' : index + 1}
+            </span>
+            <span
+              className={`absolute top-10 whitespace-nowrap text-xs font-medium ${labelAlign} ${
+                current || done ? 'text-content' : 'text-content-tertiary'
+              }`}
+            >
+              {step.label}
+            </span>
           </li>
         )
       })}
@@ -191,24 +203,26 @@ export default function VerificationPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className={`${GSCH_CARD} space-y-4 border-amber-500/20 bg-amber-500/5`}>
-        <p className={GSCH_MUTED}>
-          Verification is reviewed by CribsTalk platform admins. Organizations are never
-          auto-verified - including municipalities. Upload supporting documents and wait for
-          a human decision.
-        </p>
+    <div className="space-y-4">
+      <div className={`${GSCH_CARD} space-y-4`}>
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-content">Admin review required</p>
+            <p className={`${GSCH_MUTED} mt-1`}>
+              Verification is reviewed by CribsTalk platform admins. Organizations are never
+              auto-verified - including municipalities. Upload supporting documents and wait for
+              a human decision.
+            </p>
+          </div>
+        </div>
         {orgs.length > 0 ? (
           <div>
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-content-tertiary">
-              Verification progress
-              {selectedOrg ? (
-                <span className="normal-case text-content-secondary">
-                  {' '}
-                  - {selectedOrg.name}
-                </span>
-              ) : null}
-            </p>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-content">Verification progress</p>
+            </div>
             <VerificationProgress status={progressStatus} />
           </div>
         ) : null}
@@ -254,7 +268,7 @@ export default function VerificationPanel() {
           </>
         }
       >
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div>
             <label htmlFor="gsch-ver-org" className={GSCH_LABEL}>
               Organization

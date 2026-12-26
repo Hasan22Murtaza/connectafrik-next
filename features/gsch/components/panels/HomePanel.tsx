@@ -146,9 +146,9 @@ export default function HomePanel() {
     : []
 
   return (
-    <div className="space-y-7 sm:space-y-8" data-tour="gsch-home-welcome">
+    <div className="space-y-5 sm:space-y-6" data-tour="gsch-home-welcome">
       {/* Welcome + quick actions */}
-      <section className="rounded-xl border border-gray-200 px-5 py-4 ">
+      <section className={`${GSCH_CARD}`}>
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-primary">
             <Globe className="h-3.5 w-3.5" aria-hidden />
@@ -164,7 +164,7 @@ export default function HomePanel() {
           </p>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/60 pt-2.5">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border-subtle pt-4">
           <div
             className="flex flex-wrap items-center gap-1.5"
             data-tour="gsch-primary-cta"
@@ -228,7 +228,7 @@ export default function HomePanel() {
 
       {/* Stats */}
       {stats.length > 0 ? (
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
           {stats.map((m) => (
             <GschStatCard
               key={m.label}
@@ -244,7 +244,7 @@ export default function HomePanel() {
       {/* Pending partnerships alert */}
       {pendingPartnerships > 0 ? (
         <section className={`${GSCH_CARD} border-amber-500/25 bg-amber-500/[0.06]`}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-content">
                 Partnership requests awaiting you

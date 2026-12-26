@@ -28,6 +28,7 @@ import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
   GSCH_COUNT_BADGE,
   GSCH_FIELD,
+  GSCH_LABEL,
 } from '@/features/gsch/constants/styles'
 import {
   GSCH_ORG_TYPES,
@@ -189,10 +190,10 @@ export default function OrganizationPanel() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {dialog}
-      <div className="flex flex-wrap items-center gap-2" data-tour="gsch-primary-cta">
-        <div className="relative min-w-[220px] flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-3" data-tour="gsch-primary-cta">
+        <div className="relative min-w-0 w-full flex-1 sm:min-w-[220px]">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary"
@@ -210,14 +211,14 @@ export default function OrganizationPanel() {
             <button
               type="button"
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-500 transition hover:bg-surface-secondary"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-content-tertiary transition hover:bg-surface-secondary hover:text-content"
               onClick={() => setSearchQuery('')}
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
           )}
         </div>
-        <button type="button" className="btn-primary text-sm" onClick={openCreate}>
+        <button type="button" className="btn-primary shrink-0 text-sm" onClick={openCreate}>
           New organization
         </button>
       </div>
@@ -257,9 +258,9 @@ export default function OrganizationPanel() {
           </>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-org-name" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-name" className={GSCH_LABEL}>
               Name
             </label>
             <input
@@ -271,7 +272,7 @@ export default function OrganizationPanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-type" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-type" className={GSCH_LABEL}>
               Organization type
             </label>
             <select
@@ -290,7 +291,7 @@ export default function OrganizationPanel() {
             </select>
           </div>
           <div>
-            <label htmlFor="gsch-org-country" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-country" className={GSCH_LABEL}>
               Country
             </label>
             <input
@@ -322,7 +323,7 @@ export default function OrganizationPanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-state" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-state" className={GSCH_LABEL}>
               State / province
             </label>
             <input
@@ -335,7 +336,7 @@ export default function OrganizationPanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-website" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-website" className={GSCH_LABEL}>
               Website
             </label>
             <input
@@ -346,7 +347,7 @@ export default function OrganizationPanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-org-email" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-email" className={GSCH_LABEL}>
               Official email
             </label>
             <input
@@ -358,7 +359,7 @@ export default function OrganizationPanel() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-org-desc" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-desc" className={GSCH_LABEL}>
               Description
             </label>
             <textarea
@@ -369,7 +370,7 @@ export default function OrganizationPanel() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-org-interests" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-org-interests" className={GSCH_LABEL}>
               Areas of interest (comma-separated)
             </label>
             <input
@@ -453,7 +454,7 @@ export default function OrganizationPanel() {
         </>
       )}
 
-      <p className="text-sm text-content-secondary">
+      <p className="rounded-2xl border border-border-subtle bg-surface px-4 py-3 text-sm leading-relaxed text-content-secondary sm:px-5">
         Ready to verify?{' '}
         <Link href="/global-hub/verification" className="font-medium text-primary">
           Submit verification

@@ -7,7 +7,6 @@ import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
 import GschFilterDrawer from '@/features/gsch/components/GschFilterDrawer'
@@ -31,7 +30,6 @@ import GschPlaceAutocomplete from '@/features/gsch/components/GschPlaceAutocompl
 import TradeEnquiriesPanel from '@/features/gsch/components/panels/TradeEnquiriesPanel'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
@@ -396,41 +394,46 @@ export default function BusinessCentrePanel() {
   }
 
   if (authLoading) {
-    return <GschSkeleton variant="table" />
+    return <GschSkeleton variant="table" showToolbar />
   }
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {dialog}
-      <div data-tour="gsch-tabs">
-        <GschHubTabs
-          aria-label="Business centre"
-          tabs={[
-            { id: 'discover', label: 'Discover' },
-            { id: 'profile', label: 'My profile' },
-            { id: 'enquiries', label: 'Enquiries' },
-          ]}
-          activeId={tab}
-          onChange={(id) => setTab(id as Tab)}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-fit max-w-full" data-tour="gsch-tabs">
+          <GschHubTabs
+            aria-label="Business centre"
+            tabs={[
+              { id: 'discover', label: 'Discover' },
+              { id: 'profile', label: 'My profile' },
+              { id: 'enquiries', label: 'Enquiries' },
+            ]}
+            activeId={tab}
+            onChange={(id) => setTab(id as Tab)}
+          />
+        </div>
+        {tab === 'discover' ? (
+          <GschFiltersButton
+            activeCount={activeFilterCount}
+            onClick={() => setFiltersOpen(true)}
+          />
+        ) : null}
+        {tab === 'profile' && !loading && orgs.length > 0 ? (
+          <button
+            type="button"
+            className="btn-primary text-sm"
+            data-tour="gsch-primary-cta"
+            onClick={openCreate}
+          >
+            {myProfiles.length > 0 ? 'New profile' : 'Create business profile'}
+          </button>
+        ) : null}
       </div>
 
       {tab === 'discover' ? (
         <>
-          <GschSectionHeader
-            title="Business profiles"
-            badge={
-              !loading && profiles.length > 0 ? (
-                <span className={GSCH_COUNT_BADGE}>{profiles.length}</span>
-              ) : null
-            }
-          >
-            <GschFiltersButton
-              activeCount={activeFilterCount}
-              onClick={() => setFiltersOpen(true)}
-            />
-          </GschSectionHeader>
 
           <GschFilterDrawer
             open={filtersOpen}
@@ -551,23 +554,6 @@ export default function BusinessCentrePanel() {
           />
         ) : (
           <div className="space-y-4">
-            <GschSectionHeader
-              title="Your business profiles"
-              badge={
-                myProfiles.length > 0 ? (
-                  <span className={GSCH_COUNT_BADGE}>{myProfiles.length}</span>
-                ) : null
-              }
-            >
-              <button
-                type="button"
-                className="btn-primary text-sm"
-                data-tour="gsch-primary-cta"
-                onClick={openCreate}
-              >
-                {myProfiles.length > 0 ? 'New profile' : 'Create business profile'}
-              </button>
-            </GschSectionHeader>
             {myProfiles.length === 0 ? (
               <EmptyState
                 title="No business profile yet"
@@ -676,7 +662,7 @@ export default function BusinessCentrePanel() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <GschPlaceAutocomplete
               label="City"
               value={form.city}
@@ -765,7 +751,7 @@ export default function BusinessCentrePanel() {
               ))}
             </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <input
               className={GSCH_FIELD}
               placeholder="Export markets (comma-separated)"
@@ -779,7 +765,7 @@ export default function BusinessCentrePanel() {
               onChange={(e) => setForm((f) => ({ ...f, import_needs: e.target.value }))}
             />
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <input
               className={GSCH_FIELD}
               placeholder="Languages"

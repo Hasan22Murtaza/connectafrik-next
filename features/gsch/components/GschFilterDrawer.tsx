@@ -69,11 +69,11 @@ export default function GschFilterDrawer({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className={`absolute inset-y-0 right-0 flex h-[100dvh] w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl transition-transform duration-200 ease-out ${
+          className={`absolute inset-y-0 right-0 flex h-[100dvh] w-full max-w-md flex-col border-l border-border-subtle bg-surface transition-transform duration-200 ease-out ${
             visible ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
-          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4">
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
             <div className="min-w-0 pr-2">
               <h2 id={titleId} className="text-lg font-semibold tracking-tight text-content">
                 {title}
@@ -94,12 +94,12 @@ export default function GschFilterDrawer({
             </button>
           </header>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
             {children}
           </div>
 
           {footer ? (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-5 py-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-4 py-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:px-5">
               {footer}
             </footer>
           ) : null}

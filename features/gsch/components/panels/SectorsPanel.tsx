@@ -82,7 +82,7 @@ export default function SectorsPanel({
 
   if (authLoading || loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5 sm:space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <GschSkeleton variant="block" className="h-10 w-full" />
           <GschSkeleton variant="block" className="h-10 w-full" />
@@ -110,7 +110,7 @@ export default function SectorsPanel({
     subSectors.find((s) => s.slug === selectedSubSlug) || null
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="gsch-sector-select" className={GSCH_LABEL}>

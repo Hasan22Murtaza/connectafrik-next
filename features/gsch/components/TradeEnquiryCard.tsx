@@ -26,8 +26,8 @@ export default function TradeEnquiryCard({
     <article className={GSCH_CARD}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-content">{enquiry.subject}</p>
-          <p className="mt-0.5 text-xs capitalize text-content-tertiary">
+          <p className="truncate font-semibold tracking-tight text-content">{enquiry.subject}</p>
+          <p className="mt-1 text-xs capitalize text-content-tertiary">
             {enquiry.enquiry_type.replace(/_/g, ' ')}
             {counterpart ? ` · ${counterpart}` : ''}
             {enquiry.direction ? ` · ${enquiry.direction}` : ''}
@@ -36,12 +36,12 @@ export default function TradeEnquiryCard({
         <StatusBadge status={enquiry.status} />
       </div>
 
-      <p className="mt-2 whitespace-pre-wrap text-sm text-content-secondary">
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-content-secondary">
         {enquiry.message}
       </p>
 
       {enquiry.response_notes ? (
-        <div className="mt-3 rounded-lg bg-surface-secondary/70 p-3 text-sm text-content-secondary">
+        <div className="mt-3 rounded-xl border border-border/60 bg-surface-secondary/70 p-3.5 text-sm text-content-secondary">
           <p className="text-xs font-medium text-content-tertiary">Response</p>
           <p className="mt-1 whitespace-pre-wrap">{enquiry.response_notes}</p>
         </div>

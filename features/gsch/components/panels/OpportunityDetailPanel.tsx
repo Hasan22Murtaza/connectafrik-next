@@ -49,7 +49,7 @@ export default function OpportunityDetailPanel({ id }: { id: string }) {
     .join(' · ')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <GschDetailHeader
         backHref="/global-hub/opportunities"
         backLabel="Back to opportunities"
@@ -84,33 +84,33 @@ export default function OpportunityDetailPanel({ id }: { id: string }) {
 
       <section className={GSCH_CARD}>
         <h3 className={GSCH_SECTION_TITLE}>Key info</h3>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           {item.application_deadline ? (
             <div>
-              <dt className="text-content-tertiary">Application deadline</dt>
-              <dd className="text-content">
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Application deadline</dt>
+              <dd className="mt-1 text-content">
                 {new Date(item.application_deadline).toLocaleString()}
               </dd>
             </div>
           ) : null}
           {item.starts_at ? (
             <div>
-              <dt className="text-content-tertiary">Starts</dt>
-              <dd className="text-content">
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Starts</dt>
+              <dd className="mt-1 text-content">
                 {new Date(item.starts_at).toLocaleString()}
               </dd>
             </div>
           ) : null}
           {item.ends_at ? (
             <div>
-              <dt className="text-content-tertiary">Ends</dt>
-              <dd className="text-content">{new Date(item.ends_at).toLocaleString()}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Ends</dt>
+              <dd className="mt-1 text-content">{new Date(item.ends_at).toLocaleString()}</dd>
             </div>
           ) : null}
           {item.contact_email ? (
             <div>
-              <dt className="text-content-tertiary">Contact</dt>
-              <dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Contact</dt>
+              <dd className="mt-1">
                 <a
                   href={`mailto:${item.contact_email}`}
                   className="text-primary hover:underline"
@@ -122,8 +122,8 @@ export default function OpportunityDetailPanel({ id }: { id: string }) {
           ) : null}
           {item.external_url ? (
             <div>
-              <dt className="text-content-tertiary">External link</dt>
-              <dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">External link</dt>
+              <dd className="mt-1">
                 <a
                   href={item.external_url}
                   target="_blank"
@@ -137,8 +137,8 @@ export default function OpportunityDetailPanel({ id }: { id: string }) {
           ) : null}
           {item.city ? (
             <div>
-              <dt className="text-content-tertiary">Related city</dt>
-              <dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Related city</dt>
+              <dd className="mt-1">
                 <Link
                   href={`/global-hub/cities/${item.city.id}`}
                   className="text-primary hover:underline"

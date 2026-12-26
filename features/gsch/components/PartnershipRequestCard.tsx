@@ -36,8 +36,8 @@ export default function PartnershipRequestCard({
     <article className={GSCH_CARD}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold text-content">{request.title}</p>
-          <p className="mt-0.5 text-xs capitalize text-content-tertiary">
+          <p className="font-semibold tracking-tight text-content">{request.title}</p>
+          <p className="mt-1 text-xs capitalize text-content-tertiary">
             {request.partnership_type.replace(/_/g, ' ')} · {counterpart}
             {request.direction ? ` · ${request.direction}` : ''}
           </p>
@@ -46,7 +46,7 @@ export default function PartnershipRequestCard({
       </div>
 
       {request.message ? (
-        <p className="mt-3 line-clamp-3 text-sm text-content-secondary">
+        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-content-secondary">
           {request.message}
         </p>
       ) : null}

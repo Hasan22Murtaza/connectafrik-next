@@ -528,7 +528,7 @@ export default function GschWorldMap({
 
   return (
     <div className={`${GSCH_CARD} overflow-hidden p-0 ${className}`.trim()}>
-      <div className="flex flex-col gap-4 border-b border-border/70 px-4 py-4 sm:px-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+      <div className="flex flex-col gap-3 border-b border-border-subtle px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
         <div className="min-w-0 shrink-0">
           <h2 className="text-base font-semibold tracking-tight text-content">
             Global city map
@@ -543,10 +543,10 @@ export default function GschWorldMap({
             {' · '}click markers or routes for details
           </p>
         </div>
-        <div className="flex flex-col gap-2.5 sm:items-end">
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-2 lg:w-auto lg:items-end">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
             <select
-              className={`${GSCH_SELECT} py-1.5 text-xs`}
+              className={`${GSCH_SELECT} !w-auto min-w-[8.5rem] flex-1 py-2 text-xs sm:min-w-[9.5rem] sm:flex-none`}
               value={continentFilter}
               onChange={(e) => setContinentFilter(e.target.value)}
               aria-label="Filter by continent"
@@ -559,7 +559,7 @@ export default function GschWorldMap({
               ))}
             </select>
             <select
-              className={`${GSCH_SELECT} py-1.5 text-xs`}
+              className={`${GSCH_SELECT} !w-auto min-w-[8.5rem] flex-1 py-2 text-xs sm:min-w-[9.5rem] sm:flex-none`}
               value={countryFilter}
               onChange={(e) => setCountryFilter(e.target.value)}
               aria-label="Filter by country"
@@ -572,7 +572,7 @@ export default function GschWorldMap({
               ))}
             </select>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-content-secondary">
               <span className="relative inline-flex h-4 w-4 shrink-0">
                 <input
@@ -627,7 +627,7 @@ export default function GschWorldMap({
               </div>
             ) : null}
             {!resolving && resolved.length === 0 && filteredCities.length > 0 ? (
-              <div className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-secondary shadow-sm">
+              <div className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-secondary">
                 Could not locate these cities on the map. Add latitude/longitude to city profiles.
               </div>
             ) : null}
@@ -638,7 +638,7 @@ export default function GschWorldMap({
             ) : null}
 
             {!resolving && drawnLinkCount > 0 ? (
-              <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-lg border border-border/80 bg-surface/95 px-2.5 py-2 text-[11px] text-content-secondary shadow-sm">
+              <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-lg border border-border bg-surface/95 px-2.5 py-2 text-[11px] text-content-secondary">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-0.5 w-4 border-t-2 border-dashed border-[#2563eb]" />
                   Partnership
@@ -653,7 +653,7 @@ export default function GschWorldMap({
         )}
 
         {selected ? (
-          <aside className="absolute bottom-3 right-3 z-20 w-[min(100%-1.5rem,18rem)] rounded-xl border border-border bg-surface p-4 shadow-lg">
+          <aside className="absolute bottom-3 right-3 z-20 w-[min(100%-1.5rem,18rem)] rounded-xl border border-border bg-surface p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-content">{selected.name}</p>

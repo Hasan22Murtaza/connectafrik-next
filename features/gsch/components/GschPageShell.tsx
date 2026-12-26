@@ -20,26 +20,26 @@ export default function GschPageShell({
   return (
     <div className={GSCH_PAGE_SHELL} data-tour="gsch-page">
       {hasHeader ? (
-        <div className="mb-6 space-y-3" data-tour="gsch-page-header">
+        <div className="mb-4 space-y-2 sm:mb-5" data-tour="gsch-page-header">
           {breadcrumbs ? (
             <div className="text-xs text-content-tertiary">{breadcrumbs}</div>
           ) : null}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
             <div className="min-w-0 flex-1">
               {title ? (
-                <h1 className="text-xl font-semibold tracking-tight text-content sm:text-2xl">
+                <h1 className="text-2xl font-semibold tracking-tight text-content sm:text-3xl">
                   {title}
                 </h1>
               ) : null}
               {subtitle ? (
-                <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-content-secondary">
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-content-secondary sm:text-base">
                   {subtitle}
                 </p>
               ) : null}
             </div>
             {actions ? (
               <div
-                className="flex flex-wrap items-center gap-2 sm:shrink-0"
+                className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0"
                 data-tour="gsch-page-actions"
               >
                 {actions}

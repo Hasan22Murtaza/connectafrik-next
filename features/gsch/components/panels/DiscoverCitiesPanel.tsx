@@ -161,22 +161,24 @@ export default function DiscoverCitiesPanel() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <GschHubTabs
-          tabs={[
-            { id: 'all', label: 'All cities' },
-            { id: 'saved', label: 'Saved' },
-          ]}
-          activeId={tab}
-          onChange={(id) => {
-            setTab(id as BrowseTab)
-            setPage(0)
-          }}
-          aria-label="City browse views"
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-full bg-surface-secondary/80 p-1">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-fit max-w-full">
+          <GschHubTabs
+            tabs={[
+              { id: 'all', label: 'All cities' },
+              { id: 'saved', label: 'Saved' },
+            ]}
+            activeId={tab}
+            onChange={(id) => {
+              setTab(id as BrowseTab)
+              setPage(0)
+            }}
+            aria-label="City browse views"
+          />
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-1">
             {(
               [
                 { id: 'cards', icon: LayoutGrid, label: 'Cards' },
@@ -198,8 +200,8 @@ export default function DiscoverCitiesPanel() {
                   }}
                   className={
                     active
-                      ? 'flex h-8 w-8 items-center justify-center rounded-full bg-surface text-content shadow-sm'
-                      : 'flex h-8 w-8 items-center justify-center rounded-full text-content-secondary transition hover:text-content'
+                      ? 'flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface-secondary text-content'
+                      : 'flex h-8 w-8 items-center justify-center rounded-full text-content-secondary transition hover:bg-surface-secondary hover:text-content'
                   }
                 >
                   <Icon className="h-4 w-4" strokeWidth={1.75} />
@@ -314,7 +316,7 @@ export default function DiscoverCitiesPanel() {
           {view === 'map' ? (
             <GschWorldMap cities={cities} autoLoadConnections />
           ) : view === 'cards' ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {cities.map((city) => (
                 <CityCard
                   key={city.id}
@@ -373,7 +375,7 @@ export default function DiscoverCitiesPanel() {
       )}
 
       {(page > 0 || hasMore) && !loading && view !== 'map' ? (
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             className="btn-secondary text-sm"

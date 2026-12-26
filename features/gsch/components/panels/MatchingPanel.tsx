@@ -52,9 +52,10 @@ export default function MatchingPanel({
   const [canRecompute, setCanRecompute] = useState(false)
   const [loading, setLoading] = useState(true)
   const [recomputing, setRecomputing] = useState(false)
+  const [resolvedCityId, setResolvedCityId] = useState('')
 
   const activeFilterCount = countActiveFilters(applied)
-  const cityId = applied.city_id
+  const cityId = applied.city_id || resolvedCityId
 
   const loadCities = useCallback(async () => {
     try {
@@ -66,15 +67,7 @@ export default function MatchingPanel({
       for (const c of [...(mine.data || []), ...(saved.data || [])]) {
         if (c.is_published) byId.set(c.id, c)
       }
-      const list = Array.from(byId.values())
-      setCities(list)
-      setApplied((current) => {
-        if (current.city_id) return current
-        const next = list[0]?.id || ''
-        if (!next) return current
-        setFilters((f) => ({ ...f, city_id: f.city_id || next }))
-        return { city_id: next }
-      })
+      setCities(Array.from(byId.values()))
     } catch {
       setCities([])
     }
@@ -86,13 +79,7 @@ export default function MatchingPanel({
       const qs = id ? `?city_id=${encodeURIComponent(id)}&limit=20` : '?limit=20'
       const data = await apiClient.get<MatchResponse>(`/api/gsch/matching${qs}`)
       setMatches(data.data || [])
-      if (data.city_id) {
-        setApplied((current) => {
-          if (current.city_id) return current
-          setFilters((f) => ({ ...f, city_id: f.city_id || data.city_id || '' }))
-          return { city_id: data.city_id || '' }
-        })
-      }
+      setResolvedCityId(data.city_id || '')
       setCanRecompute(Boolean(data.can_recompute))
     } catch (err) {
       setMatches([])
@@ -109,8 +96,8 @@ export default function MatchingPanel({
 
   useEffect(() => {
     if (authLoading || !user) return
-    loadMatches(cityId)
-  }, [authLoading, user?.id, cityId, loadMatches])
+    loadMatches(applied.city_id)
+  }, [authLoading, user?.id, applied.city_id, loadMatches])
 
   async function recompute() {
     if (!cityId) return
@@ -154,7 +141,7 @@ export default function MatchingPanel({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <section className={GSCH_CARD}>
         <h2 className={GSCH_SECTION_TITLE}>Transparent partner matching</h2>
         <p className={`${GSCH_MUTED} mt-2`}>
@@ -167,7 +154,7 @@ export default function MatchingPanel({
           {Object.entries(GSCH_MATCH_WEIGHTS_UI).map(([key, weight]) => (
             <span
               key={key}
-              className="rounded-full bg-surface-secondary px-2 py-0.5 capitalize"
+              className="rounded-full border border-border/60 bg-surface-secondary px-2 py-0.5 capitalize"
             >
               {key.replace(/_/g, ' ')} {weight}
             </span>

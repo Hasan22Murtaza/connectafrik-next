@@ -27,8 +27,8 @@ export default function OpportunityCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-content">{opportunity.title}</p>
-          <p className="mt-0.5 text-xs capitalize text-content-tertiary">
+          <p className="break-words text-base font-semibold tracking-tight text-content">{opportunity.title}</p>
+          <p className="mt-1 text-xs capitalize text-content-tertiary">
             {opportunity.category.replace(/_/g, ' ')}
             {opportunity.organization?.name
               ? ` · ${opportunity.organization.name}`
@@ -41,12 +41,12 @@ export default function OpportunityCard({
       </div>
 
       {opportunity.summary ? (
-        <p className="mt-2 line-clamp-2 text-sm text-content-secondary">
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-content-secondary">
           {opportunity.summary}
         </p>
       ) : null}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-content-tertiary">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-tertiary">
         {location ? <span>{location}</span> : null}
         {opportunity.application_deadline ? (
           <span>

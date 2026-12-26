@@ -15,9 +15,9 @@ import type { GschAnalyticsSnapshot, GschOrganization } from '@/shared/types/gsc
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className={GSCH_CARD}>
-      <p className="text-xs uppercase tracking-wide text-content-tertiary">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-content">
+    <div className={`${GSCH_CARD} min-w-0`}>
+      <p className="text-[11px] font-medium uppercase leading-snug tracking-wide text-content-tertiary">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-content">
         {value.toLocaleString()}
       </p>
     </div>
@@ -66,7 +66,7 @@ export default function AnalyticsDashboardPanel() {
 
   if (authLoading || loading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div key={i} className={`${GSCH_CARD} h-24 animate-pulse`} />
         ))}
@@ -90,20 +90,20 @@ export default function AnalyticsDashboardPanel() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <section className={GSCH_CARD}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
             <h2 className={GSCH_SECTION_TITLE}>Platform analytics</h2>
-            <p className="mt-1 text-sm text-content-secondary">
+            <p className="mt-1 text-sm leading-relaxed text-content-secondary">
               Live aggregate counts from the database - no hardcoded stats.
             </p>
           </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-sm">
+          <div className="flex shrink-0 flex-wrap items-end gap-2">
+            <label className="min-w-[12rem] text-sm">
               <span className="mb-1.5 block text-content-secondary">My org scope</span>
               <select
-                className={GSCH_SELECT}
+                className={`${GSCH_SELECT} !w-auto`}
                 value={orgId}
                 onChange={(e) => setOrgId(e.target.value)}
               >
@@ -129,7 +129,7 @@ export default function AnalyticsDashboardPanel() {
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
         {metrics.map((m) => (
           <Metric key={m.label} label={m.label} value={m.value} />
         ))}
@@ -140,7 +140,7 @@ export default function AnalyticsDashboardPanel() {
         {Object.keys(data.agreements_by_status).length === 0 ? (
           <p className="mt-2 text-sm text-content-tertiary">No agreements yet.</p>
         ) : (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {Object.entries(data.agreements_by_status).map(([status, count]) => (
               <Metric
                 key={status}
@@ -155,7 +155,7 @@ export default function AnalyticsDashboardPanel() {
       {data.my_org ? (
         <section className={GSCH_CARD}>
           <h3 className={GSCH_SECTION_TITLE}>Your organization</h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             <Metric label="Published events" value={data.my_org.published_events} />
             <Metric label="Agreements" value={data.my_org.agreements} />
             <Metric label="Active partnerships" value={data.my_org.partnerships} />

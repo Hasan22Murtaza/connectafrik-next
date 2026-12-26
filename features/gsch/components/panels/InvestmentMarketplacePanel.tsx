@@ -7,7 +7,6 @@ import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
 import GschFilterDrawer from '@/features/gsch/components/GschFilterDrawer'
@@ -27,7 +26,6 @@ import StatusBadge from '@/features/gsch/components/StatusBadge'
 import GschPlaceAutocomplete from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
@@ -305,66 +303,53 @@ export default function InvestmentMarketplacePanel() {
     setFiltersOpen(false)
   }
 
-  const listTitle =
-    mode === 'saved'
-      ? 'Saved projects'
-      : mode === 'mine'
-        ? 'Your projects'
-        : 'Investment projects'
-
   if (authLoading) {
-    return <GschSkeleton variant="table" />
+    return <GschSkeleton variant="table" showToolbar />
   }
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {dialog}
-      <section className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3">
+      <section className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3.5 sm:px-5 sm:py-4">
         <p className="text-sm leading-relaxed text-content-secondary">
           <span className="font-medium text-content">Notice:</span>{' '}
           {GSCH_INVESTMENT_DISCLAIMER}
         </p>
       </section>
 
-      <div data-tour="gsch-tabs">
-        <GschHubTabs
-          aria-label="Investment views"
-          tabs={[
-            { id: 'discover', label: 'Discover' },
-            { id: 'mine', label: 'My projects' },
-            { id: 'saved', label: 'Saved' },
-          ]}
-          activeId={mode}
-          onChange={(id) => setMode(id as 'discover' | 'mine' | 'saved')}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-fit max-w-full" data-tour="gsch-tabs">
+          <GschHubTabs
+            aria-label="Investment views"
+            tabs={[
+              { id: 'discover', label: 'Discover' },
+              { id: 'mine', label: 'My projects' },
+              { id: 'saved', label: 'Saved' },
+            ]}
+            activeId={mode}
+            onChange={(id) => setMode(id as 'discover' | 'mine' | 'saved')}
+          />
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {orgs.length > 0 ? (
+            <button
+              type="button"
+              className="btn-primary text-sm"
+              data-tour="gsch-primary-cta"
+              onClick={openCreate}
+            >
+              List project
+            </button>
+          ) : (
+            <span data-tour="gsch-primary-cta" />
+          )}
+          <GschFiltersButton
+            activeCount={activeFilterCount}
+            onClick={() => setFiltersOpen(true)}
+          />
+        </div>
       </div>
-
-      <GschSectionHeader
-        title={listTitle}
-        badge={
-          !loading && items.length > 0 ? (
-            <span className={GSCH_COUNT_BADGE}>{items.length}</span>
-          ) : null
-        }
-      >
-        {orgs.length > 0 ? (
-          <button
-            type="button"
-            className="btn-primary text-sm"
-            data-tour="gsch-primary-cta"
-            onClick={openCreate}
-          >
-            List project
-          </button>
-        ) : (
-          <span data-tour="gsch-primary-cta" />
-        )}
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
-      </GschSectionHeader>
 
       <GschFilterDrawer
         open={filtersOpen}
@@ -536,7 +521,7 @@ export default function InvestmentMarketplacePanel() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <select
               className={GSCH_SELECT}
               value={form.category}
@@ -586,7 +571,7 @@ export default function InvestmentMarketplacePanel() {
             types="(cities)"
             disabled={submitting}
           />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <input
               className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               placeholder="Filled from location"
@@ -607,7 +592,7 @@ export default function InvestmentMarketplacePanel() {
               ))}
             </select>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <input
               className={GSCH_FIELD}
               type="number"
@@ -645,7 +630,7 @@ export default function InvestmentMarketplacePanel() {
               setForm((f) => ({ ...f, required_partners: e.target.value }))
             }
           />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <input
               className={GSCH_FIELD}
               placeholder="Contact name"

@@ -8,19 +8,27 @@ import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import {
   GschDataTable,
+  GschRowActions,
   GschTableBody,
   GschTableCell,
   GschTableHead,
   GschTableHeadCell,
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
+import {
+  Ban,
+  Check,
+  CheckCircle,
+  Pause,
+  Play,
+  RotateCcw,
+  XCircle,
+} from '@/shared/icons'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_SELECT,
   GSCH_TOOLBAR,
@@ -200,15 +208,15 @@ export default function PartnershipsPanel() {
   }
 
   if (authLoading || loading) {
-    return <GschSkeleton variant="table" />
+    return <GschSkeleton variant="table" showToolbar />
   }
 
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className={GSCH_TOOLBAR}>
-        <div data-tour="gsch-tabs">
+        <div className="w-fit max-w-full" data-tour="gsch-tabs">
           <GschHubTabs
             tabs={[
               { id: 'requests', label: 'Requests' },
@@ -230,12 +238,8 @@ export default function PartnershipsPanel() {
       </div>
 
       {tab === 'requests' ? (
-        <div className="space-y-8">
+        <div className="space-y-4">
           <section>
-            <GschSectionHeader
-              title="Received"
-              badge={<span className={GSCH_COUNT_BADGE}>{received.length}</span>}
-            />
             {received.length === 0 ? (
               <EmptyState
                 title="No inbound requests"
@@ -271,24 +275,24 @@ export default function PartnershipsPanel() {
                         </GschTableCell>
                         <GschTableCell align="right">
                           {canRespond ? (
-                            <div className="flex flex-wrap items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                className="btn-primary text-xs"
-                                disabled={busyId === r.id}
-                                onClick={() => act(r.id, 'accept')}
-                              >
-                                Accept
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-secondary text-xs"
-                                disabled={busyId === r.id}
-                                onClick={() => act(r.id, 'decline')}
-                              >
-                                Decline
-                              </button>
-                            </div>
+                            <GschRowActions
+                              busy={busyId === r.id}
+                              extraItems={[
+                                {
+                                  id: 'accept',
+                                  label: 'Accept',
+                                  icon: Check,
+                                  onClick: () => act(r.id, 'accept'),
+                                },
+                                {
+                                  id: 'decline',
+                                  label: 'Decline',
+                                  icon: XCircle,
+                                  danger: true,
+                                  onClick: () => act(r.id, 'decline'),
+                                },
+                              ]}
+                            />
                           ) : (
                             <span className="text-xs text-content-tertiary">-</span>
                           )}
@@ -302,11 +306,6 @@ export default function PartnershipsPanel() {
           </section>
 
           <section>
-            <GschSectionHeader
-              title="Sent"
-              badge={<span className={GSCH_COUNT_BADGE}>{sent.length}</span>}
-              description="Outbound requests awaiting a response."
-            />
             {sent.length === 0 ? (
               <EmptyState
                 title="No sent requests"
@@ -343,14 +342,17 @@ export default function PartnershipsPanel() {
                         </GschTableCell>
                         <GschTableCell align="right">
                           {canWithdraw ? (
-                            <button
-                              type="button"
-                              className="btn-secondary text-xs"
-                              disabled={busyId === r.id}
-                              onClick={() => act(r.id, 'withdraw')}
-                            >
-                              Withdraw
-                            </button>
+                            <GschRowActions
+                              busy={busyId === r.id}
+                              extraItems={[
+                                {
+                                  id: 'withdraw',
+                                  label: 'Withdraw',
+                                  icon: RotateCcw,
+                                  onClick: () => act(r.id, 'withdraw'),
+                                },
+                              ]}
+                            />
                           ) : (
                             <span className="text-xs text-content-tertiary">-</span>
                           )}
@@ -367,11 +369,6 @@ export default function PartnershipsPanel() {
 
       {tab === 'active' ? (
         <>
-          <GschSectionHeader
-            title="Active partnerships"
-            badge={<span className={GSCH_COUNT_BADGE}>{partnerships.length}</span>}
-            description="Collaborations you can pause, resume, complete, or cancel."
-          />
           {partnerships.length === 0 ? (
           <EmptyState
             title="No active partnerships yet"
@@ -419,54 +416,52 @@ export default function PartnershipsPanel() {
                       <StatusBadge status={p.status} />
                     </GschTableCell>
                     <GschTableCell align="right">
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        {p.status === 'active' ? (
-                          <button
-                            type="button"
-                            className="btn-secondary text-xs"
-                            disabled={busyId === p.id}
-                            onClick={() => updatePartnershipStatus(p.id, 'paused')}
-                          >
-                            Pause
-                          </button>
-                        ) : null}
-                        {p.status === 'paused' ? (
-                          <button
-                            type="button"
-                            className="btn-secondary text-xs"
-                            disabled={busyId === p.id}
-                            onClick={() => updatePartnershipStatus(p.id, 'active')}
-                          >
-                            Resume
-                          </button>
-                        ) : null}
-                        {['active', 'paused'].includes(p.status) ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-secondary text-xs"
-                              disabled={busyId === p.id}
-                              onClick={() =>
-                                updatePartnershipStatus(p.id, 'completed')
-                              }
-                            >
-                              Complete
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary text-xs"
-                              disabled={busyId === p.id}
-                              onClick={() =>
-                                updatePartnershipStatus(p.id, 'cancelled')
-                              }
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <span className="text-xs text-content-tertiary">-</span>
-                        )}
-                      </div>
+                      {['active', 'paused'].includes(p.status) ? (
+                        <GschRowActions
+                          busy={busyId === p.id}
+                          extraItems={[
+                            ...(p.status === 'active'
+                              ? [
+                                  {
+                                    id: 'pause',
+                                    label: 'Pause',
+                                    icon: Pause,
+                                    onClick: () =>
+                                      updatePartnershipStatus(p.id, 'paused'),
+                                  },
+                                ]
+                              : []),
+                            ...(p.status === 'paused'
+                              ? [
+                                  {
+                                    id: 'resume',
+                                    label: 'Resume',
+                                    icon: Play,
+                                    onClick: () =>
+                                      updatePartnershipStatus(p.id, 'active'),
+                                  },
+                                ]
+                              : []),
+                            {
+                              id: 'complete',
+                              label: 'Complete',
+                              icon: CheckCircle,
+                              onClick: () =>
+                                updatePartnershipStatus(p.id, 'completed'),
+                            },
+                            {
+                              id: 'cancel',
+                              label: 'Cancel',
+                              icon: Ban,
+                              danger: true,
+                              onClick: () =>
+                                updatePartnershipStatus(p.id, 'cancelled'),
+                            },
+                          ]}
+                        />
+                      ) : (
+                        <span className="text-xs text-content-tertiary">-</span>
+                      )}
                     </GschTableCell>
                   </GschTableRow>
                 )

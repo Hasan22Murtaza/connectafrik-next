@@ -8,7 +8,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import EventCard from '@/features/gsch/components/EventCard'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschFormModal from '@/features/gsch/components/GschFormModal'
 import GschFilterDrawer from '@/features/gsch/components/GschFilterDrawer'
@@ -28,7 +27,6 @@ import StatusBadge from '@/features/gsch/components/StatusBadge'
 import GschPlaceAutocomplete from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
@@ -274,46 +272,42 @@ export default function EventsPanel() {
     setFiltersOpen(false)
   }
 
-  if (authLoading) return <GschSkeleton variant="table" />
+  if (authLoading) return <GschSkeleton variant="table" showToolbar />
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {dialog}
 
-      <div data-tour="gsch-tabs">
-        <GschHubTabs
-          aria-label="Global events"
-          tabs={[
-            { id: 'discover', label: 'Discover' },
-            { id: 'mine', label: 'My events' },
-          ]}
-          activeId={mine ? 'mine' : 'discover'}
-          onChange={(id) => setMine(id === 'mine')}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="w-fit max-w-full" data-tour="gsch-tabs">
+            <GschHubTabs
+              aria-label="Global events"
+              tabs={[
+                { id: 'discover', label: 'Discover' },
+                { id: 'mine', label: 'My events' },
+              ]}
+              activeId={mine ? 'mine' : 'discover'}
+              onChange={(id) => setMine(id === 'mine')}
+            />
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            className="btn-primary text-sm"
+            data-tour="gsch-primary-cta"
+            onClick={openCreate}
+          >
+            Publish event
+          </button>
+          <GschFiltersButton
+            activeCount={activeFilterCount}
+            onClick={() => setFiltersOpen(true)}
+          />
+        </div>
       </div>
-
-      <GschSectionHeader
-        title={mine ? 'Your events' : 'Upcoming events'}
-        badge={
-          !loading && items.length > 0 ? (
-            <span className={GSCH_COUNT_BADGE}>{items.length}</span>
-          ) : null
-        }
-      >
-        <button
-          type="button"
-          className="btn-primary text-sm"
-          data-tour="gsch-primary-cta"
-          onClick={openCreate}
-        >
-          Publish event
-        </button>
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
-      </GschSectionHeader>
 
       <GschFilterDrawer
         open={filtersOpen}
@@ -429,7 +423,7 @@ export default function EventsPanel() {
         }
       >
         <form id="gsch-event-form" className="space-y-3" onSubmit={saveEvent}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <select
               className={GSCH_SELECT}
               value={form.organization_id}
@@ -582,7 +576,10 @@ export default function EventsPanel() {
       </GschFormModal>
 
       {loading ? (
-        <GschSkeleton variant={mine ? 'table' : 'card'} count={mine ? 5 : 6} />
+        <GschSkeleton
+          variant={mine ? 'table' : 'card'}
+          count={mine ? 5 : 6}
+        />
       ) : items.length === 0 ? (
         <EmptyState
           title={mine ? 'No events from your organizations' : 'No matching events'}
@@ -593,7 +590,7 @@ export default function EventsPanel() {
           }
         />
       ) : !mine ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
             <EventCard key={item.id} event={item} />
           ))}

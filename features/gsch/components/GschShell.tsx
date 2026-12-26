@@ -30,7 +30,7 @@ function GschMobileNav() {
 
   return (
     <nav
-      className="flex gap-1 overflow-x-auto border-b border-border/70 bg-background/95 px-3 pb-px pt-2.5 backdrop-blur [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+      className="sticky top-14 z-10 flex gap-1 overflow-x-auto border-b border-border-subtle px-3 pb-px pt-2 [scrollbar-width:none] sm:top-16 md:hidden [&::-webkit-scrollbar]:hidden"
       aria-label="Global Sister Cities sections"
     >
       {primary.map((item) => {
@@ -43,8 +43,8 @@ function GschMobileNav() {
             aria-current={active ? 'page' : undefined}
             className={
               active
-                ? '-mb-px whitespace-nowrap rounded-t-lg border-b-2 border-content px-3 py-2.5 text-sm font-semibold text-content'
-                : '-mb-px whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-content-secondary transition hover:border-border hover:text-content'
+                ? '-mb-px whitespace-nowrap border-b-2 border-content px-3.5 py-2.5 text-sm font-semibold text-content'
+                : '-mb-px whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-content-secondary transition hover:border-border hover:text-content'
             }
           >
             {item.label}
@@ -59,13 +59,13 @@ export function GschShell({ children }: { children: React.ReactNode }) {
   return (
     <OnboardingProvider module="gsch" tours={GSCH_TOURS}>
       <div className="relative flex min-h-0 min-w-0 w-full lg:min-h-[calc(100dvh-4.5rem)]">
-        <aside className="fixed top-[73px] z-20 hidden h-[calc(100dvh-73px)]  shrink-0 self-start overflow-y-auto bg-background md:block">
+        <aside className="fixed top-[62px] z-20 hidden h-[calc(100dvh-65px)] shrink-0 self-start overflow-x-hidden overflow-y-auto border-r border-border bg-surface md:block md:w-56 lg:w-60">
           <Suspense fallback={null}>
             <GschSidebar />
           </Suspense>
         </aside>
 
-        <main className="min-w-0 flex-1 md:ml-56">
+        <main className="min-w-0 flex-1 overflow-x-hidden md:ml-56 lg:ml-60">
           <Suspense fallback={null}>
             <GschMobileNav />
           </Suspense>

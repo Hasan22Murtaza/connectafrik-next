@@ -12,7 +12,6 @@ import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import {
   GschDataTable,
@@ -27,7 +26,6 @@ import StatusBadge from '@/features/gsch/components/StatusBadge'
 import GschPlaceAutocomplete from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
   GSCH_SELECT,
@@ -256,38 +254,15 @@ export default function OpportunitiesPanel() {
   }
 
   if (authLoading) {
-    return <GschSkeleton variant="table" />
+    return <GschSkeleton variant="table" showToolbar />
   }
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {dialog}
-      <GschSectionHeader
-        title={mine ? 'Your posts' : 'Discover opportunities'}
-        badge={
-          <span className={GSCH_COUNT_BADGE}>
-            {loading ? '…' : items.length}
-          </span>
-        }
-
-      >
-        {orgs.length > 0 ? (
-          <button
-            type="button"
-            className="btn-primary text-sm"
-            data-tour="gsch-primary-cta"
-            onClick={openCreate}
-          >
-            Post opportunity
-          </button>
-        ) : (
-          <span data-tour="gsch-primary-cta" />
-        )}
-      </GschSectionHeader>
-
-      <div className="flex flex-wrap items-center justify-between gap-2" data-tour="gsch-filters">
-        <div data-tour="gsch-tabs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-fit max-w-full" data-tour="gsch-tabs">
           <GschHubTabs
             tabs={[
               { id: 'discover', label: 'Discover' },
@@ -298,10 +273,27 @@ export default function OpportunitiesPanel() {
             aria-label="Opportunity views"
           />
         </div>
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
+        <div
+          className="flex shrink-0 flex-wrap items-center justify-end gap-2"
+          data-tour="gsch-filters"
+        >
+          {orgs.length > 0 ? (
+            <button
+              type="button"
+              className="btn-primary text-sm"
+              data-tour="gsch-primary-cta"
+              onClick={openCreate}
+            >
+              Post opportunity
+            </button>
+          ) : (
+            <span data-tour="gsch-primary-cta" />
+          )}
+          <GschFiltersButton
+            activeCount={activeFilterCount}
+            onClick={() => setFiltersOpen(true)}
+          />
+        </div>
       </div>
 
       <GschFilterDrawer
@@ -495,7 +487,7 @@ export default function OpportunitiesPanel() {
             types="(cities)"
             disabled={submitting}
           />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <input
               className={`${GSCH_FIELD} disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:opacity-80`}
               placeholder="Filled from location"

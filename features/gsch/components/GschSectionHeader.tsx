@@ -18,7 +18,7 @@ export default function GschSectionHeader({
 }) {
   return (
     <div
-      className={`mb-4 flex flex-wrap items-end justify-between gap-3 ${className}`.trim()}
+      className={`mb-3 flex flex-wrap items-center justify-between gap-3 ${className}`.trim()}
     >
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -28,11 +28,11 @@ export default function GschSectionHeader({
           {badge}
         </div>
         {description ? (
-          <p className="mt-1 max-w-2xl text-sm text-content-secondary">{description}</p>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-content-secondary">{description}</p>
         ) : null}
       </div>
       {children ? (
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{children}</div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{children}</div>
       ) : null}
     </div>
   )

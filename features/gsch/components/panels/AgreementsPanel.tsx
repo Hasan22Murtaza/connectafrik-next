@@ -207,7 +207,7 @@ export default function AgreementsPanel() {
   if (!user) return <EmptyState title="Sign in required" />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {dialog}
    
 
@@ -221,7 +221,7 @@ export default function AgreementsPanel() {
       >
         <select
           id="gsch-agr-status"
-          className={`${GSCH_SELECT} h-10 min-w-[10rem]`}
+          className={`${GSCH_SELECT} !w-auto min-w-[10rem]`}
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           aria-label="Filter by status"
@@ -279,9 +279,9 @@ export default function AgreementsPanel() {
         }
       >
         <form id="gsch-agreement-form" className="space-y-3" onSubmit={saveAgreement}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Your organization</span>
+              <span className="mb-1.5 block text-content-secondary">Your organization</span>
               <select
                 className={GSCH_SELECT}
                 value={form.organization_a_id}
@@ -300,7 +300,7 @@ export default function AgreementsPanel() {
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Partner organization ID</span>
+              <span className="mb-1.5 block text-content-secondary">Partner organization ID</span>
               <input
                 className={GSCH_FIELD}
                 placeholder="UUID of partner org"
@@ -313,7 +313,7 @@ export default function AgreementsPanel() {
               />
             </label>
             <label className="text-sm sm:col-span-2">
-              <span className="mb-1 block text-content-secondary">Title</span>
+              <span className="mb-1.5 block text-content-secondary">Title</span>
               <input
                 className={GSCH_FIELD}
                 value={form.title}
@@ -322,7 +322,7 @@ export default function AgreementsPanel() {
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Template</span>
+              <span className="mb-1.5 block text-content-secondary">Template</span>
               <select
                 className={GSCH_SELECT}
                 value={form.template_type}
@@ -342,7 +342,7 @@ export default function AgreementsPanel() {
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Duration</span>
+              <span className="mb-1.5 block text-content-secondary">Duration</span>
               <input
                 className={GSCH_FIELD}
                 value={form.duration_label}
@@ -353,7 +353,7 @@ export default function AgreementsPanel() {
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Your city</span>
+              <span className="mb-1.5 block text-content-secondary">Your city</span>
               <select
                 className={GSCH_SELECT}
                 value={form.city_a_id}
@@ -368,7 +368,7 @@ export default function AgreementsPanel() {
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Partner city</span>
+              <span className="mb-1.5 block text-content-secondary">Partner city</span>
               <select
                 className={GSCH_SELECT}
                 value={form.city_b_id}
@@ -383,7 +383,7 @@ export default function AgreementsPanel() {
               </select>
             </label>
             <label className="text-sm sm:col-span-2">
-              <span className="mb-1 block text-content-secondary">Objectives</span>
+              <span className="mb-1.5 block text-content-secondary">Objectives</span>
               <textarea
                 className={`${GSCH_FIELD} min-h-[72px]`}
                 value={form.objectives}
@@ -391,7 +391,7 @@ export default function AgreementsPanel() {
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Your responsibilities</span>
+              <span className="mb-1.5 block text-content-secondary">Your responsibilities</span>
               <textarea
                 className={`${GSCH_FIELD} min-h-[72px]`}
                 value={form.responsibilities_a}
@@ -401,7 +401,7 @@ export default function AgreementsPanel() {
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-content-secondary">Partner responsibilities</span>
+              <span className="mb-1.5 block text-content-secondary">Partner responsibilities</span>
               <textarea
                 className={`${GSCH_FIELD} min-h-[72px]`}
                 value={form.responsibilities_b}

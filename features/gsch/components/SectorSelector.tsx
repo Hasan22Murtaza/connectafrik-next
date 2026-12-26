@@ -146,7 +146,7 @@ export default function SectorSelector({
 
       {open ? (
         <div
-          className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-md"
+          className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-border bg-surface"
           role="listbox"
           aria-multiselectable={multiple}
           aria-label={label || 'Industry'}

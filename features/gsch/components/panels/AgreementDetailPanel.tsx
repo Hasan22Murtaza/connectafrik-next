@@ -193,7 +193,7 @@ export default function AgreementDetailPanel({ id }: { id: string }) {
   const next = NEXT_STATUS[agreement.status] || []
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <GschDetailHeader
         backHref="/global-hub/agreements"
         backLabel="Back to agreements"
@@ -219,20 +219,20 @@ export default function AgreementDetailPanel({ id }: { id: string }) {
       {(agreement.responsibilities_a || agreement.responsibilities_b) && (
         <section className={GSCH_CARD}>
           <h3 className={GSCH_SECTION_TITLE}>Responsibilities</h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-surface-secondary/60 p-3 text-sm">
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <div className="rounded-xl border border-border/70 bg-surface-secondary/60 p-4 text-sm">
               <p className="font-medium text-content">
                 {agreement.organization_a?.name || 'Org A'}
               </p>
-              <p className="mt-1 text-content-secondary">
+              <p className="mt-1.5 leading-relaxed text-content-secondary">
                 {agreement.responsibilities_a || '-'}
               </p>
             </div>
-            <div className="rounded-xl bg-surface-secondary/60 p-3 text-sm">
+            <div className="rounded-xl border border-border/70 bg-surface-secondary/60 p-4 text-sm">
               <p className="font-medium text-content">
                 {agreement.organization_b?.name || 'Org B'}
               </p>
-              <p className="mt-1 text-content-secondary">
+              <p className="mt-1.5 leading-relaxed text-content-secondary">
                 {agreement.responsibilities_b || '-'}
               </p>
             </div>
@@ -277,7 +277,7 @@ export default function AgreementDetailPanel({ id }: { id: string }) {
 
       <section className={GSCH_CARD}>
         <h3 className={GSCH_SECTION_TITLE}>Record action</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
           <select
             className={GSCH_SELECT}
             value={approvalOrgId}
