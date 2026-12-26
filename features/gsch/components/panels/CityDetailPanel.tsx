@@ -7,6 +7,7 @@ import { ArrowLeft, MapPin, Users } from '@/shared/icons'
 import { apiClient, ApiError } from '@/lib/api-client'
 import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
+import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
 import { GSCH_CARD, GSCH_CHIP, GSCH_SECTION_TITLE } from '@/features/gsch/constants/styles'
 import { resolveCityCoverImage } from '@/features/gsch/utils/cityCoverImage'
@@ -55,8 +56,7 @@ export default function CityDetailPanel({ cityId }: { cityId: string }) {
     return (
       <div className="space-y-4">
         <BackToCities />
-        <div className={`${GSCH_CARD} h-64 animate-pulse`} />
-        <div className={`${GSCH_CARD} h-48 animate-pulse`} />
+        <GschSkeleton variant="city-detail" />
       </div>
     )
   }

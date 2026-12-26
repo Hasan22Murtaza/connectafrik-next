@@ -12,7 +12,6 @@ import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschWorldMap from '@/features/gsch/components/GschWorldMap'
 import {
@@ -33,7 +32,6 @@ import GschPlaceAutocomplete, {
 } from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
 } from '@/features/gsch/constants/styles'
@@ -300,20 +298,20 @@ export default function CitiesManagePanel() {
           onChange={(id) => setView(id as 'list' | 'map')}
           aria-label="City views"
         />
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          className="btn-primary text-sm"
-          data-tour="gsch-primary-cta"
-          onClick={openCreate}
-        >
-          New city profile
-        </button>
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            className="btn-primary text-sm"
+            data-tour="gsch-primary-cta"
+            onClick={openCreate}
+          >
+            New city profile
+          </button>
+          <GschFiltersButton
+            activeCount={activeFilterCount}
+            onClick={() => setFiltersOpen(true)}
+          />
+        </div>
       </div>
 
       <GschFilterDrawer
@@ -551,10 +549,6 @@ export default function CitiesManagePanel() {
         />
       ) : (
         <>
-          <GschSectionHeader
-            title="City profiles"
-            badge={<span className={GSCH_COUNT_BADGE}>{cities.length}</span>}
-          />
           {view === 'map' ? (
             <GschWorldMap cities={cities} autoLoadConnections />
           ) : (

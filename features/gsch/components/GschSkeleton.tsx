@@ -147,6 +147,47 @@ function DetailSkeleton() {
   )
 }
 
+function CityDetailSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading">
+      <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface">
+        <Shimmer className="h-40 w-full rounded-none sm:h-56 lg:h-64" />
+        <div className="space-y-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Shimmer className="h-7 w-48 max-w-full" />
+            <Shimmer className="h-5 w-16 rounded-full" />
+          </div>
+          <Shimmer className="h-3.5 w-52 max-w-full" />
+          <Shimmer className="h-3.5 w-36" />
+          <div className="space-y-2 border-t border-border-subtle pt-4">
+            <Shimmer className="h-5 w-16" />
+            <Shimmer className="h-3.5 w-full" />
+            <Shimmer className="h-3.5 w-[80%]" />
+          </div>
+        </div>
+      </div>
+      <div className={`${GSCH_CARD} grid gap-5 md:grid-cols-2 md:gap-8`}>
+        <div className="space-y-3">
+          <Shimmer className="h-5 w-24" />
+          <Shimmer className="h-3 w-20" />
+          <Shimmer className="h-4 w-36" />
+          <Shimmer className="h-3 w-16" />
+          <Shimmer className="h-4 w-44 max-w-full" />
+        </div>
+        <div className="space-y-3">
+          <Shimmer className="h-5 w-40" />
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <Shimmer className="h-6 w-16 rounded-full" />
+            <Shimmer className="h-6 w-20 rounded-full" />
+            <Shimmer className="h-6 w-14 rounded-full" />
+            <Shimmer className="h-6 w-24 rounded-full" />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export type GschSkeletonVariant =
   | 'block'
   | 'card'
@@ -154,6 +195,7 @@ export type GschSkeletonVariant =
   | 'table'
   | 'dashboard'
   | 'detail'
+  | 'city-detail'
 
 export default function GschSkeleton({
   count = 3,
@@ -175,6 +217,7 @@ export default function GschSkeleton({
   }
   if (variant === 'dashboard') return <DashboardSkeleton />
   if (variant === 'detail') return <DetailSkeleton />
+  if (variant === 'city-detail') return <CityDetailSkeleton />
   if (variant === 'table') {
     return <TableSkeleton rows={count} showToolbar={showToolbar} />
   }
