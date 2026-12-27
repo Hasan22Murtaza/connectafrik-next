@@ -984,6 +984,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return jsonResponse({ session: sanitizeCallSession(heartbeatRow) })
     }
 
+    // A phone reports `leave` when the other person drops out of a one-to-one call, and that can
+    // land just after their own hang-up. The call is already over: keep the first end time and
+    // who ended it.
+    if (event === 'leave' && ['ended', 'missed', 'declined', 'failed'].includes(String(row.status))) {
+      return jsonResponse({ session: sanitizeCallSession(row) })
+    }
+
     const baseMeta = mergeSessionMetadata(row.metadata, {})
 
     let nextStatus = row.status as string

@@ -13,6 +13,11 @@ export const RING_STALE_MS = 45_000
 export const EMPTY_RING_GRACE_MS = 8_000
 /** Align with heartbeat reaper (90s). */
 export const ACTIVE_HEARTBEAT_STALE_MS = 90_000
+/**
+ * How long an answered call may sit in an empty LiveKit room while both phones connect.
+ * Same window as the heartbeat handler in the call-sessions route.
+ */
+export const ACTIVE_CONNECT_GRACE_MS = 45_000
 
 type BusySessionRow = {
   id: string
@@ -117,6 +122,37 @@ export function isSessionBlockingBusy(row: {
   }
   // Never heartbeated: only treat as busy within the same window as the reaper.
   return age < ACTIVE_HEARTBEAT_STALE_MS
+}
+
+/** When the call was last answered or joined, falling back to when it was created. */
+function lastConnectAtMs(row: BusySessionRow): number {
+  const meta = parseMeta(row.metadata)
+  const times = [meta.acceptedAt, meta.joinedAt, row.started_at, row.created_at]
+    .map((value) => (typeof value === 'string' ? Date.parse(value) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms))
+  return times.length > 0 ? Math.max(...times) : 0
+}
+
+/**
+ * True when an answered call has nobody left in its LiveKit room.
+ *
+ * If one phone crashes or loses power mid-call, the other phone closes the call on its own
+ * screen, and nobody tells the server. The row then stays `active` until its heartbeat goes
+ * stale, so both people showed as "on another call" for up to two minutes. LiveKit already
+ * knows the room is empty, so ask it.
+ *
+ * Only LiveKit calls can be checked: for another provider the room is unknown to LiveKit and
+ * would look empty while people are still talking.
+ */
+async function isAbandonedActiveCall(row: BusySessionRow, nowMs: number): Promise<boolean> {
+  const provider = parseMeta(row.metadata).provider
+  if (typeof provider !== 'string' || provider.trim().toLowerCase() !== 'livekit') return false
+  const roomId = typeof row.room_id === 'string' ? row.room_id.trim() : ''
+  if (!roomId) return false
+  if (nowMs - lastConnectAtMs(row) < ACTIVE_CONNECT_GRACE_MS) return false
+  const identities = await listLiveKitParticipantIdentities(roomId)
+  // null = LiveKit unreachable - do not guess; leave for the heartbeat reaper.
+  return identities !== null && identities.length === 0
 }
 
 async function markSessionTerminal(
@@ -231,9 +267,15 @@ export async function reapStaleSessionsBlockingUsers(
         if (Number.isFinite(hb) && nowMs - hb >= ACTIVE_HEARTBEAT_STALE_MS) {
           await markSessionTerminal(serviceClient, row, 'ended', 'busy_reap_heartbeat')
           reaped += 1
+          continue
         }
       } else if (age >= ACTIVE_HEARTBEAT_STALE_MS) {
         await markSessionTerminal(serviceClient, row, 'ended', 'busy_reap_heartbeat')
+        reaped += 1
+        continue
+      }
+      if (await isAbandonedActiveCall(row, nowMs)) {
+        await markSessionTerminal(serviceClient, row, 'ended', 'busy_reap_empty_room')
         reaped += 1
       }
     }
