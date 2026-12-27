@@ -1242,6 +1242,16 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       }
     }
 
+    // The phone that hangs up does not always send how long the call lasted, which left
+    // answered calls with no length in the call history. Work it out from the answer time.
+    if (nextStatus === 'ended' && nextDuration == null && nextEndedAt) {
+      const acceptedMs = Date.parse(String(baseMeta.acceptedAt ?? ''))
+      const endedMs = Date.parse(nextEndedAt)
+      if (Number.isFinite(acceptedMs) && endedMs >= acceptedMs) {
+        nextDuration = Math.floor((endedMs - acceptedMs) / 1000)
+      }
+    }
+
     const nextMetadata = mergeSessionMetadata(baseMeta, metaPatch)
 
     const { data: updated, error: updateError } = await serviceClient

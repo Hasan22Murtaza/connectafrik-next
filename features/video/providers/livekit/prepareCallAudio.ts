@@ -1,6 +1,7 @@
 import {
   ExternalE2EEKeyProvider,
   Room,
+  VideoPresets,
   createLocalTracks,
   type AudioCaptureOptions,
   type LocalTrack,
@@ -11,6 +12,18 @@ export const CALL_AUDIO_CAPTURE: AudioCaptureOptions = {
   echoCancellation: true,
   noiseSuppression: true,
   autoGainControl: true,
+};
+
+/**
+ * Same as the phone apps and CastLooms: 540p at up to 800 kb/s, layers nobody is
+ * watching switched off, and only as much incoming video as the tile can show.
+ * The library's 720p at 1.7 Mb/s filled weak uploads and the voice broke up.
+ */
+const CALL_ROOM_OPTIONS: RoomOptions = {
+  adaptiveStream: true,
+  dynacast: true,
+  videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
+  publishDefaults: { videoEncoding: VideoPresets.h540.encoding, simulcast: true },
 };
 
 export type PreparedLiveKitJoin = {
@@ -34,6 +47,7 @@ export async function connectLiveKitWithPreparedAudio(options: {
     : undefined;
 
   const room = new Room({
+    ...CALL_ROOM_OPTIONS,
     ...roomOptions,
     audioCaptureDefaults: {
       ...CALL_AUDIO_CAPTURE,
@@ -51,7 +65,7 @@ export async function connectLiveKitWithPreparedAudio(options: {
 
   const tracks = await createLocalTracks({
     audio: CALL_AUDIO_CAPTURE,
-    video,
+    video: video ? { resolution: VideoPresets.h540.resolution } : false,
   });
 
   try {
