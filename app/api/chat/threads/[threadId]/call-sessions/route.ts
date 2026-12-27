@@ -1244,10 +1244,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // The phone that hangs up does not always send how long the call lasted, which left
     // answered calls with no length in the call history. Work it out from the answer time.
+    // `acceptedAt` lives in metadata a client can write to, so an answer from before the call
+    // existed is ignored: a huge length would fail the update and leave the call running.
     if (nextStatus === 'ended' && nextDuration == null && nextEndedAt) {
       const acceptedMs = Date.parse(String(baseMeta.acceptedAt ?? ''))
+      const createdMs = Date.parse(String(row.created_at ?? ''))
       const endedMs = Date.parse(nextEndedAt)
-      if (Number.isFinite(acceptedMs) && endedMs >= acceptedMs) {
+      if (acceptedMs >= createdMs && endedMs >= acceptedMs) {
         nextDuration = Math.floor((endedMs - acceptedMs) / 1000)
       }
     }
