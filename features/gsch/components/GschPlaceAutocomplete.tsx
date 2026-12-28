@@ -204,7 +204,7 @@ export default function GschPlaceAutocomplete({
         ) : null}
         {open && suggestions.length > 0 ? (
           <ul
-            className="absolute z-50 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-border bg-surface text-sm shadow-lg"
+            className="absolute z-50 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-border bg-surface text-sm"
             role="listbox"
           >
             {suggestions.map((s, i) => (

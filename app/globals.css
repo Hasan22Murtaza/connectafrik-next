@@ -964,7 +964,6 @@ body {
   border-radius: 0.5rem;
   font-size: 1rem;
   transition: all 0.2s;
-  background-color: var(--surface-input);
   color: var(--content-primary);
 }
 

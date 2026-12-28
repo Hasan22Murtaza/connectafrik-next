@@ -147,7 +147,7 @@ export default function ProjectDetailPanel({ id }: { id: string }) {
     .join(' · ')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <GschDetailHeader
         backHref="/global-hub/investment"
         backLabel="Back to investment"
@@ -183,30 +183,30 @@ export default function ProjectDetailPanel({ id }: { id: string }) {
 
       <section className={GSCH_CARD}>
         <h3 className={GSCH_SECTION_TITLE}>Key info</h3>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-content-tertiary">Estimated value</dt>
-            <dd className="text-content">
+            <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Estimated value</dt>
+            <dd className="mt-1 text-content">
               {item.estimated_value_amount != null
                 ? `${item.estimated_value_currency || 'USD'} ${item.estimated_value_amount}`
                 : '-'}
             </dd>
           </div>
           <div>
-            <dt className="text-content-tertiary">Funding required</dt>
-            <dd className="text-content">
+            <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Funding required</dt>
+            <dd className="mt-1 text-content">
               {item.funding_required_amount != null
                 ? `${item.funding_required_currency || 'USD'} ${item.funding_required_amount}`
                 : '-'}
             </dd>
           </div>
           <div>
-            <dt className="text-content-tertiary">Structure</dt>
-            <dd className="text-content">{item.investment_structure || '-'}</dd>
+            <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Structure</dt>
+            <dd className="mt-1 text-content">{item.investment_structure || '-'}</dd>
           </div>
           <div>
-            <dt className="text-content-tertiary">Contact</dt>
-            <dd className="text-content">
+            <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Contact</dt>
+            <dd className="mt-1 text-content">
               {[item.contact_name, item.contact_email].filter(Boolean).join(' · ') ||
                 '-'}
             </dd>

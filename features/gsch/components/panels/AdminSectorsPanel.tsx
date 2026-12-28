@@ -285,14 +285,14 @@ export default function AdminSectorsPanel() {
       setSubSectors(payload?.data || [])
     } catch (err) {
       setSubSectors([])
-      toast.error(err instanceof ApiError ? err.message : 'Failed to load sub-industries')
+      toast.error(err instanceof ApiError ? err.message : 'Failed to load sub industries')
     }
   }
 
   async function saveSubSector() {
     if (!activeSector) return
     if (!subForm.name.trim()) {
-      toast.error('Sub-industry name is required')
+      toast.error('Sub industry name is required')
       return
     }
     setBusy(true)
@@ -306,13 +306,13 @@ export default function AdminSectorsPanel() {
       }
       if (editingSubId) {
         await apiClient.patch(`/api/gsch/sub-sectors/${editingSubId}`, payload)
-        toast.success('Sub-industry updated')
+        toast.success('Sub industry updated')
       } else {
         await apiClient.post(
           `/api/gsch/sectors/${activeSector.id}/sub-sectors`,
           payload
         )
-        toast.success('Sub-industry created')
+        toast.success('Sub industry created')
       }
       setSubForm(emptySubForm)
       setEditingSubId(null)
@@ -344,7 +344,7 @@ export default function AdminSectorsPanel() {
       setSubSectors((list) =>
         list.map((row) => (row.id === ss.id ? { ...row, is_active: next } : row))
       )
-      toast.success(next ? 'Sub-industry activated' : 'Sub-industry deactivated')
+      toast.success(next ? 'Sub industry activated' : 'Sub industry deactivated')
       await loadSectors()
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to update status')
@@ -356,7 +356,7 @@ export default function AdminSectorsPanel() {
   async function deleteSub(ss: GschSubSector) {
     if (!activeSector) return
     const ok = await confirm({
-      title: 'Delete sub-industry?',
+      title: 'Delete sub industry?',
       message: `Permanently delete “${ss.name}”?`,
       confirmLabel: 'Delete',
       variant: 'danger',
@@ -366,7 +366,7 @@ export default function AdminSectorsPanel() {
     setBusy(true)
     try {
       await apiClient.delete(`/api/gsch/sub-sectors/${ss.id}?hard=1`)
-      toast.success('Sub-industry deleted')
+      toast.success('Sub industry deleted')
       if (editingSubId === ss.id) {
         setEditingSubId(null)
         setSubForm(emptySubForm)
@@ -378,14 +378,14 @@ export default function AdminSectorsPanel() {
         const soft = await confirm({
           title: 'Deactivate instead?',
           message:
-            'This sub-industry has assignments and cannot be permanently deleted. Deactivate it instead?',
+            'This sub industry has assignments and cannot be permanently deleted. Deactivate it instead?',
           confirmLabel: 'Deactivate',
           variant: 'danger',
         })
         if (soft) {
           try {
             await apiClient.delete(`/api/gsch/sub-sectors/${ss.id}`)
-            toast.success('Sub-industry deactivated')
+            toast.success('Sub industry deactivated')
             await loadSubSectors(activeSector.id)
             await loadSectors()
           } catch (softErr) {
@@ -450,7 +450,7 @@ export default function AdminSectorsPanel() {
         <GschDataTable>
           <GschTableHead>
             <GschTableHeadCell>Industry</GschTableHeadCell>
-            <GschTableHeadCell>Sub-industries</GschTableHeadCell>
+            <GschTableHeadCell>Sub industries</GschTableHeadCell>
             <GschTableHeadCell>Cities</GschTableHeadCell>
             <GschTableHeadCell>Orgs</GschTableHeadCell>
             <GschTableHeadCell>Opps</GschTableHeadCell>
@@ -603,7 +603,7 @@ export default function AdminSectorsPanel() {
 
       <GschFormModal
         open={subModalOpen && !!activeSector}
-        title={activeSector ? `Sub-industries · ${activeSector.name}` : 'Sub-industries'}
+        title={activeSector ? `Sub industries · ${activeSector.name}` : 'Sub industries'}
         description="Add, edit, or remove nested categories for this industry."
         size="xl"
         onClose={closeSubModal}
@@ -621,7 +621,7 @@ export default function AdminSectorsPanel() {
           <div className="space-y-5">
             <div className="space-y-3 rounded-xl border border-border p-4">
               <h4 className="text-sm font-semibold text-content">
-                {editingSubId ? 'Edit sub-industry' : 'Add sub-industry'}
+                {editingSubId ? 'Edit sub industry' : 'Add sub industry'}
               </h4>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
@@ -685,7 +685,7 @@ export default function AdminSectorsPanel() {
                     onChange={(next) =>
                       setSubForm((f) => ({ ...f, is_active: next }))
                     }
-                    label="Sub-industry active status"
+                    label="Sub industry active status"
                   />
                 </div>
               </div>
@@ -699,8 +699,8 @@ export default function AdminSectorsPanel() {
                   {busy
                     ? 'Saving…'
                     : editingSubId
-                      ? 'Update sub-industry'
-                      : 'Add sub-industry'}
+                      ? 'Update sub industry'
+                      : 'Add sub industry'}
                 </button>
                 {editingSubId ? (
                   <button
@@ -720,7 +720,7 @@ export default function AdminSectorsPanel() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 className={`${GSCH_FIELD} max-w-sm`}
-                placeholder="Search sub-industries…"
+                placeholder="Search sub industries…"
                 value={subQ}
                 onChange={(e) => setSubQ(e.target.value)}
                 onKeyDown={(e) => {
@@ -740,8 +740,8 @@ export default function AdminSectorsPanel() {
 
             {subSectors.length === 0 ? (
               <EmptyState
-                title="No sub-industries"
-                description="Add the first sub-industry for this industry."
+                title="No sub industries"
+                description="Add the first sub industry for this industry."
               />
             ) : (
               <GschDataTable>

@@ -11,16 +11,31 @@ import {
   Pencil,
   Send,
   Trash2,
+  type LucideIcon,
 } from '@/shared/icons'
 import Portal from '@/shared/components/ui/Portal'
 import {
+  GSCH_MENU,
+  GSCH_MENU_ICON,
+  GSCH_MENU_ICON_DANGER,
+  GSCH_MENU_ITEM,
+  GSCH_MENU_ITEM_DANGER,
   GSCH_TABLE,
   GSCH_TABLE_CARD,
   GSCH_TABLE_WRAP,
 } from '@/features/gsch/constants/styles'
 
-const MENU_WIDTH = 188
+const MENU_WIDTH = 200
 const MENU_GAP = 4
+
+export type GschRowActionItem = {
+  id: string
+  label: string
+  icon?: LucideIcon
+  onClick: () => void
+  disabled?: boolean
+  danger?: boolean
+}
 
 export function GschDataTable({
   children,
@@ -46,7 +61,7 @@ export function GschDataTable({
 export function GschTableHead({ children }: { children: React.ReactNode }) {
   return (
     <thead>
-      <tr className="border-b border-border bg-surface-secondary/50">{children}</tr>
+      <tr className="border-b border-border-subtle bg-surface-secondary/70">{children}</tr>
     </thead>
   )
 }
@@ -62,7 +77,7 @@ export function GschTableHeadCell({
 }) {
   return (
     <th
-      className={`px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-content-secondary sm:px-5 ${
+      className={`px-4 py-2 text-xs font-semibold uppercase tracking-wide text-content-secondary sm:py-2.5 ${
         align === 'right' ? 'text-right' : 'text-left'
       } ${className}`}
     >
@@ -86,7 +101,7 @@ export function GschTableRow({
 }) {
   return (
     <tr
-      className={`border-b border-border/70 last:border-b-0 ${
+      className={`border-b border-border-subtle last:border-b-0 ${
         onClick ? 'cursor-pointer hover:bg-surface-secondary/40' : ''
       } ${className}`}
       onClick={onClick}
@@ -107,7 +122,7 @@ export function GschTableCell({
 }) {
   return (
     <td
-      className={`px-4 py-4 align-middle text-sm text-content-secondary sm:px-5 ${
+      className={`px-4 py-2.5 align-middle text-sm text-content-secondary sm:py-3 ${
         align === 'right' ? 'text-right' : 'text-left'
       } ${className}`}
     >
@@ -132,6 +147,8 @@ export function GschRowActions({
   deleting = false,
   saving = false,
   publishing = false,
+  busy = false,
+  extraItems = [],
 }: {
   onEdit?: () => void
   onDelete?: () => void
@@ -148,6 +165,8 @@ export function GschRowActions({
   deleting?: boolean
   saving?: boolean
   publishing?: boolean
+  busy?: boolean
+  extraItems?: GschRowActionItem[]
 }) {
   const menuId = useId()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -155,7 +174,7 @@ export function GschRowActions({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const hasActions = Boolean(
-    onView || onEdit || onDelete || onSave || onPublish || onEnquire
+    onView || onEdit || onDelete || onSave || onPublish || onEnquire || extraItems.length
   )
   const SaveIcon = saveLabel === 'Unsave' ? BookmarkX : Bookmark
   const PublishIcon = publishLabel === 'Unpublish' ? EyeOff : Megaphone
@@ -173,14 +192,15 @@ export function GschRowActions({
 
       const rect = trigger.getBoundingClientRect()
       const menuHeight = menu?.offsetHeight ?? 120
+      const menuWidth = menu?.offsetWidth ?? MENU_WIDTH
       const spaceBelow = window.innerHeight - rect.bottom - MENU_GAP
       const openUp = spaceBelow < menuHeight && rect.top > spaceBelow
       const top = openUp
         ? Math.max(MENU_GAP, rect.top - menuHeight - MENU_GAP)
         : Math.min(rect.bottom + MENU_GAP, window.innerHeight - menuHeight - MENU_GAP)
       const left = Math.min(
-        Math.max(MENU_GAP, rect.right - MENU_WIDTH),
-        window.innerWidth - MENU_WIDTH - MENU_GAP
+        Math.max(MENU_GAP, rect.right - menuWidth),
+        window.innerWidth - menuWidth - MENU_GAP
       )
       setMenuPos({ top, left })
     }
@@ -222,12 +242,12 @@ export function GschRowActions({
       <button
         ref={triggerRef}
         type="button"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-content-secondary transition hover:bg-surface-secondary hover:text-content disabled:opacity-50"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary transition hover:bg-surface-secondary hover:text-content disabled:opacity-50"
         aria-label="Actions"
         aria-expanded={menuOpen}
         aria-haspopup="menu"
         aria-controls={menuId}
-        disabled={deleting || saving || publishing}
+        disabled={deleting || saving || publishing || busy}
         onClick={(e) => {
           e.stopPropagation()
           setMenuOpen((open) => !open)
@@ -241,9 +261,8 @@ export function GschRowActions({
             ref={menuRef}
             id={menuId}
             role="menu"
-            className="fixed z-[10060] rounded-lg border border-border bg-surface py-1 shadow-lg"
+            className={`fixed z-[10060] ${GSCH_MENU}`}
             style={{
-              width: MENU_WIDTH,
               top: menuPos?.top ?? -9999,
               left: menuPos?.left ?? -9999,
               visibility: menuPos ? 'visible' : 'hidden',
@@ -253,14 +272,14 @@ export function GschRowActions({
               <button
                 type="button"
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover"
+                className={GSCH_MENU_ITEM}
                 onClick={(e) => {
                   e.stopPropagation()
                   setMenuOpen(false)
                   onView()
                 }}
               >
-                <Eye className="h-4 w-4 shrink-0" />
+                <Eye className={GSCH_MENU_ICON} />
                 {viewLabel}
               </button>
             ) : null}
@@ -269,14 +288,14 @@ export function GschRowActions({
                 type="button"
                 role="menuitem"
                 disabled={saving}
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover disabled:opacity-50"
+                className={GSCH_MENU_ITEM}
                 onClick={(e) => {
                   e.stopPropagation()
                   setMenuOpen(false)
                   onSave()
                 }}
               >
-                <SaveIcon className="h-4 w-4 shrink-0" />
+                <SaveIcon className={GSCH_MENU_ICON} />
                 {saving ? '…' : saveLabel}
               </button>
             ) : null}
@@ -285,14 +304,14 @@ export function GschRowActions({
                 type="button"
                 role="menuitem"
                 disabled={publishing}
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover disabled:opacity-50"
+                className={GSCH_MENU_ITEM}
                 onClick={(e) => {
                   e.stopPropagation()
                   setMenuOpen(false)
                   onPublish()
                 }}
               >
-                <PublishIcon className="h-4 w-4 shrink-0" />
+                <PublishIcon className={GSCH_MENU_ICON} />
                 {publishing ? '…' : publishLabel}
               </button>
             ) : null}
@@ -300,14 +319,14 @@ export function GschRowActions({
               <button
                 type="button"
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover"
+                className={GSCH_MENU_ITEM}
                 onClick={(e) => {
                   e.stopPropagation()
                   setMenuOpen(false)
                   onEnquire()
                 }}
               >
-                <Send className="h-4 w-4 shrink-0" />
+                <Send className={GSCH_MENU_ICON} />
                 {enquireLabel}
               </button>
             ) : null}
@@ -315,14 +334,14 @@ export function GschRowActions({
               <button
                 type="button"
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-content transition hover:bg-surface-hover"
+                className={GSCH_MENU_ITEM}
                 onClick={(e) => {
                   e.stopPropagation()
                   setMenuOpen(false)
                   onEdit()
                 }}
               >
-                <Pencil className="h-4 w-4 shrink-0" />
+                <Pencil className={GSCH_MENU_ICON} />
                 {editLabel}
               </button>
             ) : null}
@@ -331,17 +350,43 @@ export function GschRowActions({
                 type="button"
                 role="menuitem"
                 disabled={deleting}
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950/40"
+                className={GSCH_MENU_ITEM_DANGER}
                 onClick={(e) => {
                   e.stopPropagation()
                   setMenuOpen(false)
                   onDelete()
                 }}
               >
-                <Trash2 className="h-4 w-4 shrink-0" />
+                <Trash2 className={GSCH_MENU_ICON_DANGER} />
                 {deleting ? '…' : deleteLabel}
               </button>
             ) : null}
+            {extraItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled || busy}
+                  className={item.danger ? GSCH_MENU_ITEM_DANGER : GSCH_MENU_ITEM}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setMenuOpen(false)
+                    item.onClick()
+                  }}
+                >
+                  {Icon ? (
+                    <Icon
+                      className={
+                        item.danger ? GSCH_MENU_ICON_DANGER : GSCH_MENU_ICON
+                      }
+                    />
+                  ) : null}
+                  {item.label}
+                </button>
+              )
+            })}
           </div>
         </Portal>
       ) : null}

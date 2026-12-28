@@ -7,14 +7,17 @@ import { useAuth } from '@/contexts/AuthContext'
 import EmptyState from '@/features/gsch/components/EmptyState'
 import {
   GschDataTable,
+  GschRowActions,
   GschTableBody,
   GschTableCell,
   GschTableHead,
   GschTableHeadCell,
   GschTableRow,
 } from '@/features/gsch/components/GschDataTable'
+import { Check, RotateCcw, XCircle } from '@/shared/icons'
 import StatusBadge from '@/features/gsch/components/StatusBadge'
 import { GSCH_CARD } from '@/features/gsch/constants/styles'
+import type { GschRowActionItem } from '@/features/gsch/components/GschDataTable'
 import type { GschPaginated, GschTradeEnquiry } from '@/shared/types/gsch'
 
 export default function TradeEnquiriesPanel() {
@@ -93,6 +96,43 @@ export default function TradeEnquiriesPanel() {
                 enquiry.to_business_profile?.display_name
               : enquiry.from_organization?.name
           const busy = busyId === enquiry.id
+          const extraItems: GschRowActionItem[] = [
+            ...(enquiry.direction === 'received' && enquiry.status === 'open'
+              ? [
+                  {
+                    id: 'respond',
+                    label: 'Respond',
+                    icon: Check,
+                    onClick: () => {
+                      const notes =
+                        window.prompt('Response notes (optional)') || ''
+                      enquiryAction(enquiry.id, 'respond', notes)
+                    },
+                  },
+                ]
+              : []),
+            ...(enquiry.direction === 'sent' && enquiry.status === 'open'
+              ? [
+                  {
+                    id: 'withdraw',
+                    label: 'Withdraw',
+                    icon: RotateCcw,
+                    onClick: () => enquiryAction(enquiry.id, 'withdraw'),
+                  },
+                ]
+              : []),
+            ...(enquiry.status !== 'closed' && enquiry.status !== 'withdrawn'
+              ? [
+                  {
+                    id: 'close',
+                    label: 'Close',
+                    icon: XCircle,
+                    danger: true,
+                    onClick: () => enquiryAction(enquiry.id, 'close'),
+                  },
+                ]
+              : []),
+          ]
           return (
             <GschTableRow key={enquiry.id}>
               <GschTableCell className="min-w-[160px]">
@@ -111,42 +151,11 @@ export default function TradeEnquiriesPanel() {
                 <StatusBadge status={enquiry.status} />
               </GschTableCell>
               <GschTableCell align="right">
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  {enquiry.direction === 'received' &&
-                  enquiry.status === 'open' ? (
-                    <button
-                      type="button"
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary transition hover:bg-primary/10 disabled:opacity-50"
-                      disabled={busy}
-                      onClick={() => {
-                        const notes = window.prompt('Response notes (optional)') || ''
-                        enquiryAction(enquiry.id, 'respond', notes)
-                      }}
-                    >
-                      Respond
-                    </button>
-                  ) : null}
-                  {enquiry.direction === 'sent' && enquiry.status === 'open' ? (
-                    <button
-                      type="button"
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-content-secondary transition hover:bg-surface-hover hover:text-content disabled:opacity-50"
-                      disabled={busy}
-                      onClick={() => enquiryAction(enquiry.id, 'withdraw')}
-                    >
-                      Withdraw
-                    </button>
-                  ) : null}
-                  {enquiry.status !== 'closed' && enquiry.status !== 'withdrawn' ? (
-                    <button
-                      type="button"
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-content-secondary transition hover:bg-surface-hover hover:text-content disabled:opacity-50"
-                      disabled={busy}
-                      onClick={() => enquiryAction(enquiry.id, 'close')}
-                    >
-                      Close
-                    </button>
-                  ) : null}
-                </div>
+                {extraItems.length > 0 ? (
+                  <GschRowActions busy={busy} extraItems={extraItems} />
+                ) : (
+                  <span className="text-xs text-content-tertiary">-</span>
+                )}
               </GschTableCell>
             </GschTableRow>
           )

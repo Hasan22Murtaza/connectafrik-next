@@ -590,7 +590,7 @@ export function FriendsGridShimmer({ count = 8 }: { count?: number }) {
 
 export function BirthdayListShimmer({ count = 4 }: { count?: number }) {
   return (
-    <div className="space-y-3" aria-hidden="true">
+    <div className="space-y-3 [--shimmer-from:#f3f4f6] [--shimmer-mid:#e5e7eb]" aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
@@ -612,7 +612,7 @@ export function BirthdayListShimmer({ count = 4 }: { count?: number }) {
 export function BirthdayGridShimmer({ count = 8 }: { count?: number }) {
   return (
     <div
-      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 [--shimmer-from:#f3f4f6] [--shimmer-mid:#e5e7eb] lg:grid-cols-4"
       aria-hidden="true"
     >
       {Array.from({ length: count }).map((_, index) => (
@@ -645,11 +645,11 @@ export function FriendProfileCardsShimmer({
   className?: string;
 }) {
   return (
-    <div className={`${className} w-full min-w-0`}>
+    <div className={`${className} w-full min-w-0 [--shimmer-from:#f3f4f6] [--shimmer-mid:#e5e7eb]`}>
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm dark:border-white/10 dark:bg-surface"
+          className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-surface"
         >
           <div className="aspect-[1.8/1] w-full animate-shimmer" />
           <div className="relative z-10 -mt-7 ml-4 h-14 w-14 shrink-0 rounded-full border-[3px] border-white bg-surface-tertiary animate-shimmer dark:border-surface" />

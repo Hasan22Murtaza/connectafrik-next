@@ -53,7 +53,7 @@ export default function MyProgramsPanel() {
         title="No enrollments yet"
         description="Once an application is accepted, the program will appear here."
         action={
-          <Link href="/youth-leadership" className="btn-primary">
+          <Link href="/youth-leadership" className="btn-primary hover:!shadow-none">
             Discover programs
           </Link>
         }

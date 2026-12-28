@@ -7,7 +7,7 @@ export default function GlobalHubVerificationPage() {
   return (
     <GschPageShell
       title="Verification"
-      subtitle="Upload supporting documents for admin review-organizations are verified by people, not automation."
+      subtitle="Upload supporting documents for admin review. Organizations are verified by people, not automation."
     >
       <VerificationPanel />
     </GschPageShell>

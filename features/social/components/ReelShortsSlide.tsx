@@ -2,11 +2,11 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { PiShareFatLight } from 'react-icons/pi'
 import {
   Heart,
   Bookmark,
   MessageCircle,
-  Send,
   Play,
   Pause,
   Pencil,
@@ -106,6 +106,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
   const viewRecordedRef = useRef(false)
+  const userPausedRef = useRef(false)
 
   const [isPlaying, setIsPlaying] = useState(true)
   const [isMuted, setIsMuted] = useState(false)
@@ -131,16 +132,20 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
     reel.thumbnail_url ||
     (streamUrl ? getStreamThumbnailUrl(streamUrl) : null) ||
     undefined
+  const handleFatalMediaError = useCallback(() => setMediaError(true), [])
 
   useCdnHlsVideo(videoRef, loadMedia ? streamUrl : null, {
     enabled: loadMedia && !mediaError && Boolean(streamUrl),
     autoPlay: isActive,
-    onFatalError: () => setMediaError(true),
+    onFatalError: handleFatalMediaError,
   })
 
-  const username = reel.profiles?.username || 'user'
-  const displayName = reel.profiles?.full_name || username
-  const profileHref = `/reels/profile/${reel.author_id}`
+  const profile = Array.isArray(reel.profiles) ? reel.profiles[0] : reel.profiles
+  const username = profile?.username || 'user'
+  const displayName = profile?.full_name || username
+  const profileHref = reel.author_id
+    ? `/reels/profile/${encodeURIComponent(reel.author_id)}`
+    : null
   const tags = reel.tags?.filter((tag) => tag.trim()) ?? []
 
   useEffect(() => {
@@ -156,6 +161,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
     setProgress(0)
     mediaRetryRef.current = 0
     viewRecordedRef.current = Boolean(reel.is_viewed)
+    userPausedRef.current = false
   }, [reel])
 
   const releaseWakeLock = useCallback(async () => {
@@ -197,7 +203,16 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
     if (!v || !loadMedia) return
 
     if (isActive) {
+      if (userPausedRef.current) {
+        setIsPlaying(false)
+        return
+      }
       void playVideoPreferUnmuted(v).then((ok) => {
+        if (userPausedRef.current) {
+          v.pause()
+          setIsPlaying(false)
+          return
+        }
         if (ok) {
           setIsPlaying(true)
           setIsMuted(v.muted)
@@ -207,6 +222,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
         }
       })
     } else {
+      userPausedRef.current = false
       v.pause()
       setIsPlaying(false)
       try {
@@ -243,6 +259,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
     const v = videoRef.current
     if (!v || !loadMedia || mediaError) return
     if (v.paused) {
+      userPausedRef.current = false
       void playVideoPreferUnmuted(v).then((ok) => {
         if (ok) {
           setIsPlaying(true)
@@ -253,6 +270,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
         }
       })
     } else {
+      userPausedRef.current = true
       v.pause()
       setIsPlaying(false)
       setShowPlayIcon(true)
@@ -499,51 +517,55 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
     />
   )
 
-  const creatorRow = (overlay: boolean) => (
-    <div className="flex items-center gap-2.5">
-      <Link
-        href={profileHref}
-        className="shrink-0"
-        onClick={(e) => e.stopPropagation()}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        {reel.profiles?.avatar_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={reel.profiles.avatar_url}
-            alt=""
-            className={`h-9 w-9 rounded-full object-cover sm:h-10 sm:w-10 ${
-              overlay ? 'border border-white/25' : 'border border-border'
-            }`}
-          />
-        ) : (
-          <div
-            className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold sm:h-10 sm:w-10 ${
-              overlay
-                ? 'border border-white/25 bg-white/15 text-white'
-                : 'bg-surface-secondary text-content ring-1 ring-border'
-            }`}
-          >
-            {username.charAt(0).toUpperCase()}
-          </div>
-        )}
-      </Link>
+  const creatorIdentity = (overlay: boolean) => (
+    <>
+      {profile?.avatar_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={profile.avatar_url}
+          alt=""
+          className={`h-9 w-9 rounded-full object-cover sm:h-10 sm:w-10 ${
+            overlay ? 'border border-white/25' : 'border border-border'
+          }`}
+        />
+      ) : (
+        <div
+          className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold sm:h-10 sm:w-10 ${
+            overlay
+              ? 'border border-white/25 bg-white/15 text-white'
+              : 'bg-surface-secondary text-content ring-1 ring-border'
+          }`}
+        >
+          {username.charAt(0).toUpperCase()}
+        </div>
+      )}
       <div className="min-w-0 flex-1">
         {displayName !== username && (
           <p className={`truncate text-sm font-bold ${overlay ? 'text-white/85 drop-shadow' : 'text-content'}`}>
             {displayName}
           </p>
         )}
+        <p className={`truncate text-xs ${overlay ? 'text-white drop-shadow' : 'text-content'}`}>
+          @{username}
+        </p>
+      </div>
+    </>
+  )
+
+  const creatorRow = (overlay: boolean) => (
+    <div className="flex items-center gap-2.5">
+      {profileHref ? (
         <Link
           href={profileHref}
-          className={`block truncate text-xs  ${overlay ? 'text-white drop-shadow' : 'text-content'}`}
+          className="flex min-w-0 flex-1 items-center gap-2.5"
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          @{username}
+          {creatorIdentity(overlay)}
         </Link>
-        
-      </div>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">{creatorIdentity(overlay)}</div>
+      )}
       {!isOwner && user && (
         <button
           type="button"
@@ -637,7 +659,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
           aria-label="Share"
         >
           <span className={actionCircleClass}>
-            <Send className={iconSize} strokeWidth={2} />
+            <PiShareFatLight className={iconSize} />
           </span>
           <span className={`${labelClass} tabular-nums`}>{formatShortCount(sharesCount)}</span>
         </button>
@@ -871,7 +893,7 @@ const ReelShortsSlide: React.FC<ReelShortsSlideProps> = ({
                 void handleShare()
               }}
             >
-              <Send className="h-5 w-5" />
+              <PiShareFatLight className="h-5 w-5" />
               Share reel
             </button>
             {!isOwner && (

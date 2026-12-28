@@ -6,7 +6,7 @@ import { Loader2, Save } from '@/shared/icons'
 type SettingsIcon = React.ComponentType<{ className?: string }>
 
 export const settingsInputClass =
-  'w-full min-h-12 px-4 rounded-[14px] border border-border bg-surface-input text-[15px] text-content placeholder:text-content-tertiary transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--interactive-focus-ring)] disabled:opacity-60'
+  'w-full min-h-12 px-4 rounded-[14px] border border-border  text-[15px] text-content placeholder:text-content-tertiary transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--interactive-focus-ring)] disabled:opacity-60'
 
 export const settingsLabelClass = 'block text-sm font-medium text-content mb-2'
 
@@ -60,14 +60,12 @@ export function SettingsToggle({
       aria-labelledby={labelledBy}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 ${
-        checked ? 'bg-primary' : 'bg-surface-tertiary'
-      }`}
+      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 ${checked ? 'bg-primary' : 'bg-surface-tertiary'
+        }`}
     >
       <span
-        className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-transform duration-200 ${
-          checked ? 'translate-x-[18px]' : 'translate-x-[2px]'
-        }`}
+        className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-[18px]' : 'translate-x-[2px]'
+          }`}
       />
     </button>
   )
@@ -131,9 +129,8 @@ export function SettingsChoiceRow<T extends string>({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4 py-3.5 transition-colors duration-200 sm:px-5 ${
-        selected ? 'bg-surface-secondary' : 'hover:bg-surface-hover'
-      }`}
+      className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4 py-3.5 transition-colors duration-200 sm:px-5 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-hover'
+        }`}
     >
       <input
         type="radio"
@@ -145,9 +142,8 @@ export function SettingsChoiceRow<T extends string>({
       />
       <div className="flex min-w-0 items-start gap-3">
         <div
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-200 ${
-            selected ? 'bg-surface-tertiary text-content' : 'bg-surface-secondary text-content-secondary'
-          }`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-200 ${selected ? 'bg-surface-tertiary text-content' : 'bg-surface-secondary text-content-secondary'
+            }`}
         >
           <Icon className="h-[18px] w-[18px]" aria-hidden />
         </div>
@@ -159,15 +155,13 @@ export function SettingsChoiceRow<T extends string>({
         </div>
       </div>
       <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${
-          selected ? 'border-content' : 'border-border-strong'
-        }`}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${selected ? 'border-orange-500' : 'border-border-strong'
+          }`}
         aria-hidden
       >
         <span
-          className={`h-2.5 w-2.5 rounded-full bg-content transition-transform duration-200 ${
-            selected ? 'scale-100' : 'scale-0'
-          }`}
+          className={`h-2.5 w-2.5 rounded-full bg-orange-500 transition-transform duration-200 ${selected ? 'scale-100' : 'scale-0'
+            }`}
         />
       </span>
     </label>
@@ -193,9 +187,8 @@ export function SettingsActionRow({
     <div className={`flex min-h-11 items-center justify-between gap-4 px-4 py-3.5 sm:px-5 ${disabled ? 'opacity-60' : ''}`}>
       <div className="flex min-w-0 items-start gap-3">
         <div
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] ${
-            danger ? 'bg-red-50 text-danger' : 'bg-surface-secondary text-content-secondary'
-          }`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] ${danger ? 'bg-red-50 text-danger' : 'bg-surface-secondary text-content-secondary'
+            }`}
         >
           <Icon className="h-[18px] w-[18px]" aria-hidden />
         </div>
@@ -224,11 +217,10 @@ export function SettingsSaveBar({
 }) {
   return (
     <div
-      className={`flex bg-white p-2  flex-col-reverse items-stretch justify-between gap-3 rounded-[16px] sm:flex-row sm:items-center ${
-        dirty
-          ? 'sticky bottom-3 z-10 '
+      className={`flex bg-white p-2  flex-col-reverse items-stretch justify-between gap-3 rounded-[16px] sm:flex-row sm:items-center ${dirty
+          ? 'sticky bottom-0 z-10 '
           : ''
-      }`}
+        }`}
     >
       <p className={`text-sm ${dirty ? 'text-content-secondary' : 'text-content-tertiary'}`}>
         {saving ? 'Saving…' : dirty ? 'You have unsaved changes' : 'All changes saved'}

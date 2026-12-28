@@ -55,7 +55,7 @@ export default function StatusBadge({ status }: { status: string }) {
   const label = status.replace(/_/g, ' ')
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${tone}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize tracking-wide ${tone}`}
     >
       {label}
     </span>

@@ -20,7 +20,7 @@ export default function GschFiltersButton({
   onClick: () => void
 }) {
   return (
-    <button type="button" className="btn-secondary inline-flex items-center gap-2 text-sm" onClick={onClick}>
+    <button type="button" className="btn-secondary inline-flex h-10 shrink-0 items-center gap-2 text-sm" onClick={onClick}>
       <SlidersHorizontal className="h-4 w-4" aria-hidden />
       Filters
       {activeCount > 0 ? (

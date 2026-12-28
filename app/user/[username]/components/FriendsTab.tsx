@@ -60,7 +60,7 @@ const displayedFriends =
   const title = view === 'friends' ? 'Friends' : 'Mutual Friends'
 
   return (
-    <div className="bg-white sm:rounded-2xl shadow-card overflow-hidden">
+    <div className="overflow-hidden border border-border-subtle bg-white sm:rounded-2xl">
       <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-200">
         <h2 className="text-lg sm:text-xl font-semibold text-gray-600">{title}</h2>
         {displayedFriends.length > 0 && (

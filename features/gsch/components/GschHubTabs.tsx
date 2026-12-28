@@ -17,7 +17,11 @@ export default function GschHubTabs({
   'aria-label'?: string
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label={ariaLabel}>
+    <div
+      className="inline-flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-border-subtle bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      role="tablist"
+      aria-label={ariaLabel}
+    >
       {tabs.map((tab) => {
         const active = tab.id === activeId
         return (
@@ -29,8 +33,8 @@ export default function GschHubTabs({
             onClick={() => onChange(tab.id)}
             className={
               active
-                ? 'rounded-full bg-surface-tertiary px-3.5 py-1.5 text-sm font-semibold text-content'
-                : 'rounded-full px-3.5 py-1.5 text-sm font-medium text-content-secondary transition hover:bg-surface-secondary/80 hover:text-content'
+                ? 'whitespace-nowrap rounded-lg bg-surface-secondary px-3.5 py-1.5 text-sm font-semibold text-content'
+                : 'whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium text-content-secondary transition hover:bg-surface-secondary/70 hover:text-content'
             }
           >
             {tab.label}
