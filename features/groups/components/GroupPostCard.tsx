@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { MoreHorizontal, Trash2, Edit, EyeOff, Eye, Ban, Flag, CheckCircle } from '@/shared/icons'
+import { MoreHorizontal, Trash2, Edit, EyeOff, Eye, Ban, Flag, CheckCircle, Bookmark, BookmarkX } from '@/shared/icons'
 import { formatDistanceToNow } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
@@ -23,6 +23,7 @@ import { isBunnyStreamVideoUrl, isImageMediaUrl, isVideoMediaUrl } from '@/share
 import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
 import PostLinkPreview from '@/features/social/components/PostLinkPreview'
 import { displayTextForPreview, resolvePreviewUrl } from '@/shared/utils/linkPreview'
+import SaveToCollectionDialog from '@/features/social/components/SaveToCollectionDialog'
 
 function GroupSharedVideo({ src }: { src: string }) {
   return (
@@ -55,6 +56,7 @@ interface GroupPostCardProps {
   prefetchedTotalReactionCount?: number
   viewerRole?: string
   onModerate?: (action: GroupPostModerationAction) => void | Promise<void>
+  onSaveStateChange?: (postId: string, saved: boolean) => void
 }
 
 const POST_TYPE_LABELS = {
@@ -216,6 +218,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   prefetchedTotalReactionCount,
   viewerRole,
   onModerate,
+  onSaveStateChange,
 }) => {
   const { user } = useAuth()
   const router = useRouter()
@@ -228,12 +231,19 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [commentsCount, setCommentsCount] = useState(post.comments_count)
+  const [postSaved, setPostSaved] = useState(Boolean(post.is_saved))
+  const [showSaveDialog, setShowSaveDialog] = useState(false)
+  const [savingPost, setSavingPost] = useState(false)
   const postOptionsMenuId = React.useId()
   const menuRef = React.useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setCommentsCount(post.comments_count)
   }, [post.id, post.comments_count])
+
+  useEffect(() => {
+    setPostSaved(Boolean(post.is_saved))
+  }, [post.id, post.is_saved])
 
   useEffect(() => {
     const channel = supabase
@@ -330,7 +340,33 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const isRejected = post.moderation_status === 'rejected'
   const engagementLocked = Boolean(post.is_restricted || isPending || isRejected)
   const canReport = Boolean(user && !isAuthor)
-  const showMenuButton = Boolean((isAuthor && (onEdit || onDelete)) || (canModerate && onModerate) || canReport)
+  const canSave = Boolean(user && !isAuthor)
+  const showMenuButton = Boolean((isAuthor && (onEdit || onDelete)) || (canModerate && onModerate) || canReport || canSave)
+
+  const persistGroupPostSave = async (collectionId?: string | null) => {
+    if (!user) {
+      toast.error('Please sign in to continue')
+      return
+    }
+    if (isAuthor) {
+      toast.success('This is your post')
+      return
+    }
+    try {
+      setSavingPost(true)
+      const { saved } = await apiClient.post<{ saved: boolean }>(
+        `/api/groups/${post.group_id}/posts/${post.id}/save`,
+        collectionId ? { collection_id: collectionId } : undefined
+      )
+      setPostSaved(saved)
+      onSaveStateChange?.(post.id, saved)
+      toast.success(saved ? 'Post saved' : 'Removed from saved')
+    } catch {
+      toast.error('Could not update saved posts')
+    } finally {
+      setSavingPost(false)
+    }
+  }
 
   const handleModerate = async (action: GroupPostModerationAction) => {
     setShowMenu(false)
@@ -554,6 +590,37 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     </li>
                   </>
                 )}
+                {canSave && (
+                  <li role="none" className="list-none">
+                    {postSaved ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setShowMenu(false)
+                          void persistGroupPostSave()
+                        }}
+                        className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                      >
+                        <BookmarkX className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                        <span className="block text-sm text-gray-900">Unsave post</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setShowMenu(false)
+                          setShowSaveDialog(true)
+                        }}
+                        className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                      >
+                        <Bookmark className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                        <span className="block text-sm text-gray-900">Save post</span>
+                      </button>
+                    )}
+                  </li>
+                )}
                 {canReport && (
                   <li role="none" className={`list-none ${isAuthor && onEdit ? 'border-t border-gray-100' : ''}`}>
                     <button
@@ -725,6 +792,16 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           defaultCategory="general"
         />
       )}
+
+      <SaveToCollectionDialog
+        open={showSaveDialog}
+        saving={savingPost}
+        onClose={() => setShowSaveDialog(false)}
+        onConfirm={async (collectionId) => {
+          await persistGroupPostSave(collectionId)
+          setShowSaveDialog(false)
+        }}
+      />
 
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">

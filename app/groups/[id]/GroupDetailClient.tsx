@@ -322,6 +322,7 @@ const GroupDetailPage: React.FC = () => {
     content: string
     post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
     media_urls?: string[]
+    media_type?: string
     background_id?: string | null
     link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {

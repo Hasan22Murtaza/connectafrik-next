@@ -2,50 +2,118 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { PostCard } from '@/features/social/components/PostCard'
-import { SavedReelsGrid } from '@/features/social/components/SavedReelsGrid'
+import GroupPostCard from '@/features/groups/components/GroupPostCard'
+import ShareModal from '@/features/social/components/ShareModal'
 import { trackEvent } from '@/features/social/services/engagementTracking'
-import { apiClient } from '@/lib/api-client'
+import { apiClient, ApiError } from '@/lib/api-client'
 import { PostCardShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
+import Portal from '@/shared/components/ui/Portal'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
-import { Reel } from '@/shared/types/reels'
-import { Bookmark, Film, LayoutGrid } from '@/shared/icons'
+import {
+  Bookmark,
+  BookmarkX,
+  ChevronDown,
+  Edit,
+  Folder,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from '@/shared/icons'
 import type { PostCategory } from '@/shared/constants/postCategories'
+import type { GroupPost } from '@/shared/hooks/useGroupPosts'
+import { savedMediaTypeLabel } from '@/shared/utils/postMediaType'
+import { getReactionTypeFromEmoji } from '@/shared/utils/reactionUtils'
 import { useRouter } from 'next/navigation'
-import React, { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import React, { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import toast from 'react-hot-toast'
 
 type SavedPostRow = ComponentProps<typeof PostCard>['post']
-type SavedTab = 'posts' | 'reels'
+type MediaFilter = 'all' | 'none' | 'video' | 'image' | 'link'
+type SortOrder = 'recent' | 'oldest'
+type CollectionFilter = 'all' | 'uncategorized' | string
+
+type SavedCollection = {
+  id: string
+  name: string
+  items_count: number
+}
+
+type SavedItem =
+  | {
+      kind: 'post'
+      saved_at: string
+      collection_id: string | null
+      collection_name: string | null
+      media_type: string
+      post: SavedPostRow
+    }
+  | {
+      kind: 'group_post'
+      saved_at: string
+      collection_id: string | null
+      collection_name: string | null
+      media_type: string
+      post: GroupPost & { group?: { id: string; name: string; avatar_url?: string | null } | null }
+    }
+
+type SavedListPayload = {
+  data: SavedItem[]
+  page: number
+  pageSize: number
+  hasMore: boolean
+  total: number
+}
 
 type ReactionResponse = {
   action: 'added' | 'updated' | 'removed'
   reaction_type: string
 }
 
-interface SavedListPayload<T> {
-  data: T[]
-  page: number
-  pageSize: number
-  hasMore: boolean
-}
-
-const TABS: { id: SavedTab; label: string; icon: React.ElementType }[] = [
-  { id: 'posts', label: 'Posts', icon: LayoutGrid },
-  { id: 'reels', label: 'Reels', icon: Film },
+const FILTERS: { id: MediaFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'none', label: 'Posts' },
+  { id: 'video', label: 'Videos' },
+  { id: 'image', label: 'Photos' },
+  { id: 'link', label: 'Links' },
 ]
 
 const SavedPage: React.FC = () => {
   const { user } = useAuth()
   const router = useRouter()
-  const [savedPosts, setSavedPosts] = useState<SavedPostRow[]>([])
-  const [savedReels, setSavedReels] = useState<Reel[]>([])
+  const { confirm, dialog } = useConfirmDialog()
+  const [items, setItems] = useState<SavedItem[]>([])
+  const [collections, setCollections] = useState<SavedCollection[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<SavedTab>('posts')
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [total, setTotal] = useState(0)
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>('all')
+  const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>('all')
+  const [sort, setSort] = useState<SortOrder>('recent')
+  const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [newCollectionName, setNewCollectionName] = useState('')
+  const [creatingCollection, setCreatingCollection] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editingName, setEditingName] = useState('')
+  const [showCommentsFor, setShowCommentsFor] = useState<string | null>(null)
+  const [shareModalState, setShareModalState] = useState<{
+    open: boolean
+    postId: string | null
+    groupId: string | null
+    kind: 'post' | 'group_post'
+  }>({ open: false, postId: null, groupId: null, kind: 'post' })
 
   const updatePostLikesCount = useCallback((postId: string, delta: number) => {
-    setSavedPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId ? { ...p, likes_count: Math.max(0, p.likes_count + delta) } : p
+    setItems((prev) =>
+      prev.map((item) =>
+        item.kind === 'post' && item.post.id === postId
+          ? { ...item, post: { ...item.post, likes_count: Math.max(0, item.post.likes_count + delta) } }
+          : item
       )
     )
   }, [])
@@ -55,55 +123,83 @@ const SavedPage: React.FC = () => {
     trackEngagement: true,
   })
 
-  const fetchSavedItems = useCallback(async () => {
-    try {
-      setLoading(true)
-
-      const fetchAllPages = async <T,>(endpoint: string): Promise<T[]> => {
-        const allItems: T[] = []
-        let page = 0
-        let hasMore = true
-
-        while (hasMore) {
-          const res = await apiClient.get<SavedListPayload<T>>(endpoint, {
-            page,
-            limit: 20,
-          })
-          const chunk = res.data || []
-          allItems.push(...chunk)
-          hasMore = Boolean(res.hasMore)
-          page += 1
-          if (chunk.length === 0) break
-        }
-
-        return allItems
-      }
-
-      const [allPosts, allReels] = await Promise.all([
-        fetchAllPages<SavedPostRow>('/api/posts/saved'),
-        fetchAllPages<Reel>('/api/reels/saved'),
-      ])
-      setSavedPosts(allPosts)
-      setSavedReels(allReels)
-    } catch (error: unknown) {
-      console.error('Error fetching saved items:', error)
-      toast.error('Failed to load saved items')
-    } finally {
-      setLoading(false)
-    }
+  const fetchCollections = useCallback(async () => {
+    const res = await apiClient.get<{ collections: SavedCollection[] }>('/api/saved/collections')
+    setCollections(res.collections || [])
   }, [])
 
+  const fetchSavedItems = useCallback(
+    async (nextPage = 0, append = false) => {
+      try {
+        if (append) setLoadingMore(true)
+        else setLoading(true)
+
+        const res = await apiClient.get<SavedListPayload>('/api/saved', {
+          page: nextPage,
+          limit: 12,
+          media_type: mediaFilter,
+          collection_id: collectionFilter === 'all' ? undefined : collectionFilter,
+          sort,
+          q: search || undefined,
+        })
+        const chunk = res.data || []
+        setItems((prev) => (append ? [...prev, ...chunk] : chunk))
+        setHasMore(Boolean(res.hasMore))
+        setTotal(res.total ?? chunk.length)
+        setPage(nextPage)
+      } catch (error: unknown) {
+        console.error('Error fetching saved items:', error)
+        toast.error('Failed to load saved items')
+      } finally {
+        setLoading(false)
+        setLoadingMore(false)
+      }
+    },
+    [collectionFilter, mediaFilter, search, sort]
+  )
+
   useEffect(() => {
-    if (user) {
-      fetchSavedItems()
-    }
+    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [searchInput])
+
+  useEffect(() => {
+    if (!user) return
+    void fetchCollections().catch(() => toast.error('Failed to load collections'))
+  }, [user, fetchCollections])
+
+  useEffect(() => {
+    if (user) void fetchSavedItems(0, false)
   }, [user, fetchSavedItems])
+
+  const refreshAll = useCallback(async () => {
+    await Promise.all([fetchCollections(), fetchSavedItems(0, false)])
+  }, [fetchCollections, fetchSavedItems])
 
   const handleSaveStateChange = useCallback((postId: string, saved: boolean) => {
     if (!saved) {
-      setSavedPosts((prev) => prev.filter((p) => p.id !== postId))
+      setItems((prev) => prev.filter((item) => item.post.id !== postId))
+      setTotal((prev) => Math.max(0, prev - 1))
+      void fetchCollections().catch(() => undefined)
     }
-  }, [])
+  }, [fetchCollections])
+
+  const handleRemoveSaved = useCallback(
+    async (item: SavedItem) => {
+      try {
+        if (item.kind === 'post') {
+          await apiClient.post(`/api/posts/${item.post.id}/save`)
+        } else {
+          await apiClient.post(`/api/groups/${item.post.group_id}/posts/${item.post.id}/save`)
+        }
+        handleSaveStateChange(item.post.id, false)
+        toast.success('Removed from saved')
+      } catch {
+        toast.error('Could not remove saved post')
+      }
+    },
+    [handleSaveStateChange]
+  )
 
   const handleToggleLike = useCallback(
     async (postId: string) => {
@@ -112,20 +208,23 @@ const SavedPage: React.FC = () => {
         const response = await apiClient.post<ReactionResponse>(`/api/posts/${postId}/reaction`, {
           reaction_type: 'like',
         })
-        setSavedPosts((prev) =>
-          prev.map((p) =>
-            p.id === postId
+        setItems((prev) =>
+          prev.map((item) =>
+            item.kind === 'post' && item.post.id === postId
               ? {
-                  ...p,
-                  isLiked: response.action === 'removed' ? false : true,
-                  likes_count:
-                    response.action === 'added'
-                      ? p.likes_count + 1
-                      : response.action === 'removed'
-                        ? Math.max(0, p.likes_count - 1)
-                        : p.likes_count,
+                  ...item,
+                  post: {
+                    ...item.post,
+                    isLiked: response.action !== 'removed',
+                    likes_count:
+                      response.action === 'added'
+                        ? item.post.likes_count + 1
+                        : response.action === 'removed'
+                          ? Math.max(0, item.post.likes_count - 1)
+                          : item.post.likes_count,
+                  },
                 }
-              : p
+              : item
           )
         )
         trackEvent.like(user.id, postId)
@@ -143,26 +242,17 @@ const SavedPage: React.FC = () => {
     [user?.id]
   )
 
-  const handleShare = useCallback(async (postId: string) => {
-    try {
-      const res = await apiClient.post<{ success: boolean }>(`/api/posts/${postId}/share`)
-      if (res.success) {
-        setSavedPosts((prev) =>
-          prev.map((p) => (p.id === postId ? { ...p, shares_count: p.shares_count + 1 } : p))
-        )
-        toast.success('Shared')
-      }
-    } catch {
-      toast.error('Failed to share')
-    }
-  }, [])
+  const handleShare = useCallback((postId: string) => {
+    setShareModalState({ open: true, postId, groupId: null, kind: 'post' })
+    if (user?.id) trackEvent.share(user.id, postId)
+  }, [user?.id])
 
   const handleDeletePost = useCallback(
     async (postId: string) => {
       if (!user) return
       try {
         await apiClient.delete(`/api/posts/${postId}`)
-        setSavedPosts((prev) => prev.filter((p) => p.id !== postId))
+        setItems((prev) => prev.filter((item) => item.post.id !== postId))
         toast.success('Post deleted')
       } catch {
         toast.error('Failed to delete post')
@@ -183,25 +273,134 @@ const SavedPage: React.FC = () => {
         background_id?: string | null
       }
     ) => {
-      setSavedPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, ...updates } : p)))
+      setItems((prev) =>
+        prev.map((item) =>
+          item.kind === 'post' && item.post.id === postId
+            ? { ...item, post: { ...item.post, ...updates } }
+            : item
+        )
+      )
     },
     []
   )
 
-  const counts = useMemo(
-    () => ({ posts: savedPosts.length, reels: savedReels.length }),
-    [savedPosts.length, savedReels.length]
+  const handleGroupReaction = useCallback(
+    async (postId: string, emoji: string) => {
+      if (!user) {
+        toast.error('You must be logged in to react to posts')
+        return
+      }
+      const target = items.find((item) => item.kind === 'group_post' && item.post.id === postId)
+      if (!target || target.kind !== 'group_post') return
+      try {
+        const reactionType = getReactionTypeFromEmoji(emoji)
+        const response = await apiClient.post<{ action: 'added' | 'updated' | 'removed' }>(
+          `/api/groups/${target.post.group_id}/posts/${postId}/reactions`,
+          { reaction_type: reactionType }
+        )
+        setItems((prev) =>
+          prev.map((item) =>
+            item.kind === 'group_post' && item.post.id === postId
+              ? {
+                  ...item,
+                  post: {
+                    ...item.post,
+                    likes_count:
+                      response.action === 'added'
+                        ? item.post.likes_count + 1
+                        : response.action === 'removed'
+                          ? Math.max(0, item.post.likes_count - 1)
+                          : item.post.likes_count,
+                    isLiked: response.action !== 'removed',
+                  },
+                }
+              : item
+          )
+        )
+      } catch {
+        toast.error('Something went wrong')
+      }
+    },
+    [items, user]
   )
+
+  const openCreateDialog = () => {
+    setNewCollectionName('')
+    setCreateDialogOpen(true)
+  }
+
+  const handleCreateCollection = async () => {
+    const name = newCollectionName.trim()
+    if (!name) {
+      toast.error('Enter a collection name')
+      return
+    }
+    try {
+      setCreatingCollection(true)
+      await apiClient.post('/api/saved/collections', { name })
+      setNewCollectionName('')
+      setCreateDialogOpen(false)
+      await fetchCollections()
+      toast.success('Collection created')
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : 'Could not create collection')
+    } finally {
+      setCreatingCollection(false)
+    }
+  }
+
+  const handleRenameCollection = async (id: string) => {
+    const name = editingName.trim()
+    if (!name) {
+      toast.error('Enter a collection name')
+      return
+    }
+    try {
+      await apiClient.patch(`/api/saved/collections/${id}`, { name })
+      setEditingId(null)
+      setEditingName('')
+      await refreshAll()
+      toast.success('Collection updated')
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : 'Could not update collection')
+    }
+  }
+
+  const handleDeleteCollection = async (collection: SavedCollection) => {
+    const ok = await confirm({
+      title: 'Remove collection',
+      message: `Remove “${collection.name}”? Saved posts will stay in All saved.`,
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    })
+    if (!ok) return
+    try {
+      await apiClient.delete(`/api/saved/collections/${collection.id}`)
+      if (collectionFilter === collection.id) setCollectionFilter('all')
+      await refreshAll()
+      toast.success('Collection removed')
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : 'Could not remove collection')
+    }
+  }
+
+  const shareUrl = useMemo(() => {
+    if (!shareModalState.postId) return ''
+    if (shareModalState.kind === 'group_post' && shareModalState.groupId) {
+      return `${process.env.NEXT_PUBLIC_APP_URL}/groups/${shareModalState.groupId}/post/${shareModalState.postId}`
+    }
+    return `${process.env.NEXT_PUBLIC_APP_URL}/post/${shareModalState.postId}`
+  }, [shareModalState])
 
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
+        <div className="max-w-md rounded-2xl border border-border bg-surface p-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-surface-secondary">
-            <Bookmark className="h-7 w-7 text-primary-600" />
+            <Bookmark className="h-7 w-7 text-primary" />
           </div>
           <h1 className="text-lg font-semibold text-content">Sign in to view saved items</h1>
-          <p className="mt-2 text-content-secondary">Your saved posts and reels appear here.</p>
+          <p className="mt-2 text-content-secondary">Your saved posts appear here.</p>
           <button type="button" className="btn-primary mt-6" onClick={() => router.push('/')}>
             Go home
           </button>
@@ -211,172 +410,423 @@ const SavedPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-full px-1 py-5 sm:px-6 4xl:max-w-screen-2xl">
-      <div className="sticky top-0 z-20 border-b border-border-subtle bg-background/90 backdrop-blur-md">
-        <div className="pb-1">
-          <div className="flex items-center gap-3 pb-3">
-            <h1 className="text-xl font-semibold text-content sm:text-2xl">Saved</h1>
+    <div className="mx-auto min-h-screen w-full max-w-6xl px-3 py-5 sm:px-6">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <div className="rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h1 className="text-2xl font-semibold text-content">Saved</h1>
+                <p className="mt-1 text-sm text-content-secondary">Your saved posts, all in one place.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="relative min-w-[180px] flex-1 sm:flex-none">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
+                  <input
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Search saved posts..."
+                    className="w-full rounded-full border border-border bg-transparent py-2 pl-9 pr-3 text-sm text-content outline-none focus:border-primary sm:w-56"
+                  />
+                </label>
+                <label className="relative">
+                  <select
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as SortOrder)}
+                    className="appearance-none rounded-full border border-border bg-surface py-2 pl-3 pr-8 text-sm font-medium text-content outline-none focus:border-primary"
+                  >
+                    <option value="recent">Most recent</option>
+                    <option value="oldest">Oldest</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
+                </label>
+              </div>
+            </div>
+
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+              {FILTERS.map((filter) => {
+                const active = mediaFilter === filter.id
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => setMediaFilter(filter.id)}
+                    className={`inline-flex shrink-0 items-center rounded-full px-4 py-2 text-sm transition-colors ${
+                      active
+                        ? 'bg-surface-tertiary font-semibold text-content'
+                        : 'border border-border bg-surface font-medium text-content-secondary hover:text-content'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <SavedTabs activeTab={activeTab} counts={counts} onChange={setActiveTab} />
+
+          <div className="mt-4 lg:hidden">
+            <CollectionsPanel
+              collections={collections}
+              collectionFilter={collectionFilter}
+              editingId={editingId}
+              editingName={editingName}
+              onSelect={setCollectionFilter}
+              onOpenCreate={openCreateDialog}
+              onStartEdit={(collection) => {
+                setEditingId(collection.id)
+                setEditingName(collection.name)
+              }}
+              onEditName={setEditingName}
+              onRename={(id) => void handleRenameCollection(id)}
+              onDelete={(collection) => void handleDeleteCollection(collection)}
+            />
+          </div>
+
+          <div className="mt-4 space-y-4">
+            {loading ? (
+              <div className="space-y-4" role="status" aria-label="Loading saved posts">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <PostCardShimmer key={index} />
+                ))}
+              </div>
+            ) : items.length > 0 ? (
+              <>
+                <p className="px-1 text-sm text-content-secondary">
+                  {total} saved {total === 1 ? 'item' : 'items'}
+                </p>
+                {items.map((item) => (
+                  <div key={`${item.kind}-${item.post.id}`} className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                          <Bookmark className="h-3.5 w-3.5" />
+                          {savedMediaTypeLabel(item.media_type)}
+                        </span>
+                        {item.collection_name ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
+                            <Folder className="h-3.5 w-3.5" />
+                            {item.collection_name}
+                          </span>
+                        ) : null}
+                        {item.kind === 'group_post' && item.post.group?.name ? (
+                          <span className="text-xs text-content-tertiary">{item.post.group.name}</span>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveSaved(item)}
+                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content"
+                      >
+                        <BookmarkX className="h-3.5 w-3.5" />
+                        Remove from saved
+                      </button>
+                    </div>
+                    {item.kind === 'post' ? (
+                      <PostCard
+                        post={item.post}
+                        onLike={handleToggleLike}
+                        onComment={handleComment}
+                        onShare={handleShare}
+                        onDelete={user.id === item.post.author_id ? handleDeletePost : undefined}
+                        onEdit={user.id === item.post.author_id ? handleEditPost : undefined}
+                        onEmojiReaction={handleEmojiReaction}
+                        isPostLiked={item.post.isLiked}
+                        canComment={item.post.canComment}
+                        canFollow={item.post.canFollow}
+                        onSaveStateChange={handleSaveStateChange}
+                      />
+                    ) : (
+                      <GroupPostCard
+                        post={item.post}
+                        onLike={() => handleGroupReaction(item.post.id, '👍')}
+                        onComment={() =>
+                          setShowCommentsFor((prev) => (prev === item.post.id ? null : item.post.id))
+                        }
+                        onShare={() =>
+                          setShareModalState({
+                            open: true,
+                            postId: item.post.id,
+                            groupId: item.post.group_id,
+                            kind: 'group_post',
+                          })
+                        }
+                        onEmojiReaction={handleGroupReaction}
+                        isPostLiked={item.post.isLiked}
+                        showCommentsFor={showCommentsFor === item.post.id}
+                        onToggleComments={() =>
+                          setShowCommentsFor((prev) => (prev === item.post.id ? null : item.post.id))
+                        }
+                        onSaveStateChange={handleSaveStateChange}
+                      />
+                    )}
+                  </div>
+                ))}
+                {hasMore ? (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      className="btn-secondary px-4 py-2 text-sm"
+                      disabled={loadingMore}
+                      onClick={() => void fetchSavedItems(page + 1, true)}
+                    >
+                      {loadingMore ? 'Loading…' : 'Load more'}
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-surface py-16 text-center">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface-secondary">
+                  <Bookmark className="h-8 w-8 text-content-tertiary" />
+                </div>
+                <h3 className="mb-1 text-lg font-semibold text-content">No saved posts</h3>
+                <p className="mb-5 max-w-xs text-sm text-content-secondary">
+                  Save a post from Feed or Groups, then organize it into a collection.
+                </p>
+                <button type="button" className="btn-primary" onClick={() => router.push('/feed')}>
+                  Go to feed
+                </button>
+              </div>
+            )}
+          </div>
         </div>
+
+        <aside className="hidden w-72 shrink-0 lg:block">
+          <div className="sticky top-20">
+            <CollectionsPanel
+              collections={collections}
+              collectionFilter={collectionFilter}
+              editingId={editingId}
+              editingName={editingName}
+              onSelect={setCollectionFilter}
+              onOpenCreate={openCreateDialog}
+              onStartEdit={(collection) => {
+                setEditingId(collection.id)
+                setEditingName(collection.name)
+              }}
+              onEditName={setEditingName}
+              onRename={(id) => void handleRenameCollection(id)}
+              onDelete={(collection) => void handleDeleteCollection(collection)}
+            />
+          </div>
+        </aside>
       </div>
 
-      <div className="pt-4">
-        {loading ? (
-          <SavedItemsShimmer tab={activeTab} />
-        ) : activeTab === 'posts' ? (
-          savedPosts.length > 0 ? (
-            <div className="space-y-4">
-              {savedPosts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  onLike={handleToggleLike}
-                  onComment={handleComment}
-                  onShare={handleShare}
-                  onDelete={user?.id === post.author_id ? handleDeletePost : undefined}
-                  onEdit={user?.id === post.author_id ? handleEditPost : undefined}
-                  onEmojiReaction={handleEmojiReaction}
-                  isPostLiked={post.isLiked}
-                  canComment={post.canComment}
-                  canFollow={post.canFollow}
-                  disablePostClick={false}
-                  onSaveStateChange={handleSaveStateChange}
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={LayoutGrid}
-              title="No saved posts"
-              description="Use the menu on any post (···) and choose Save post."
-              ctaLabel="Go to feed"
-              onCta={() => router.push('/feed')}
-            />
-          )
-        ) : savedReels.length > 0 ? (
-          <SavedReelsGrid
-            reels={savedReels}
-            onReelDeleted={(id) => setSavedReels((prev) => prev.filter((r) => r.id !== id))}
-          />
-        ) : (
-          <EmptyState
-            icon={Film}
-            title="No saved reels"
-            description="Tap the save icon on any reel to keep it here for later."
-            ctaLabel="Explore reels"
-            onCta={() => router.push('/reels')}
-          />
-        )}
-      </div>
+      {shareModalState.postId ? (
+        <ShareModal
+          isOpen={shareModalState.open}
+          onClose={() => setShareModalState({ open: false, postId: null, groupId: null, kind: 'post' })}
+          postUrl={shareUrl}
+          postId={shareModalState.postId}
+          shareContentType={shareModalState.kind === 'group_post' ? 'group_post' : 'post'}
+        />
+      ) : null}
+      {dialog}
+      <CreateCollectionDialog
+        open={createDialogOpen}
+        name={newCollectionName}
+        saving={creatingCollection}
+        onNameChange={setNewCollectionName}
+        onClose={() => {
+          if (!creatingCollection) setCreateDialogOpen(false)
+        }}
+        onSave={() => void handleCreateCollection()}
+      />
     </div>
   )
 }
 
-const SavedItemsShimmer: React.FC<{ tab: SavedTab }> = ({ tab }) => {
-  if (tab === 'posts') {
-    return (
-      <div role="status" aria-label="Loading saved posts" aria-busy="true" className="space-y-4">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <PostCardShimmer key={index} />
-        ))}
-      </div>
-    )
-  }
+const CollectionsPanel: React.FC<{
+  collections: SavedCollection[]
+  collectionFilter: CollectionFilter
+  editingId: string | null
+  editingName: string
+  onSelect: (id: CollectionFilter) => void
+  onOpenCreate: () => void
+  onStartEdit: (collection: SavedCollection) => void
+  onEditName: (value: string) => void
+  onRename: (id: string) => void
+  onDelete: (collection: SavedCollection) => void
+}> = ({
+  collections,
+  collectionFilter,
+  editingId,
+  editingName,
+  onSelect,
+  onOpenCreate,
+  onStartEdit,
+  onEditName,
+  onRename,
+  onDelete,
+}) => (
+  <div className="rounded-2xl border border-border-subtle bg-surface p-4">
+    <div className="mb-3">
+      <h2 className="text-base font-semibold text-content">Collections</h2>
+    </div>
 
-  return (
-    <div
-      role="status"
-      aria-label="Loading saved reels"
-      aria-busy="true"
-      className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 lg:grid-cols-5 xl:grid-cols-6"
-    >
-      {Array.from({ length: 12 }).map((_, index) => (
-        <div key={index} className="relative aspect-[9/16] overflow-hidden rounded-xl bg-surface-tertiary">
-          <div className="absolute inset-0 animate-shimmer" />
-          <div className="absolute bottom-3 left-2 h-3 w-1/3 rounded bg-white/40" />
-          <div className="absolute bottom-3 right-2 h-3 w-1/4 rounded bg-white/40" />
+    <div className="space-y-1">
+      <CollectionRow
+        label="All saved"
+        active={collectionFilter === 'all'}
+        onClick={() => onSelect('all')}
+      />
+      <CollectionRow
+        label="Saved by default"
+        active={collectionFilter === 'uncategorized'}
+        onClick={() => onSelect('uncategorized')}
+      />
+      {collections.map((collection) => (
+        <div key={collection.id} className="group relative w-full">
+          {editingId === collection.id ? (
+            <div className="flex w-full gap-2">
+              <input
+                value={editingName}
+                onChange={(event) => onEditName(event.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-border bg-surface-input px-2 py-1.5 text-sm text-content outline-none focus:border-primary"
+              />
+              <button type="button" className="text-sm font-semibold text-primary" onClick={() => onRename(collection.id)}>
+                Save
+              </button>
+            </div>
+          ) : (
+            <>
+              <CollectionRow
+                label={collection.name}
+                count={collection.items_count}
+                active={collectionFilter === collection.id}
+                onClick={() => onSelect(collection.id)}
+              />
+              <div className="absolute right-2 top-1/2 hidden -translate-y-1/2 items-center group-hover:flex">
+                <button
+                  type="button"
+                  className="rounded-lg p-1.5 text-content-secondary hover:bg-surface"
+                  onClick={() => onStartEdit(collection)}
+                  aria-label={`Rename ${collection.name}`}
+                >
+                  <Edit className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  className="rounded-lg p-1.5 text-content-secondary hover:bg-surface"
+                  onClick={() => onDelete(collection)}
+                  aria-label={`Remove ${collection.name}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       ))}
     </div>
-  )
-}
 
-const SavedTabs: React.FC<{
-  activeTab: SavedTab
-  counts: Record<SavedTab, number>
-  onChange: (tab: SavedTab) => void
-}> = ({ activeTab, counts, onChange }) => {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const [indicator, setIndicator] = useState<{ left: number; width: number }>({ left: 0, width: 0 })
-
-  useEffect(() => {
-    const btn = tabRefs.current[activeTab]
-    const container = containerRef.current
-    if (btn && container) {
-      const btnRect = btn.getBoundingClientRect()
-      const containerRect = container.getBoundingClientRect()
-      setIndicator({ left: btnRect.left - containerRect.left, width: btnRect.width })
-    }
-  }, [activeTab, counts])
-
-  return (
-    <div ref={containerRef} className="relative flex gap-1 pb-px">
-      <span
-        className="absolute bottom-0 h-0.5 rounded-full bg-content transition-all duration-300 ease-out"
-        style={{ left: indicator.left, width: indicator.width }}
-      />
-      {TABS.map((tab) => {
-        const Icon = tab.icon
-        const isActive = activeTab === tab.id
-        return (
-          <button
-            key={tab.id}
-            ref={(el) => {
-              tabRefs.current[tab.id] = el
-            }}
-            type="button"
-            onClick={() => onChange(tab.id)}
-            className={`flex items-center gap-2 rounded-t-lg px-4 py-3 text-sm font-semibold transition-colors ${
-              isActive ? 'text-content' : 'text-content-secondary hover:text-content'
-            }`}
-          >
-            <Icon className="h-4 w-4" />
-            <span>{tab.label}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-surface-tertiary text-content'
-                  : 'bg-surface-secondary text-content-tertiary'
-              }`}
-            >
-              {counts[tab.id]}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-const EmptyState: React.FC<{
-  icon: React.ElementType
-  title: string
-  description: string
-  ctaLabel: string
-  onCta: () => void
-}> = ({ icon: Icon, title, description, ctaLabel, onCta }) => (
-  <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-surface py-16 text-center">
-    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface-secondary">
-      <Icon className="h-8 w-8 text-content-tertiary" />
-    </div>
-    <h3 className="mb-1 text-lg font-semibold text-content">{title}</h3>
-    <p className="mb-5 max-w-xs text-sm text-content-secondary">{description}</p>
-    <button type="button" className="btn-primary" onClick={onCta}>
-      {ctaLabel}
+    <button
+      type="button"
+      onClick={onOpenCreate}
+      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-secondary"
+    >
+      <Plus className="h-4 w-4" />
+      Create New Collection
     </button>
   </div>
 )
+
+const CollectionRow: React.FC<{
+  label: string
+  count?: number
+  active: boolean
+  onClick: () => void
+}> = ({ label, count, active, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+      active ? 'bg-surface-tertiary text-content' : 'text-content hover:bg-surface-secondary'
+    }`}
+  >
+    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-surface' : 'bg-surface-secondary'}`}>
+      <Folder className="h-4 w-4" />
+    </span>
+    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label}</span>
+    {typeof count === 'number' ? (
+      <span className="text-xs font-medium text-content-tertiary">{count}</span>
+    ) : null}
+  </button>
+)
+
+const CreateCollectionDialog: React.FC<{
+  open: boolean
+  name: string
+  saving: boolean
+  onNameChange: (value: string) => void
+  onClose: () => void
+  onSave: () => void
+}> = ({ open, name, saving, onNameChange, onClose, onSave }) => {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return (
+    <Portal>
+      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
+        <button type="button" className="absolute inset-0 cursor-default" aria-label="Close create collection dialog" onClick={onClose} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-collection-title"
+          className="relative z-10 w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-5"
+        >
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 id="create-collection-title" className="text-lg font-semibold text-content">
+                Create collection
+              </h2>
+              <p className="mt-1 text-sm text-content-secondary">Give this collection a name.</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1.5 text-content-secondary transition-colors hover:bg-surface-secondary"
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <input
+            value={name}
+            onChange={(event) => onNameChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') onSave()
+            }}
+            placeholder="Collection name"
+            maxLength={80}
+            autoFocus
+            className="w-full rounded-xl border border-border bg-surface-input px-3 py-2.5 text-sm text-content outline-none focus:border-primary"
+          />
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className="btn-secondary px-4 py-2 text-sm" onClick={onClose} disabled={saving}>
+              Cancel
+            </button>
+            <button type="button" className="btn-primary px-4 py-2 text-sm" onClick={onSave} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Portal>
+  )
+}
 
 export default SavedPage

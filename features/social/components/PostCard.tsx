@@ -32,6 +32,7 @@ import ChatRichTextRenderer from "@/features/chat/richtext/ChatRichTextRenderer"
 import PostEngagement from "@/shared/components/PostEngagement";
 import CreatePost, { type PostSubmitData } from "./CreatePost";
 import { ReportPostModal } from "./ReportPostModal";
+import SaveToCollectionDialog from "./SaveToCollectionDialog";
 import { getPostBackgroundPreset, legacyGradientForPostId } from "@/features/social/constants/postBackgrounds";
 import { FeedPostVideo } from "@/features/social/components/FeedPostVideo";
 import { PostDetailVideo } from "@/features/social/components/PostDetailVideo";
@@ -206,6 +207,8 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [imageViewerIndex, setImageViewerIndex] = useState(0);
   const [postSaved, setPostSaved] = useState(post.is_saved ?? false);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [savingPost, setSavingPost] = useState(false);
   const [isShared, setIsShared] = useState(post.isShare ?? false);
   const isTheater = variant === "theater";
   const isDetail = variant === "detail" || isTheater;
@@ -432,15 +435,17 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
     return true;
   };
 
-  const persistPostSaveToggle = async () => {
+  const persistPostSaveToggle = async (collectionId?: string | null) => {
     if (!requireSignedIn() || !user) return;
     if (post.author?.id === user.id) {
       toast.success("This is your post");
       return;
     }
     try {
+      setSavingPost(true);
       const { saved } = await apiClient.post<{ saved: boolean }>(
-        `/api/posts/${post.id}/save`
+        `/api/posts/${post.id}/save`,
+        collectionId ? { collection_id: collectionId } : undefined
       );
       setPostSaved(saved);
       onSaveStateChange?.(post.id, saved);
@@ -463,15 +468,23 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
       }
     } catch {
       toast.error("Could not update saved posts");
+    } finally {
+      setSavingPost(false);
     }
   };
 
   const savePostFromMenu = async () => {
+    if (!requireSignedIn() || !user) return;
+    if (post.author?.id === user.id) {
+      toast.success("This is your post");
+      return;
+    }
     if (postSaved) {
       toast.success("Already in your saved list");
       return;
     }
-    await persistPostSaveToggle();
+    setShowMenu(false);
+    setShowSaveDialog(true);
   };
 
   const unsavePostFromMenu = async () => {
@@ -1524,6 +1537,16 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         isOpen={showReportConfirm}
         onClose={() => setShowReportConfirm(false)}
         onSubmitted={() => onReport?.(post.id)}
+      />
+
+      <SaveToCollectionDialog
+        open={showSaveDialog}
+        saving={savingPost}
+        onClose={() => setShowSaveDialog(false)}
+        onConfirm={async (collectionId) => {
+          await persistPostSaveToggle(collectionId);
+          setShowSaveDialog(false);
+        }}
       />
 
       {/* Image Viewer - Facebook style lightbox */}

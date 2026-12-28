@@ -39,6 +39,8 @@ export async function deleteUserAccount(
   await ignore(delOr('friend_requests', `sender_id.eq.${userId},receiver_id.eq.${userId}`))
   await ignore(delOr('follows', `follower_id.eq.${userId},following_id.eq.${userId}`))
   await ignore(delEq('post_saves', 'user_id'))
+  await ignore(delEq('group_post_saves', 'user_id'))
+  await ignore(delEq('saved_collections', 'user_id'))
   await ignore(delEq('post_reactions', 'user_id'))
   await ignore(delEq('likes', 'user_id'))
   await ignore(delEq('comment_reactions', 'user_id'))

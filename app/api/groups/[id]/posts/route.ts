@@ -6,6 +6,8 @@ import { canModerateGroupContent, isGroupStaffRole } from '@/lib/groups/roles'
 import { attachGroupPostShares } from '@/lib/groups/groupPostShares'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
+import { resolvePostMediaType } from '@/shared/utils/postMediaType'
+import { attachGroupPostSavedFlag, loadGroupPostSavedIds } from '@/lib/saved/groupPostSaves'
 type RouteContext = { params: Promise<{ id: string }> }
 
 export async function GET(request: NextRequest, context: RouteContext) {
@@ -62,6 +64,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const profileMap = new Map((profiles || []).map((p: { id: string }) => [p.id, p]))
     const postsWithShares = await attachGroupPostShares(supabase, posts)
+    const savedIds = await loadGroupPostSavedIds(
+      supabase,
+      user.id,
+      posts.map((p: { id: string }) => p.id)
+    )
 
     const { data: reactionsData } = await supabase
       .from('group_post_reactions')
@@ -117,7 +124,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       }
     }
 
-    const result = postsWithShares.map((post: {
+    const result = attachGroupPostSavedFlag(postsWithShares.map((post: {
       id: string
       author_id: string
       shared_post: unknown
@@ -146,8 +153,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
         isLiked: likedPostIds.has(post.id),
         reactions: reactionGroupsArray,
         reactions_total_count: postReactions?.totalCount ?? 0,
+        media_type: resolvePostMediaType({
+          mediaUrls: Array.isArray(rest.media_urls) ? (rest.media_urls as string[]) : [],
+          content: typeof rest.content === 'string' ? rest.content : '',
+          extraText: typeof rest.title === 'string' ? rest.title : '',
+          previousType: typeof rest.media_type === 'string' ? rest.media_type : null,
+        }),
       }
-    })
+    }), savedIds)
 
     return jsonResponse({
       data: result,
@@ -281,6 +294,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     // Decorative backgrounds only apply to text-only posts.
     const background_id =
       normalizedMedia.length > 0 ? null : sanitizePostBackgroundId(body.background_id)
+    const media_type = resolvePostMediaType({
+      mediaUrls: normalizedMedia,
+      content: normalizedContent,
+      extraText: normalizedTitle,
+      previousType: typeof body.media_type === 'string' ? body.media_type : null,
+    })
 
     const { data: post, error: insertError } = await serviceClient
       .from('group_posts')
@@ -291,6 +310,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         content: normalizedContent,
         post_type: post_type ?? 'discussion',
         media_urls: normalizedMedia,
+        media_type,
         shared_post_id: sharedPostId,
         shared_group_post_id: sharedGroupPostId,
         background_id,

@@ -37,6 +37,8 @@ export interface GroupPost {
   content: string
   post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
   media_urls: string[] | null
+  media_type?: string | null
+  is_saved?: boolean
   shared_post_id?: string | null
   shared_group_post_id?: string | null
   shared_post?: SharedPost | null
@@ -221,6 +223,7 @@ export const useGroupPosts = (groupId: string) => {
     content: string
     post_type?: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
     media_urls?: string[]
+    media_type?: string
     background_id?: string | null
     link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
@@ -232,6 +235,7 @@ export const useGroupPosts = (groupId: string) => {
         content: postData.content,
         post_type: postData.post_type || 'discussion',
         media_urls: postData.media_urls || [],
+        media_type: postData.media_type,
         background_id: postData.background_id ?? null,
         link_preview: postData.link_preview ?? null,
       })

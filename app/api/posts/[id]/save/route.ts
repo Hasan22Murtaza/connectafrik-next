@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
+import { assertOwnCollection, parseCollectionId, readOptionalJson } from '@/lib/saved/collections'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -8,6 +9,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { id: postId } = await context.params
     const { user, supabase } = await getAuthenticatedUser(request)
+    const body = await readOptionalJson(request)
+    const collectionId = parseCollectionId(body.collection_id)
 
     const { data: postRow, error: postErr } = await supabase
       .from('posts')
@@ -41,15 +44,18 @@ export async function POST(request: NextRequest, context: RouteContext) {
         .eq('post_id', postId)
         .eq('user_id', user.id)
       if (delErr) return errorResponse(delErr.message, 400)
-      return jsonResponse({ saved: false })
+      return jsonResponse({ saved: false, collection_id: null })
     }
+
+    const collectionCheck = await assertOwnCollection(supabase, user.id, collectionId)
+    if (!collectionCheck.ok) return errorResponse(collectionCheck.message, collectionCheck.status)
 
     const { error: insErr } = await supabase
       .from('post_saves')
-      .insert({ post_id: postId, user_id: user.id })
+      .insert({ post_id: postId, user_id: user.id, collection_id: collectionId })
     if (insErr) return errorResponse(insErr.message, 400)
 
-    return jsonResponse({ saved: true })
+    return jsonResponse({ saved: true, collection_id: collectionId })
   } catch (error: unknown) {
     const err = error as { message?: string }
     if (err.message === 'Unauthorized' || err.message === 'Missing Authorization header') {

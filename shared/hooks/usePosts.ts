@@ -216,7 +216,7 @@ export const usePosts = (category?: string) => {
   const createPost = async (postData: {
     content: string
     category: PostCategory
-    media_type: 'image' | 'video' | 'none'
+    media_type: 'image' | 'video' | 'none' | 'link'
     media_urls?: string[]
     tags?: string[]
     location?: string

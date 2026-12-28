@@ -65,7 +65,7 @@ const FeedPage: React.FC = () => {
   const handleCreatePost = useCallback(async (postData: {
     content: string
     category: PostCategory
-    media_type: 'image' | 'video' | 'none'
+    media_type: 'image' | 'video' | 'none' | 'link'
     media_urls?: string[]
     location?: string
   }) => {
