@@ -15,15 +15,19 @@ export type SavedCollectionOption = {
 type SaveToCollectionDialogProps = {
   open: boolean
   saving?: boolean
+  mode?: 'save' | 'add'
   onClose: () => void
   onConfirm: (collectionId: string | null) => void | Promise<void>
+  onCollectionCreated?: (collection: SavedCollectionOption) => void
 }
 
 export default function SaveToCollectionDialog({
   open,
   saving = false,
+  mode = 'save',
   onClose,
   onConfirm,
+  onCollectionCreated,
 }: SaveToCollectionDialogProps) {
   const [collections, setCollections] = useState<SavedCollectionOption[]>([])
   const [loading, setLoading] = useState(false)
@@ -80,6 +84,7 @@ export default function SaveToCollectionDialog({
       setSelectedId(res.collection.id)
       setCreating(false)
       setNewName('')
+      onCollectionCreated?.(res.collection)
       toast.success('Collection created')
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : 'Could not create collection')
@@ -103,10 +108,12 @@ export default function SaveToCollectionDialog({
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <h2 id="save-to-collection-title" className="text-lg font-semibold text-content">
-                Save post
+                {mode === 'add' ? 'Add collection' : 'Save post'}
               </h2>
               <p className="mt-1 text-sm text-content-secondary">
-                Choose a collection, or save it without one.
+                {mode === 'add'
+                  ? 'Choose a collection for this saved post.'
+                  : 'Choose a collection, or save it without one.'}
               </p>
             </div>
             <button
@@ -120,24 +127,26 @@ export default function SaveToCollectionDialog({
           </div>
 
           <div className="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
-            <button
-              type="button"
-              onClick={() => setSelectedId(null)}
-              className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
-                selectedId === null
-                  ? 'border-primary bg-primary/10'
-                  : 'border-border-subtle hover:bg-surface-secondary'
-              }`}
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-secondary">
-                <Bookmark className="h-4 w-4 text-primary" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-content">All saved</span>
-                <span className="block text-xs text-content-secondary">Save without a collection</span>
-              </span>
-              {selectedId === null ? <Check className="h-4 w-4 text-primary" /> : null}
-            </button>
+            {mode === 'save' ? (
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
+                  selectedId === null
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border-subtle hover:bg-surface-secondary'
+                }`}
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-secondary">
+                  <Bookmark className="h-4 w-4 text-primary" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-content">All saved</span>
+                  <span className="block text-xs text-content-secondary">Save without a collection</span>
+                </span>
+                {selectedId === null ? <Check className="h-4 w-4 text-primary" /> : null}
+              </button>
+            ) : null}
 
             {loading ? (
               <div className="flex items-center justify-center py-6 text-content-secondary">
@@ -208,10 +217,10 @@ export default function SaveToCollectionDialog({
             <button
               type="button"
               className="btn-primary px-4 py-2 text-sm"
-              disabled={saving}
+              disabled={saving || (mode === 'add' && !selectedId)}
               onClick={() => void onConfirm(selectedId)}
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? (mode === 'add' ? 'Adding…' : 'Saving…') : mode === 'add' ? 'Add' : 'Save'}
             </button>
           </div>
         </div>

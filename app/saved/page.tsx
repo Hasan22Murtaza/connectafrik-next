@@ -12,7 +12,7 @@ import Portal from '@/shared/components/ui/Portal'
 import { useEmojiReaction } from '@/shared/hooks/useEmojiReaction'
 import {
   Bookmark,
-  BookmarkX,
+  Check,
   ChevronDown,
   Edit,
   Folder,
@@ -26,7 +26,7 @@ import type { GroupPost } from '@/shared/hooks/useGroupPosts'
 import { savedMediaTypeLabel } from '@/shared/utils/postMediaType'
 import { getReactionTypeFromEmoji } from '@/shared/utils/reactionUtils'
 import { useRouter } from 'next/navigation'
-import React, { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import toast from 'react-hot-toast'
 
 type SavedPostRow = ComponentProps<typeof PostCard>['post']
@@ -107,6 +107,8 @@ const SavedPage: React.FC = () => {
     groupId: string | null
     kind: 'post' | 'group_post'
   }>({ open: false, postId: null, groupId: null, kind: 'post' })
+  const [sortOpen, setSortOpen] = useState(false)
+  const sortMenuRef = useRef<HTMLDivElement>(null)
 
   const updatePostLikesCount = useCallback((postId: string, delta: number) => {
     setItems((prev) =>
@@ -172,6 +174,31 @@ const SavedPage: React.FC = () => {
     if (user) void fetchSavedItems(0, false)
   }, [user, fetchSavedItems])
 
+  useEffect(() => {
+    setItems((prev) =>
+      [...prev].sort((a, b) => {
+        const delta = new Date(a.saved_at).getTime() - new Date(b.saved_at).getTime()
+        return sort === 'oldest' ? delta : -delta
+      })
+    )
+  }, [sort])
+
+  useEffect(() => {
+    if (!sortOpen) return
+    const onPointer = (event: MouseEvent) => {
+      if (!sortMenuRef.current?.contains(event.target as Node)) setSortOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSortOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [sortOpen])
+
   const refreshAll = useCallback(async () => {
     await Promise.all([fetchCollections(), fetchSavedItems(0, false)])
   }, [fetchCollections, fetchSavedItems])
@@ -184,21 +211,27 @@ const SavedPage: React.FC = () => {
     }
   }, [fetchCollections])
 
-  const handleRemoveSaved = useCallback(
-    async (item: SavedItem) => {
-      try {
-        if (item.kind === 'post') {
-          await apiClient.post(`/api/posts/${item.post.id}/save`)
-        } else {
-          await apiClient.post(`/api/groups/${item.post.group_id}/posts/${item.post.id}/save`)
-        }
-        handleSaveStateChange(item.post.id, false)
-        toast.success('Removed from saved')
-      } catch {
-        toast.error('Could not remove saved post')
+  const handleSavedCollectionAdded = useCallback(
+    async (postId: string, collectionId: string) => {
+      let collectionName = collections.find((collection) => collection.id === collectionId)?.name ?? null
+      if (!collectionName) {
+        const res = await apiClient.get<{ collections: SavedCollection[] }>('/api/saved/collections')
+        setCollections(res.collections || [])
+        collectionName = res.collections?.find((collection) => collection.id === collectionId)?.name ?? null
       }
+      setItems((prev) =>
+        prev.map((item) =>
+          item.post.id === postId
+            ? { ...item, collection_id: collectionId, collection_name: collectionName }
+            : item
+        )
+      )
+      await Promise.all([
+        fetchCollections().catch(() => undefined),
+        fetchSavedItems(0, false).catch(() => undefined),
+      ])
     },
-    [handleSaveStateChange]
+    [collections, fetchCollections, fetchSavedItems]
   )
 
   const handleToggleLike = useCallback(
@@ -329,6 +362,15 @@ const SavedPage: React.FC = () => {
     setCreateDialogOpen(true)
   }
 
+  const upsertCollection = useCallback((collection: { id: string; name: string; items_count?: number }) => {
+    const next: SavedCollection = {
+      id: collection.id,
+      name: collection.name,
+      items_count: collection.items_count ?? 0,
+    }
+    setCollections((prev) => [next, ...prev.filter((item) => item.id !== next.id)])
+  }, [])
+
   const handleCreateCollection = async () => {
     const name = newCollectionName.trim()
     if (!name) {
@@ -337,10 +379,10 @@ const SavedPage: React.FC = () => {
     }
     try {
       setCreatingCollection(true)
-      await apiClient.post('/api/saved/collections', { name })
+      const res = await apiClient.post<{ collection: SavedCollection }>('/api/saved/collections', { name })
+      upsertCollection(res.collection)
       setNewCollectionName('')
       setCreateDialogOpen(false)
-      await fetchCollections()
       toast.success('Collection created')
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : 'Could not create collection')
@@ -429,17 +471,53 @@ const SavedPage: React.FC = () => {
                     className="w-full rounded-full border border-border bg-transparent py-2 pl-9 pr-3 text-sm text-content outline-none focus:border-primary sm:w-56"
                   />
                 </label>
-                <label className="relative">
-                  <select
-                    value={sort}
-                    onChange={(event) => setSort(event.target.value as SortOrder)}
-                    className="appearance-none rounded-full border border-border bg-surface py-2 pl-3 pr-8 text-sm font-medium text-content outline-none focus:border-primary"
+                <div className="relative" ref={sortMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setSortOpen((open) => !open)}
+                    className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface py-2 pl-3 pr-2.5 text-sm font-medium text-content outline-none transition-colors hover:bg-surface-secondary focus:border-primary"
+                    aria-haspopup="listbox"
+                    aria-expanded={sortOpen}
+                    aria-label="Sort saved posts"
                   >
-                    <option value="recent">Most recent</option>
-                    <option value="oldest">Oldest</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
-                </label>
+                    {sort === 'oldest' ? 'Oldest' : 'Most recent'}
+                    <ChevronDown className={`h-4 w-4 shrink-0 text-content-tertiary transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {sortOpen ? (
+                    <div
+                      role="listbox"
+                      aria-label="Sort saved posts"
+                      className="absolute right-0 top-full z-30 mt-1 w-max min-w-full overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5"
+                    >
+                      {([
+                        { id: 'recent', label: 'Most recent' },
+                        { id: 'oldest', label: 'Oldest' },
+                      ] as const).map((option) => {
+                        const active = sort === option.id
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => {
+                              setSort(option.id)
+                              setSortOpen(false)
+                            }}
+                            className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                              active
+                                ? 'bg-surface-tertiary font-semibold text-content'
+                                : 'font-medium text-content hover:bg-surface-secondary'
+                            }`}
+                          >
+                            {option.label}
+                            {active ? <Check className="h-4 w-4 text-primary" /> : null}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </div>
 
@@ -496,31 +574,9 @@ const SavedPage: React.FC = () => {
                 </p>
                 {items.map((item) => (
                   <div key={`${item.kind}-${item.post.id}`} className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                          <Bookmark className="h-3.5 w-3.5" />
-                          {savedMediaTypeLabel(item.media_type)}
-                        </span>
-                        {item.collection_name ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
-                            <Folder className="h-3.5 w-3.5" />
-                            {item.collection_name}
-                          </span>
-                        ) : null}
-                        {item.kind === 'group_post' && item.post.group?.name ? (
-                          <span className="text-xs text-content-tertiary">{item.post.group.name}</span>
-                        ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleRemoveSaved(item)}
-                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-content-secondary transition-colors hover:bg-surface-secondary hover:text-content"
-                      >
-                        <BookmarkX className="h-3.5 w-3.5" />
-                        Remove from saved
-                      </button>
-                    </div>
+                    {item.kind === 'group_post' && item.post.group?.name ? (
+                      <p className="px-1 text-xs text-content-tertiary">{item.post.group.name}</p>
+                    ) : null}
                     {item.kind === 'post' ? (
                       <PostCard
                         post={item.post}
@@ -534,6 +590,12 @@ const SavedPage: React.FC = () => {
                         canComment={item.post.canComment}
                         canFollow={item.post.canFollow}
                         onSaveStateChange={handleSaveStateChange}
+                        savedChipLabel={savedMediaTypeLabel(item.media_type)}
+                        savedCollectionName={item.collection_name}
+                        onSavedCollectionAdded={(postId, collectionId) =>
+                          void handleSavedCollectionAdded(postId, collectionId)
+                        }
+                        onSavedCollectionCreated={upsertCollection}
                       />
                     ) : (
                       <GroupPostCard
@@ -557,6 +619,12 @@ const SavedPage: React.FC = () => {
                           setShowCommentsFor((prev) => (prev === item.post.id ? null : item.post.id))
                         }
                         onSaveStateChange={handleSaveStateChange}
+                        savedChipLabel={savedMediaTypeLabel(item.media_type)}
+                        savedCollectionName={item.collection_name}
+                        onSavedCollectionAdded={(postId, collectionId) =>
+                          void handleSavedCollectionAdded(postId, collectionId)
+                        }
+                        onSavedCollectionCreated={upsertCollection}
                       />
                     )}
                   </div>
@@ -591,8 +659,8 @@ const SavedPage: React.FC = () => {
           </div>
         </div>
 
-        <aside className="hidden w-72 shrink-0 lg:block">
-          <div className="sticky top-20">
+        <aside className="hidden w-72 shrink-0 self-start lg:sticky lg:top-[84px] lg:block">
+          <div className="max-h-[calc(100dvh-5.5rem)] overflow-y-auto">
             <CollectionsPanel
               collections={collections}
               collectionFilter={collectionFilter}
@@ -667,13 +735,9 @@ const CollectionsPanel: React.FC<{
     <div className="space-y-1">
       <CollectionRow
         label="All saved"
+        icon="saved"
         active={collectionFilter === 'all'}
         onClick={() => onSelect('all')}
-      />
-      <CollectionRow
-        label="Saved by default"
-        active={collectionFilter === 'uncategorized'}
-        onClick={() => onSelect('uncategorized')}
       />
       {collections.map((collection) => (
         <div key={collection.id} className="group relative w-full">
@@ -692,7 +756,6 @@ const CollectionsPanel: React.FC<{
             <>
               <CollectionRow
                 label={collection.name}
-                count={collection.items_count}
                 active={collectionFilter === collection.id}
                 onClick={() => onSelect(collection.id)}
               />
@@ -735,8 +798,9 @@ const CollectionRow: React.FC<{
   label: string
   count?: number
   active: boolean
+  icon?: 'saved' | 'folder'
   onClick: () => void
-}> = ({ label, count, active, onClick }) => (
+}> = ({ label, count, active, icon = 'folder', onClick }) => (
   <button
     type="button"
     onClick={onClick}
@@ -745,7 +809,7 @@ const CollectionRow: React.FC<{
     }`}
   >
     <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-surface' : 'bg-surface-secondary'}`}>
-      <Folder className="h-4 w-4" />
+      {icon === 'saved' ? <Bookmark className="h-4 w-4" /> : <Folder className="h-4 w-4" />}
     </span>
     <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label}</span>
     {typeof count === 'number' ? (

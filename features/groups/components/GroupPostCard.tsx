@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { MoreHorizontal, Trash2, Edit, EyeOff, Eye, Ban, Flag, CheckCircle, Bookmark, BookmarkX } from '@/shared/icons'
+import { MoreHorizontal, Trash2, Edit, EyeOff, Eye, Ban, Flag, CheckCircle, Bookmark, BookmarkX, Folder } from '@/shared/icons'
 import { formatDistanceToNow } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
@@ -57,6 +57,10 @@ interface GroupPostCardProps {
   viewerRole?: string
   onModerate?: (action: GroupPostModerationAction) => void | Promise<void>
   onSaveStateChange?: (postId: string, saved: boolean) => void
+  savedChipLabel?: string
+  savedCollectionName?: string | null
+  onSavedCollectionAdded?: (postId: string, collectionId: string, collectionName: string | null) => void
+  onSavedCollectionCreated?: (collection: { id: string; name: string; items_count?: number }) => void
 }
 
 const POST_TYPE_LABELS = {
@@ -219,6 +223,10 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   viewerRole,
   onModerate,
   onSaveStateChange,
+  savedChipLabel,
+  savedCollectionName,
+  onSavedCollectionAdded,
+  onSavedCollectionCreated,
 }) => {
   const { user } = useAuth()
   const router = useRouter()
@@ -233,7 +241,9 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const [commentsCount, setCommentsCount] = useState(post.comments_count)
   const [postSaved, setPostSaved] = useState(Boolean(post.is_saved))
   const [showSaveDialog, setShowSaveDialog] = useState(false)
+  const [showAddCollectionDialog, setShowAddCollectionDialog] = useState(false)
   const [savingPost, setSavingPost] = useState(false)
+  const [collectionName, setCollectionName] = useState<string | null>(savedCollectionName ?? null)
   const postOptionsMenuId = React.useId()
   const menuRef = React.useRef<HTMLDivElement>(null)
 
@@ -244,6 +254,10 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   useEffect(() => {
     setPostSaved(Boolean(post.is_saved))
   }, [post.id, post.is_saved])
+
+  useEffect(() => {
+    setCollectionName(savedCollectionName ?? null)
+  }, [post.id, savedCollectionName])
 
   useEffect(() => {
     const channel = supabase
@@ -363,6 +377,43 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       toast.success(saved ? 'Post saved' : 'Removed from saved')
     } catch {
       toast.error('Could not update saved posts')
+    } finally {
+      setSavingPost(false)
+    }
+  }
+
+  const canAddCollection = Boolean(postSaved && savedChipLabel && !collectionName)
+
+  const openAddCollection = () => {
+    if (!user) {
+      toast.error('Please sign in to continue')
+      return
+    }
+    setShowMenu(false)
+    setShowAddCollectionDialog(true)
+  }
+
+  const addPostToCollection = async (collectionId: string | null) => {
+    if (!collectionId) {
+      toast.error('Choose a collection')
+      return false
+    }
+    try {
+      setSavingPost(true)
+      const res = await apiClient.patch<{ saved: boolean; collection_id: string | null }>(
+        `/api/groups/${post.group_id}/posts/${post.id}/save`,
+        { collection_id: collectionId }
+      )
+      if (res.collection_id !== collectionId) {
+        toast.error('Could not add post to collection')
+        return false
+      }
+      onSavedCollectionAdded?.(post.id, collectionId, null)
+      toast.success('Added to collection')
+      return true
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not add post to collection')
+      return false
     } finally {
       setSavingPost(false)
     }
@@ -489,6 +540,21 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           </div>
         </div>
 
+        <div className="flex shrink-0 items-start gap-1.5">
+          {savedChipLabel ? (
+            <div className="mt-0.5 flex max-w-[min(100%,14rem)] flex-wrap items-center justify-end gap-1.5 sm:max-w-none">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                <Bookmark className="h-3.5 w-3.5" />
+                {savedChipLabel}
+              </span>
+              {collectionName ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
+                  <Folder className="h-3.5 w-3.5" />
+                  {collectionName}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         {/* Menu */}
         {showMenuButton && (
           <div className="relative flex-shrink-0" ref={menuRef}>
@@ -508,7 +574,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 id={postOptionsMenuId}
                 role="menu"
                 aria-label="Post actions"
-                className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg border border-border-subtle bg-surface p-1"
+                className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,12rem)] list-none rounded-lg border border-border-subtle bg-surface p-1"
               >
                 {isAuthor && onEdit && (
                   <li role="none" className="list-none">
@@ -593,18 +659,31 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 {canSave && (
                   <li role="none" className="list-none">
                     {postSaved ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setShowMenu(false)
-                          void persistGroupPostSave()
-                        }}
-                        className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
-                      >
-                        <BookmarkX className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
-                        <span className="block text-sm text-gray-900">Unsave post</span>
-                      </button>
+                      <>
+                        {canAddCollection ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={openAddCollection}
+                            className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                          >
+                            <Folder className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                            <span className="whitespace-nowrap text-sm text-gray-900">Add collection</span>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowMenu(false)
+                            void persistGroupPostSave()
+                          }}
+                          className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                        >
+                          <BookmarkX className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                          <span className="block text-sm text-gray-900">Unsave post</span>
+                        </button>
+                      </>
                     ) : (
                       <button
                         type="button"
@@ -664,6 +743,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* Content */}
@@ -800,6 +880,18 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
         onConfirm={async (collectionId) => {
           await persistGroupPostSave(collectionId)
           setShowSaveDialog(false)
+        }}
+      />
+
+      <SaveToCollectionDialog
+        open={showAddCollectionDialog}
+        saving={savingPost}
+        mode="add"
+        onClose={() => setShowAddCollectionDialog(false)}
+        onCollectionCreated={onSavedCollectionCreated}
+        onConfirm={async (collectionId) => {
+          const added = await addPostToCollection(collectionId)
+          if (added) setShowAddCollectionDialog(false)
         }}
       />
 
