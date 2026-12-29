@@ -89,6 +89,8 @@ export default function CallWindowPage() {
   const [wsUrlHint, setWsUrlHint] = useState<string | undefined>(undefined)
   const [e2eeKeyHint, setE2eeKeyHint] = useState<string | undefined>(undefined)
   const [e2eeSealedHint, setE2eeSealedHint] = useState(false)
+  /** From the session row: the URL's callerId is also set for somebody joining from the chat. */
+  const [startedByMe, setStartedByMe] = useState(false)
   /** True once the same user answered this call on another device - close this ringing window. */
   const [answeredElsewhere, setAnsweredElsewhere] = useState(false)
   /** Guards against terminating when the call was accepted on THIS device. */
@@ -244,6 +246,7 @@ export default function CallWindowPage() {
         ])
         if (cancelled) return
 
+        setStartedByMe(row?.created_by === user.id)
         const meta = parseSessionMetadata(row?.metadata)
         const sessionKey = readCallE2eeKey(meta)
         if (sessionKey) setE2eeKeyHint(sessionKey)
@@ -475,6 +478,7 @@ export default function CallWindowPage() {
             roomIdHint={roomId}
             tokenHint={joinTokenHint}
             callIdHint={callId}
+            startedByMe={startedByMe}
             mediaProviderHint={mediaProviderHint}
             wsUrlHint={wsUrlHint}
             e2eeKeyHint={e2eeKeyHint}

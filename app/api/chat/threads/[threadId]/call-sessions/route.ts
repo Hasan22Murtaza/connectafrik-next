@@ -984,11 +984,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return jsonResponse({ session: sanitizeCallSession(heartbeatRow) })
     }
 
+    // Over for good. A one-to-one `missed` is left out: each side reports its own timeout, and that
+    // is what sends the missed-call notification to the other one.
+    const finished =
+      ['ended', 'declined', 'failed'].includes(String(row.status)) ||
+      (row.status === 'missed' && isGroupSession(row))
+
     // A phone reports `leave` when the other person drops out of a one-to-one call, and that can
     // land just after their own hang-up. The call is already over: keep the first end time and
     // who ended it. The clean-up a `leave` does still has to happen: drop this person's call keys
-    // and close the room if it is empty.
-    if (event === 'leave' && ['ended', 'missed', 'declined', 'failed'].includes(String(row.status))) {
+    // and close the room if it is empty. A late `declined` is the same: it must not rewrite the
+    // result, or set a finished group call ringing again.
+    if (
+      (event === 'leave' && (finished || row.status === 'missed')) ||
+      (event === 'declined' && finished)
+    ) {
       if (isE2eeSessionRecord(row) && typeof row.call_id === 'string' && row.call_id) {
         try {
           await revokeCallKeysForUser(serviceClient, { callId: row.call_id, userId: user.id })
@@ -998,6 +1008,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       }
       void deleteLiveKitRoomIfEmpty(row)
       return jsonResponse({ session: sanitizeCallSession(row) })
+    }
+
+    // A `missed` that lands on a finished call changes nothing either, and notifies nobody again.
+    if (event === 'missed' && finished) {
+      return jsonResponse({ session: sanitizeCallSession(row) })
+    }
+    // Nor does one from a second tab or device while two people are on the call.
+    if (event === 'missed' && row.status === 'active' && !isGroupSession(row)) {
+      const present = await mediaIdentitiesForSession(row)
+      if (present && present.length >= 2) {
+        return jsonResponse({ session: sanitizeCallSession(row) })
+      }
     }
 
     const baseMeta = mergeSessionMetadata(row.metadata, {})
@@ -1273,7 +1295,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const nextMetadata = mergeSessionMetadata(baseMeta, metaPatch)
 
-    const { data: updated, error: updateError } = await serviceClient
+    let sessionUpdate = serviceClient
       .from('call_sessions')
       .update({
         status: nextStatus,
@@ -1286,8 +1308,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         updated_at: now,
       })
       .eq('id', row.id)
-      .select('*')
-      .single()
+    // These were decided from the status read above. If somebody answered or hung up since then,
+    // theirs counts.
+    const onlyIfUnchanged = event === 'missed' || (event === 'declined' && !groupCall)
+    if (onlyIfUnchanged) sessionUpdate = sessionUpdate.eq('status', row.status)
+    const { data: updated, error: updateError } = await sessionUpdate.select('*').maybeSingle()
+
+    if (onlyIfUnchanged && !updateError && !updated) {
+      const { data: latest } = await serviceClient
+        .from('call_sessions')
+        .select('*')
+        .eq('id', row.id)
+        .maybeSingle()
+      return jsonResponse({ session: sanitizeCallSession(latest ?? row) })
+    }
 
     if (updateError || !updated) {
       return errorResponse(updateError?.message || 'Failed to update call session', 400)

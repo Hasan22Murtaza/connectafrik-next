@@ -31,6 +31,8 @@ export interface CallModalProps {
   roomIdHint?: string;
   tokenHint?: string;
   callIdHint?: string;
+  /** This person started the call (not somebody joining by link or from the chat). */
+  startedByMe?: boolean;
   /** Staged from `/api/videosdk/room` when using LiveKit. */
   mediaProviderHint?: 'livekit' | 'videosdk';
   wsUrlHint?: string;
