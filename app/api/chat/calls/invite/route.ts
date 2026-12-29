@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { listLiveKitParticipantIdentities } from '@/lib/call-media/livekit'
+import { isOnCall } from '@/lib/call-media/room-access'
 import { isE2eeSessionRecord } from '@/lib/call-e2ee/protocol'
 import { parseSealedKeyInputsResult, storeInviteeCallKeys } from '@/lib/call-e2ee/persist'
 import {
@@ -257,11 +258,8 @@ export async function POST(request: NextRequest) {
       return errorResponse('Call is no longer active', 409)
     }
 
-    const inviterInCall = liveSessions.some((row) => {
-      if (idsEqual(row.created_by, user.id)) return true
-      const parts = Array.isArray(row.participants) ? (row.participants as string[]) : []
-      return parts.some((id) => idsEqual(id, user.id))
-    })
+    // The room has to be the one the inviter is in: the invite lets the other person into it.
+    const inviterInCall = liveSessions.some((row) => row.room_id === room_id && isOnCall(row, user.id))
     if (!inviterInCall) {
       return errorResponse('Only call participants can invite others', 403)
     }
