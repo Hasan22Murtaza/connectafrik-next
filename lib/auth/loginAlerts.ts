@@ -48,8 +48,8 @@ export async function maybeSendLoginAlert(params: {
     await createNotification({
       user_id: userId,
       type: 'system',
-      title: 'New sign-in',
-      message: `New sign-in from ${deviceLabel}${ip ? ` (${ip})` : ''}`,
+      title: 'New sign in',
+      message: `New sign in from ${deviceLabel}${ip ? ` (${ip})` : ''}`,
       data: {
         type: 'login_alert',
         device_label: deviceLabel,

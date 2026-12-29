@@ -150,17 +150,17 @@
       "badge": "Security"
     },
     "newLoginAlert": {
-      "subject": "New sign-in to your account",
+      "subject": "New sign in to your account",
       "headerTitle": "New login alert",
-      "headerSubtitle": "We noticed a new sign-in",
-      "preheader": "New sign-in from {{deviceLabel}}. If this wasn’t you, secure your account.",
-      "headline": "New sign-in to your account",
-      "lead": "Hi {{userName}}, we noticed a new sign-in on your CribsTalk account.",
+      "headerSubtitle": "We noticed a new sign in",
+      "preheader": "New sign in from {{deviceLabel}}. If this wasn’t you, secure your account.",
+      "headline": "New sign in to your account",
+      "lead": "Hi {{userName}}, we noticed a new sign in on your CribsTalk account.",
       "eyebrow": "Wasn’t you?",
       "boxBody": "Change your password and review active sessions. If this was you, you can ignore this email.",
       "buttonLabel": "Review sessions",
       "signOff": "Stay safe,",
-      "text": "New sign-in to your account\n\nHi {{userName}},\n\nWe noticed a new sign-in on your CribsTalk account.\n\nDevice: {{deviceLabel}}\n{{ipLine}}When: {{timeLabel}}\n\nIf this wasn’t you, change your password and review active sessions: {{settingsUrl}}\n\nThe CribsTalk team\n",
+      "text": "New sign in to your account\n\nHi {{userName}},\n\nWe noticed a new sign sin on your CribsTalk account.\n\nDevice: {{deviceLabel}}\n{{ipLine}}When: {{timeLabel}}\n\nIf this wasn’t you, change your password and review active sessions: {{settingsUrl}}\n\nThe CribsTalk team\n",
       "badge": "Security"
     },
     "friendRequestReceived": {

@@ -305,7 +305,7 @@ export function SecuritySettingsPanel() {
         </SettingsCard>
 
         <SettingsCard>
-          <SettingsSectionHeader title="Login activity" description="Get notified about new sign-ins." />
+          <SettingsSectionHeader title="Login activity" description="Get notified about new sign ins." />
           <SettingsToggleRow
             icon={Lock}
             title="Login alerts"
