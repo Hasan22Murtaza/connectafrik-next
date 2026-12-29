@@ -984,6 +984,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return jsonResponse({ session: sanitizeCallSession(heartbeatRow) })
     }
 
+    // A phone reports `leave` when the other person drops out of a one-to-one call, and that can
+    // land just after their own hang-up. The call is already over: keep the first end time and
+    // who ended it. The clean-up a `leave` does still has to happen: drop this person's call keys
+    // and close the room if it is empty.
+    if (event === 'leave' && ['ended', 'missed', 'declined', 'failed'].includes(String(row.status))) {
+      if (isE2eeSessionRecord(row) && typeof row.call_id === 'string' && row.call_id) {
+        try {
+          await revokeCallKeysForUser(serviceClient, { callId: row.call_id, userId: user.id })
+        } catch (err) {
+          console.warn('[call_sessions] revokeCallKeysForUser failed', err)
+        }
+      }
+      void deleteLiveKitRoomIfEmpty(row)
+      return jsonResponse({ session: sanitizeCallSession(row) })
+    }
+
     const baseMeta = mergeSessionMetadata(row.metadata, {})
 
     let nextStatus = row.status as string
@@ -1239,6 +1255,19 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           last_signal: 'missed',
           ...extra,
         }
+      }
+    }
+
+    // The phone that hangs up does not always send how long the call lasted, which left
+    // answered calls with no length in the call history. Work it out from the answer time.
+    // `acceptedAt` lives in metadata a client can write to, so an answer from before the call
+    // existed is ignored: a huge length would fail the update and leave the call running.
+    if (nextStatus === 'ended' && nextDuration == null && nextEndedAt) {
+      const acceptedMs = Date.parse(String(baseMeta.acceptedAt ?? ''))
+      const createdMs = Date.parse(String(row.created_at ?? ''))
+      const endedMs = Date.parse(nextEndedAt)
+      if (acceptedMs >= createdMs && endedMs >= acceptedMs) {
+        nextDuration = Math.floor((endedMs - acceptedMs) / 1000)
       }
     }
 
