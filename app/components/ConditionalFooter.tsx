@@ -17,6 +17,7 @@ export default function ConditionalFooter() {
     "/account-activated",
     "/confirm-signup",
     "/auth/callback",
+    "/get-the-app",
   ];
   
   // Hide footer on call pages

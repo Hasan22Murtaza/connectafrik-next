@@ -38,6 +38,7 @@ function staticEntries(): MetadataRoute.Sitemap {
     ...[
       { path: '/our-story', changeFrequency: 'monthly' as const, priority: 0.7 },
       { path: '/feedback', changeFrequency: 'yearly' as const, priority: 0.4 },
+      { path: '/get-the-app', changeFrequency: 'monthly' as const, priority: 0.6 },
     ].map(({ path, changeFrequency, priority }) => ({
       url: getCanonicalUrl(path),
       lastModified: new Date(),
