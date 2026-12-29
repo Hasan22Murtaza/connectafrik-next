@@ -33,6 +33,11 @@ import type { CallMediaProviderName } from '@/lib/call-media/types';
 import { resolveClientVideoProvider } from '@/features/video/core/config';
 import { useIncomingCallTerminalSignals } from '@/features/video/hooks/useIncomingCallTerminalSignals';
 import {
+  describeJoinError,
+  useMicrophonePromptPending,
+  useOutgoingJoinGuard,
+} from '@/features/video/hooks/useOutgoingJoinGuard';
+import {
   CALL_AUDIO_CAPTURE,
   connectLiveKitWithPreparedAudio,
 } from '@/features/video/providers/livekit/prepareCallAudio';
@@ -71,6 +76,8 @@ const CallModal: React.FC<CallModalProps> = (props) => {
     roomIdHint,
     tokenHint,
     callIdHint,
+    startedByMe = false,
+    isGroupCallHint = false,
     mediaProviderHint,
     wsUrlHint,
     e2eeKeyHint,
@@ -118,6 +125,8 @@ const CallModal: React.FC<CallModalProps> = (props) => {
   const [isAcceptingCall, setIsAcceptingCall] = useState(false);
   const [livekitRoom, setLivekitRoom] = useState<Room | null>(null);
   const [livekitPrepError, setLivekitPrepError] = useState('');
+  /** This browser took too long to join its own call; do not join it late. */
+  const [joinTimedOut, setJoinTimedOut] = useState(false);
   const [resolvedE2ee, setResolvedE2ee] = useState(false);
   const [callMediaKey, setCallMediaKey] = useState<string | undefined>();
   const [sealedCall, setSealedCall] = useState(false);
@@ -161,6 +170,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
       }
       setLivekitRoom(null);
       setLivekitPrepError('');
+      setJoinTimedOut(false);
       setResolvedE2ee(false);
     }
   }, [isOpen, mediaProviderHint, wsUrlHint, defaultMediaProvider]);
@@ -485,7 +495,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
   }, [isOpen, isIncoming, token]);
 
   useEffect(() => {
-    if (!isOpen || !token || mediaProvider !== 'livekit') return;
+    if (!isOpen || !token || mediaProvider !== 'livekit' || joinTimedOut) return;
     const serverUrl = resolveLiveKitWsUrl(wsUrl);
     if (!serverUrl) {
       setLivekitPrepError(
@@ -534,7 +544,7 @@ const CallModal: React.FC<CallModalProps> = (props) => {
         setLivekitRoom(room);
       } catch (err: unknown) {
         if (cancelled || gen !== livekitPrepGenRef.current || !isMountedRef.current) return;
-        const message = err instanceof Error ? err.message : 'Failed to connect';
+        const message = describeJoinError(err);
         setLivekitPrepError(message);
         setPrePhase('error');
         setErrorMsg(message);
@@ -544,7 +554,30 @@ const CallModal: React.FC<CallModalProps> = (props) => {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, token, mediaProvider, wsUrl, callType, e2eeKeyHint, e2eeSealedHint, threadId, callIdHint]);
+  }, [isOpen, token, mediaProvider, wsUrl, callType, e2eeKeyHint, e2eeSealedHint, threadId, callIdHint, joinTimedOut]);
+
+  // ── My own call, browser not in the room yet: tell the other side if it never gets there ───
+  // Not for somebody joining by invite link: their failure must not end a call others are on.
+  const joiningOutgoing =
+    isOpen && !isIncoming && startedByMe && mediaProvider === 'livekit' && !livekitRoom;
+  const handleOutgoingJoinTimeout = useCallback(() => {
+    // Any connect still in flight is now stale and disconnects itself when it finishes.
+    livekitPrepGenRef.current += 1;
+    setJoinTimedOut(true);
+    const message = 'The call could not start in time. Check your microphone and internet, then call again.';
+    setLivekitPrepError(message);
+    setPrePhase('error');
+    setErrorMsg(message);
+  }, []);
+  useOutgoingJoinGuard({
+    joining: joiningOutgoing,
+    isGroupCall: isGroupCallHint,
+    failed: token ? Boolean(livekitPrepError) : prePhase === 'error',
+    threadId,
+    callId: callIdHint,
+    onTimeout: handleOutgoingJoinTimeout,
+  });
+  const microphonePromptPending = useMicrophonePromptPending(joiningOutgoing && Boolean(token));
 
   // ── Accept handler (incoming ring phase) - fetches token then shows meeting ─
   const handleAccept = useCallback(async () => {
@@ -753,6 +786,13 @@ const CallModal: React.FC<CallModalProps> = (props) => {
             isScreenSharing={false}
             remoteScreenShareStream={null}
             endToEndEncrypted={endToEndEncrypted}
+            extraPersonChrome={
+              microphonePromptPending ? (
+                <div className="mt-3 text-sm text-white/80" role="status">
+                  Allow the microphone to start the call.
+                </div>
+              ) : null
+            }
           />
         </div>
       );

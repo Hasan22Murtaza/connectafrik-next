@@ -1000,6 +1000,19 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return jsonResponse({ session: sanitizeCallSession(row) })
     }
 
+    // A `missed` that lands after a hang-up or a decline changes nothing. Without this it would
+    // rewrite the finished call as missed (or a group call as ringing) and notify everyone again.
+    if (event === 'missed' && ['ended', 'declined'].includes(String(row.status))) {
+      return jsonResponse({ session: sanitizeCallSession(row) })
+    }
+    // Nor does one from a second tab or device while two people are on the call.
+    if (event === 'missed' && row.status === 'active' && !isGroupSession(row)) {
+      const present = await mediaIdentitiesForSession(row)
+      if (present && present.length >= 2) {
+        return jsonResponse({ session: sanitizeCallSession(row) })
+      }
+    }
+
     const baseMeta = mergeSessionMetadata(row.metadata, {})
 
     let nextStatus = row.status as string
