@@ -30,6 +30,7 @@ import {
 } from '@/features/chat/services/supabaseMessagingService'
 import { CHAT_THREAD_MARKED_READ_EVENT } from '@/features/chat/threadReadEvents'
 import { ChatDropdownShimmer } from '@/shared/components/ui/ShimmerLoaders'
+import UserAvatar from '@/shared/components/ui/UserAvatar'
 import { CH } from '@/features/chat/constants/chatLayout'
 import Link from 'next/link'
 
@@ -117,22 +118,39 @@ function ParticipantAvatar({
   size?: 'sm' | 'md' | 'lg'
 }) {
   const sizeClass =
-    size === 'lg' ? 'w-12 h-12 text-base' : size === 'sm' ? 'w-9 h-9 text-xs' : 'w-11 h-11 text-sm'
-  if (avatarUrl) {
+    size === 'lg' ? 'h-12 w-12 text-base' : size === 'sm' ? 'h-9 w-9 text-xs' : 'h-11 w-11 text-sm'
+  return <UserAvatar name={name} imageUrl={avatarUrl} className={sizeClass} />
+}
+
+function SplitHalfAvatar({
+  name,
+  avatarUrl,
+  textClass,
+}: {
+  name: string
+  avatarUrl?: string | null
+  textClass: string
+}) {
+  const [failed, setFailed] = useState(false)
+  const url = avatarUrl?.trim()
+
+  if (url && !failed) {
     return (
       <img
-        src={avatarUrl}
-        alt={name}
-        className={`${sizeClass} rounded-full object-cover shrink-0`}
+        src={url}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        onError={() => setFailed(true)}
       />
     )
   }
+
   return (
-    <div
-      className={`${sizeClass} rounded-full bg-primary-100 text-orange-500 flex items-center justify-center font-semibold shrink-0`}
-    >
-      {(name || '?').charAt(0).toUpperCase()}
-    </div>
+    <UserAvatar
+      name={name}
+      className={`h-full w-full ${textClass}`}
+      roundedClassName="rounded-none"
+    />
   )
 }
 
@@ -168,7 +186,7 @@ function SplitCircleAvatar({
 
   return (
     <div
-      className={`${sizeClass} rounded-full overflow-hidden shrink-0 flex border border-border-subtle bg-primary-100`}
+      className={`${sizeClass} rounded-full overflow-hidden shrink-0 flex border border-border-subtle`}
       aria-hidden
     >
       {visible.map((p, index) => (
@@ -177,20 +195,7 @@ function SplitCircleAvatar({
           className="relative h-full w-1/2 overflow-hidden"
           style={index === 1 ? { borderLeft: '1px solid rgba(255,255,255,0.85)' } : undefined}
         >
-          {p.avatar_url ? (
-            <img
-              src={p.avatar_url}
-              alt=""
-              className="absolute inset-0 h-full w-[200%] max-w-none object-cover"
-              style={{ left: index === 0 ? '0%' : '-100%' }}
-            />
-          ) : (
-            <span
-              className={`flex h-full w-full items-center justify-center font-semibold text-orange-500 ${textClass}`}
-            >
-              {(p.name || '?').charAt(0).toUpperCase()}
-            </span>
-          )}
+          <SplitHalfAvatar name={p.name} avatarUrl={p.avatar_url} textClass={textClass} />
         </div>
       ))}
     </div>
@@ -272,7 +277,7 @@ function ParticipantMenu({
 }
 
 /**
- * WhatsApp-style Calls page: contact list + call info card (1:1 and group).
+ * Calls page: one sidebar row per call + call info card (1:1 and group).
  */
 export default function CallsPageView() {
   const router = useRouter()
@@ -285,27 +290,42 @@ export default function CallsPageView() {
     setCallHistoryThreads: setThreads,
     recentCallEntries,
     setRecentCallEntries,
+    recentCallsPage,
+    recentCallsHasMore,
+    recentCallsLoaded,
+    setRecentCallsPagination,
   } = useProductionChat()
   const parental = useParentalControls()
   const { markCallsViewed } = useHeaderInboxCounts()
 
-  const [recentCallsLoading, setRecentCallsLoading] = useState(
-    recentCallEntries.length === 0
-  )
+  const [recentCallsLoading, setRecentCallsLoading] = useState(!recentCallsLoaded)
   const [callsLoadingMore, setCallsLoadingMore] = useState(false)
-  const [callsHasMore, setCallsHasMore] = useState(true)
-  const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null)
+  const [callsHasMore, setCallsHasMore] = useState(recentCallsHasMore)
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [startingCallKey, setStartingCallKey] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'audio' | 'video'>('all')
   const [searchLoading, setSearchLoading] = useState(false)
   const recentCallEntriesRef = useRef(recentCallEntries)
   recentCallEntriesRef.current = recentCallEntries
+  const recentCallsLoadedRef = useRef(recentCallsLoaded)
+  recentCallsLoadedRef.current = recentCallsLoaded
+  const recentCallsPageRef = useRef(recentCallsPage)
+  recentCallsPageRef.current = recentCallsPage
+  const recentCallsHasMoreRef = useRef(recentCallsHasMore)
+  recentCallsHasMoreRef.current = recentCallsHasMore
   const listScrollRef = useRef<HTMLDivElement>(null)
-  const callsPageRef = useRef(0)
-  const callsHasMoreRef = useRef(true)
+  const callsPageRef = useRef(recentCallsLoaded ? recentCallsPage : -1)
+  const callsHasMoreRef = useRef(recentCallsHasMore)
+  const loadedCallPagesRef = useRef<Set<number>>(
+    recentCallsLoaded
+      ? new Set(Array.from({ length: Math.max(recentCallsPage, 0) + 1 }, (_, page) => page))
+      : new Set()
+  )
   const callsPageRequestRef = useRef<Promise<boolean> | null>(null)
-  const initialLoadDoneRef = useRef(false)
+  const callsLoadFailedRef = useRef(false)
+  const scrollLoadArmedRef = useRef(true)
+  const initialLoadDoneRef = useRef(recentCallsLoaded)
   const searchWords = useMemo(
     () => search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),
     [search]
@@ -360,30 +380,46 @@ export default function CallsPageView() {
   )
 
   const loadMoreCalls = useCallback((): Promise<boolean> => {
-    if (!currentUser?.id || !callsHasMoreRef.current) return Promise.resolve(false)
+    if (!currentUser?.id || !callsHasMoreRef.current || !initialLoadDoneRef.current) {
+      return Promise.resolve(false)
+    }
     if (callsPageRequestRef.current) return callsPageRequestRef.current
+
+    const nextPage = callsPageRef.current + 1
+    if (loadedCallPagesRef.current.has(nextPage)) {
+      callsPageRef.current = nextPage
+      return Promise.resolve(callsHasMoreRef.current)
+    }
 
     setCallsLoadingMore(true)
     const request = (async () => {
       try {
-        const nextPage = callsPageRef.current + 1
         const { entries, hasMore } = await supabaseMessagingService.getRecentCalls(
           currentUser.id,
           PAGE_SIZE,
           nextPage
         )
         const existingIds = new Set(recentCallEntriesRef.current.map((call) => call.session_id))
-        const deduped = entries.filter((entry) => {
-          if (existingIds.has(entry.session_id)) return false
+        const freshEntries = entries.filter((entry) => {
+          if (!entry.session_id || existingIds.has(entry.session_id)) return false
           existingIds.add(entry.session_id)
           return true
         })
-        if (deduped.length > 0) mergeCallEntries(deduped)
-        const nextHasMore = hasMore && deduped.length > 0
+        if (freshEntries.length > 0) {
+          mergeCallEntries(freshEntries)
+          recentCallEntriesRef.current = [...recentCallEntriesRef.current, ...freshEntries]
+        }
+        const nextHasMore = Boolean(hasMore) && freshEntries.length > 0
+        loadedCallPagesRef.current.add(nextPage)
+        callsPageRef.current = nextPage
         callsHasMoreRef.current = nextHasMore
         setCallsHasMore(nextHasMore)
-        callsPageRef.current = nextPage
+        setRecentCallsPagination({ page: nextPage, hasMore: nextHasMore, loaded: true })
+        callsLoadFailedRef.current = false
         return nextHasMore
+      } catch {
+        callsLoadFailedRef.current = true
+        return false
       } finally {
         callsPageRequestRef.current = null
         setCallsLoadingMore(false)
@@ -391,7 +427,7 @@ export default function CallsPageView() {
     })()
     callsPageRequestRef.current = request
     return request
-  }, [currentUser?.id, mergeCallEntries])
+  }, [currentUser?.id, mergeCallEntries, setRecentCallsPagination])
 
   useEffect(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -457,10 +493,34 @@ export default function CallsPageView() {
         setRecentCallsLoading(false)
         return
       }
+
+      if (recentCallsLoadedRef.current) {
+        const cachedPage = Math.max(recentCallsPageRef.current, 0)
+        const cachedCount = recentCallEntriesRef.current.length
+        const paginationOvershot =
+          cachedPage > 0 && cachedCount > 0 && cachedCount <= cachedPage * PAGE_SIZE
+        const restoredHasMore = paginationOvershot ? false : recentCallsHasMoreRef.current
+        callsPageRef.current = cachedPage
+        callsHasMoreRef.current = restoredHasMore
+        loadedCallPagesRef.current = new Set(
+          Array.from({ length: cachedPage + 1 }, (_, page) => page)
+        )
+        initialLoadDoneRef.current = true
+        scrollLoadArmedRef.current = true
+        setCallsHasMore(restoredHasMore)
+        if (paginationOvershot) {
+          setRecentCallsPagination({ page: cachedPage, hasMore: false, loaded: true })
+        }
+        setRecentCallsLoading(false)
+        return
+      }
+
+      if (loadedCallPagesRef.current.has(0) || callsPageRequestRef.current) {
+        return
+      }
+
       setRecentCallsLoading(true)
       initialLoadDoneRef.current = false
-      setSelectedGroupKey(null)
-      setRecentCallEntries([])
       try {
         const { entries, hasMore } = await supabaseMessagingService.getRecentCalls(
           currentUser.id,
@@ -473,10 +533,14 @@ export default function CallsPageView() {
             (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           )
         )
+        loadedCallPagesRef.current.add(0)
         callsHasMoreRef.current = hasMore
         setCallsHasMore(hasMore)
         callsPageRef.current = 0
         initialLoadDoneRef.current = true
+        setRecentCallsPagination({ page: 0, hasMore, loaded: true })
+      } catch {
+        if (!cancelled) toast.error('Unable to load calls. Please try again.')
       } finally {
         if (!cancelled) setRecentCallsLoading(false)
       }
@@ -485,16 +549,15 @@ export default function CallsPageView() {
     return () => {
       cancelled = true
     }
-  }, [currentUser?.id, setRecentCallEntries])
+  }, [currentUser?.id, setRecentCallEntries, setRecentCallsPagination])
 
-  // When contacts are grouped, the list often fits on one screen - keep fetching
-  // until the list overflows or there are no more pages.
+  // Only fill the sidebar when the loaded page does not overflow. Stop once it can scroll.
   useEffect(() => {
     if (recentCallsLoading || !initialLoadDoneRef.current) return
-    if (!callsHasMore || callsLoadingMore) return
+    if (!callsHasMore || callsLoadingMore || callsLoadFailedRef.current) return
 
     const el = listScrollRef.current
-    if (!el) return
+    if (!el || el.clientHeight <= 0) return
 
     const needsMore = el.scrollHeight <= el.clientHeight + 8
     if (needsMore) {
@@ -511,9 +574,17 @@ export default function CallsPageView() {
   const handleScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
       const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
-      if (scrollHeight - scrollTop - clientHeight < 120 && callsHasMoreRef.current) {
-        void loadMoreCalls()
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight
+      if (distanceFromBottom >= 120) {
+        scrollLoadArmedRef.current = true
+        return
       }
+      if (!scrollLoadArmedRef.current || !callsHasMoreRef.current || callsPageRequestRef.current) {
+        return
+      }
+      scrollLoadArmedRef.current = false
+      callsLoadFailedRef.current = false
+      void loadMoreCalls()
     },
     [loadMoreCalls]
   )
@@ -631,33 +702,47 @@ export default function CallsPageView() {
     )
   }, [sortedRecentCalls])
 
-  const filteredGroups = useMemo(
+  const filteredCalls = useMemo(
     () =>
-      contactGroups
-        .map((group) => {
-          const calls = group.calls.filter((call) => {
-            if (typeFilter !== 'all' && call.call_type !== typeFilter) return false
-            return matchesSearchWords(
-              [
-                call.name,
-                call.contact_name,
-                call.thread_name,
-                ...call.displayParticipants.map((participant) => participant.name),
-              ],
-              searchWords
-            )
-          })
-          const latest = calls[0]
-          return latest ? { ...group, calls, latest } : null
-        })
-        .filter((group): group is CallContactGroup => group !== null),
-    [contactGroups, typeFilter, searchWords]
+      sortedRecentCalls.filter((call) => {
+        if (typeFilter !== 'all' && call.call_type !== typeFilter) return false
+        return matchesSearchWords(
+          [
+            call.name,
+            call.contact_name,
+            call.thread_name,
+            ...call.displayParticipants.map((participant) => participant.name),
+          ],
+          searchWords
+        )
+      }),
+    [sortedRecentCalls, typeFilter, searchWords]
   )
 
-  const selectedGroup = useMemo(
-    () => filteredGroups.find((g) => g.key === selectedGroupKey) ?? null,
-    [filteredGroups, selectedGroupKey]
+  const selectedCall = useMemo(
+    () => filteredCalls.find((call) => call.session_id === selectedSessionId) ?? null,
+    [filteredCalls, selectedSessionId]
   )
+
+  const selectedGroup = useMemo(() => {
+    if (!selectedCall) return null
+    const group = contactGroups.find((g) => g.key === selectedCall.groupKey)
+    if (!group) return null
+    const calls = group.calls.filter((call) => {
+      if (typeFilter !== 'all' && call.call_type !== typeFilter) return false
+      return matchesSearchWords(
+        [
+          call.name,
+          call.contact_name,
+          call.thread_name,
+          ...call.displayParticipants.map((participant) => participant.name),
+        ],
+        searchWords
+      )
+    })
+    const latest = calls[0] ?? selectedCall
+    return { ...group, calls: calls.length > 0 ? calls : [selectedCall], latest }
+  }, [contactGroups, selectedCall, typeFilter, searchWords])
 
   const selectedCallsByDay = useMemo(() => {
     if (!selectedGroup) return [] as { label: string; calls: EnrichedCall[] }[]
@@ -765,16 +850,16 @@ export default function CallsPageView() {
   const listLoading = recentCallsLoading && recentCallEntries.length === 0
 
   const callList = (
-    <div className="flex h-full w-full max-w-sm flex-col border-r border-border bg-surface sm:max-w-none sm:w-[360px] lg:w-[380px]">
+    <div className="flex h-full w-full flex-col border-r border-gray-200 bg-surface sm:w-[310px] sm:shrink-0">
       <div className="flex items-center justify-between px-4 pb-2 pt-3">
         <h1 className="text-xl font-semibold text-content">Calls</h1>
         <Link
           href="/friends"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-content-secondary hover:bg-surface-hover"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600"
           title="New call"
           aria-label="New call"
         >
-          <UserRoundPlus className="h-5 w-5" />
+          <UserRoundPlus className="h-4 w-4" />
         </Link>
       </div>
 
@@ -835,9 +920,9 @@ export default function CallsPageView() {
           <div className="px-2 py-2">
             <ChatDropdownShimmer mode="call" count={8} />
           </div>
-        ) : searchLoading && filteredGroups.length === 0 ? (
+        ) : searchLoading && filteredCalls.length === 0 ? (
           <div className="p-4 text-sm text-content-secondary">Searching calls...</div>
-        ) : filteredGroups.length === 0 ? (
+        ) : filteredCalls.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600">
               <Phone className="h-6 w-6" strokeWidth={1.5} />
@@ -853,21 +938,20 @@ export default function CallsPageView() {
           </div>
         ) : (
           <>
-            {filteredGroups.map((group) => {
-              const dir = group.latest.call_direction ?? 'incoming'
+            {filteredCalls.map((call) => {
+              const dir = call.call_direction ?? 'incoming'
               const missed = dir === 'missed'
               const ArrowIcon = dir === 'outgoing' ? ArrowUpRight : ArrowDownLeft
               const arrowClass =
                 dir === 'outgoing' || dir === 'incoming' ? 'text-emerald-600' : 'text-red-500'
-              const isActive = selectedGroupKey === group.key
-              const count = group.calls.length
-              const dirLabel = `${directionWord(dir)}${count > 1 ? ` (${count})` : ''}`
+              const isActive = selectedSessionId === call.session_id
+              const dirLabel = directionWord(dir)
 
               return (
                 <button
-                  key={group.key}
+                  key={call.session_id}
                   type="button"
-                  onClick={() => setSelectedGroupKey(group.key)}
+                  onClick={() => setSelectedSessionId(call.session_id)}
                   className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition ${
                     isActive
                       ? 'bg-surface-secondary text-content hover:bg-surface-hover'
@@ -875,10 +959,10 @@ export default function CallsPageView() {
                   }`}
                 >
                   <SplitCircleAvatar
-                    participants={group.otherParticipants}
+                    participants={call.otherParticipants}
                     size="md"
-                    fallbackName={group.name}
-                    fallbackAvatarUrl={group.avatarUrl}
+                    fallbackName={call.name}
+                    fallbackAvatarUrl={call.avatarUrl}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
@@ -887,10 +971,10 @@ export default function CallsPageView() {
                           missed ? 'text-red-600' : 'text-content'
                         }`}
                       >
-                        {group.name}
+                        {call.name}
                       </p>
                       <span className="shrink-0 text-[11px] text-content-tertiary">
-                        {formatListDay(group.latest.created_at)}
+                        {formatListDay(call.created_at)}
                       </span>
                     </div>
                     <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-content-secondary">
@@ -916,12 +1000,12 @@ export default function CallsPageView() {
   )
 
   const detailPane = selectedGroup ? (
-    <div className="flex h-full w-full flex-col bg-surface-secondary">
+    <div className="flex h-full w-full flex-col">
       <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2.5 sm:px-4">
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setSelectedGroupKey(null)}
+            onClick={() => setSelectedSessionId(null)}
             className="flex h-8 w-8 items-center justify-center rounded-full text-content-secondary hover:bg-surface-hover sm:hidden"
             aria-label="Back to calls"
           >
@@ -931,7 +1015,7 @@ export default function CallsPageView() {
         </div>
         <button
           type="button"
-          onClick={() => setSelectedGroupKey(null)}
+          onClick={() => setSelectedSessionId(null)}
           className="hidden h-8 w-8 items-center justify-center rounded-full text-content-secondary hover:bg-surface-hover sm:flex"
           aria-label="Close call info"
         >
@@ -1105,7 +1189,7 @@ export default function CallsPageView() {
     <div className={`${CH.pageShell} !border-0`}>
       <div
         className={`h-full shrink-0 ${
-          selectedGroupKey ? 'hidden sm:flex' : 'flex'
+          selectedSessionId ? 'hidden sm:flex' : 'flex'
         }`}
       >
         {callList}
@@ -1113,7 +1197,7 @@ export default function CallsPageView() {
 
       <main
         className={`min-w-0 flex-1 ${
-          selectedGroupKey ? 'flex' : 'hidden sm:flex'
+          selectedSessionId ? 'flex' : 'hidden sm:flex'
         }`}
       >
         {detailPane}

@@ -1771,7 +1771,8 @@ export const supabaseMessagingService = {
       })
       const list = Array.isArray(res?.data) ? res.data : []
       const hasMore =
-        typeof res?.meta?.hasMore === 'boolean' ? res.meta.hasMore : list.length >= limit
+        list.length > 0 &&
+        (typeof res?.meta?.hasMore === 'boolean' ? res.meta.hasMore : list.length >= limit)
       const entries = list.map((r: any) => {
         const meta = (r.metadata ?? {}) as Record<string, unknown>
         const callType = (r.call_type === 'video' || meta.callType === 'video' ? 'video' : 'audio') as
