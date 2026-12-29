@@ -20,6 +20,7 @@ import {
 } from "@/shared/icons";
 import { apiClient } from "@/lib/api-client";
 import UserAvatar from "@/shared/components/ui/UserAvatar";
+import StoryAvatar from "@/features/social/components/story/StoryAvatar";
 import { getStreamThumbnailUrl } from "@/shared/lib/mediaUrl";
 import { ArrowLeft } from "lucide-react";
 import type { ChatMessage } from "@/features/chat/services/supabaseMessagingService";
@@ -29,6 +30,7 @@ type Contact = {
   id: string;
   name: string;
   avatarUrl?: string;
+  storyId?: string | null;
 };
 
 type StarredMessage = Pick<
@@ -73,6 +75,7 @@ interface UserInfoDrawerProps {
   onVideoCall: () => void;
   onOpenMediaGallery: () => void;
   onOpenProfile: (userId?: string) => void;
+  onOpenStory?: () => void;
   onOpenMessage: (messageId: string) => void;
   onDeleteChat: () => void;
   onToggleBlock: () => void;
@@ -101,6 +104,7 @@ export default function UserInfoDrawer({
   onVideoCall,
   onOpenMediaGallery,
   onOpenProfile,
+  onOpenStory,
   onOpenMessage,
   onDeleteChat,
   onToggleBlock,
@@ -334,11 +338,22 @@ export default function UserInfoDrawer({
         {view === "overview" ? (
           <>
         <div className="flex flex-col items-center bg-surface px-5 pb-4 pt-6 text-center">
-          <UserAvatar
-            name={contact?.name || "User"}
-            imageUrl={contact?.avatarUrl}
-            className="mx-auto h-[112px] w-[112px] shrink-0 text-4xl"
-          />
+          {contact?.storyId ? (
+            <StoryAvatar
+              name={contact?.name || "User"}
+              imageUrl={contact?.avatarUrl}
+              storyId={contact.storyId}
+              sizeClassName="h-[112px] w-[112px] text-4xl"
+              className="mx-auto"
+              onOpenStory={onOpenStory}
+            />
+          ) : (
+            <UserAvatar
+              name={contact?.name || "User"}
+              imageUrl={contact?.avatarUrl}
+              className="mx-auto h-[112px] w-[112px] shrink-0 text-4xl"
+            />
+          )}
 
           <button
             type="button"

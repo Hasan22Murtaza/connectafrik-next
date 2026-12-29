@@ -10,6 +10,8 @@ export interface ChatParticipant {
   /** Sanitized profile presence; omitted when privacy hides it */
   status?: PresenceStatus | string | null
   last_seen?: string | null
+  /** Latest active story this viewer can open. */
+  storyId?: string | null
 }
 
 export interface ChatMessageMetadata {

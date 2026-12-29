@@ -7,6 +7,7 @@ import { getRelationship } from '@/lib/privacy/access'
 import { sanitizeProfileForViewer } from '@/lib/privacy/sanitize'
 import { pickAllowedProfileUpdates } from '@/lib/security/profileUpdates'
 import { getSupabaseAndViewer, UUID_RE } from './_shared/resolve-user-request'
+import { getLatestVisibleStoryId, profileStoryFields } from '@/lib/stories/activeStoryIds'
 
 export async function GET(
   request: NextRequest,
@@ -26,8 +27,15 @@ export async function GET(
       if (error || !profile) {
         return errorResponse('Profile not found', 404)
       }
+      const storyId = await getLatestVisibleStoryId(auth.user.id, auth.user.id)
       return jsonResponse({
-        data: { ...profile, threadId: null, profile_restricted: false, is_parent: false },
+        data: {
+          ...profile,
+          threadId: null,
+          profile_restricted: false,
+          is_parent: false,
+          ...profileStoryFields(storyId),
+        },
       })
     }
 
@@ -59,7 +67,9 @@ export async function GET(
         ? await isUserFamilyParentOf(createServiceClient(), viewerId, profile.id)
         : false
 
-    return jsonResponse({ data: { ...sanitized, threadId, is_parent } })
+    const storyId = await getLatestVisibleStoryId(viewerId, profile.id)
+
+    return jsonResponse({ data: { ...sanitized, threadId, is_parent, ...profileStoryFields(storyId) } })
   } catch (error: any) {
     if (error.message === 'Unauthorized' || error.message === 'Missing Authorization header') {
       return unauthorizedResponse()

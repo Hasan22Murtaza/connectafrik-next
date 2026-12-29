@@ -7,6 +7,7 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import { isThreadWithFamilyParent } from '@/lib/family'
+import { attachLatestStoryIdsToThreads } from '@/lib/stories/activeStoryIds'
 
 import {
 
@@ -69,9 +70,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const prefs = await getMyThreadParticipantPrefs(serviceClient, user.id, threadId)
     const is_parent = await isThreadWithFamilyParent(serviceClient, user.id, threadId)
+    const [threadWithStories] = await attachLatestStoryIdsToThreads(
+      [thread as Record<string, unknown>],
+      user.id
+    )
 
     return jsonResponse(
-      threadToResponseBody(thread as Record<string, unknown>, prefs, { is_parent })
+      threadToResponseBody(threadWithStories ?? (thread as Record<string, unknown>), prefs, { is_parent })
     )
 
   } catch (error: any) {

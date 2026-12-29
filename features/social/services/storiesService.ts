@@ -142,6 +142,32 @@ export async function getUserStories(_userId: string): Promise<Story[]> {
   return (res.data || []).map((row) => denormalizeStoryFromApi(row as Record<string, unknown>))
 }
 
+/** Stories for one user. Own stories use `/api/stories/mine`; friends use `/api/stories?userId=`. */
+export async function getStoriesByUserId(userId: string, currentUserId?: string | null): Promise<Story[]> {
+  if (currentUserId && userId === currentUserId) {
+    return getUserStories(userId)
+  }
+
+  const allStories: Story[] = []
+  let page = 0
+  let hasMore = true
+
+  while (hasMore) {
+    const res = await apiClient.get<ListResponse<Record<string, unknown>>>('/api/stories', {
+      userId,
+      page,
+      limit: 25,
+    })
+    const items = res.data || []
+    allStories.push(...items.map((row) => denormalizeStoryFromApi(row as Record<string, unknown>)))
+    hasMore = Boolean(res.hasMore)
+    page += 1
+    if (items.length === 0) break
+  }
+
+  return allStories.filter((story) => Boolean(story.id))
+}
+
 export async function recordStoryView(storyId: string, _viewerId: string): Promise<void> {
   await apiClient.post(`/api/stories/${storyId}/view`).catch(() => {})
 }

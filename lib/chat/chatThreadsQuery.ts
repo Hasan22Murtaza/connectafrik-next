@@ -4,6 +4,7 @@ import { filterThreadIdsAccessibleToUser } from '@/lib/chat/chatThreadAccess'
 import { getBlockStatesForThreads } from '@/lib/chat/chatThreadBlock'
 import { getRelationships } from '@/lib/privacy/access'
 import { sanitizePresenceFields } from '@/lib/privacy/sanitize'
+import { attachLatestStoryIdsToThreads } from '@/lib/stories/activeStoryIds'
 
 export type ThreadCategory = 'general' | 'marketplace'
 export type ThreadListFilter = 'all' | 'unread' | 'groups' | 'locked'
@@ -369,7 +370,10 @@ export async function queryUserThreads(
       }
     }
     return {
-      data: await sanitizeThreadsPresence(visibleDeduped.slice(from, to + 1), user.id),
+      data: await attachLatestStoryIdsToThreads(
+        await sanitizeThreadsPresence(visibleDeduped.slice(from, to + 1), user.id),
+        user.id
+      ),
       meta: { page, pageSize: limit, hasMore: visibleDeduped.length > to + 1 },
     }
   }
@@ -500,7 +504,7 @@ export async function queryUserThreads(
   })
 
   return {
-    data: await sanitizeThreadsPresence(result, user.id),
+    data: await attachLatestStoryIdsToThreads(await sanitizeThreadsPresence(result, user.id), user.id),
     meta: { page, pageSize: limit, hasMore },
   }
 }

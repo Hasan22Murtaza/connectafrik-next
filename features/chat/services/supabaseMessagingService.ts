@@ -674,6 +674,7 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
       const avatarCandidate = cp.avatarUrl ?? cp.avatar_url ?? user.avatar_url ?? null
       const status = cp.status ?? user.status ?? null
       const lastSeen = cp.last_seen ?? user.last_seen ?? null
+      const storyIdCandidate = cp.story_id ?? cp.storyId ?? user.story_id ?? user.storyId ?? null
 
       return {
         id,
@@ -681,6 +682,7 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
         avatarUrl: avatarCandidate ?? undefined,
         status: typeof status === "string" || status === null ? status : null,
         last_seen: typeof lastSeen === "string" || lastSeen === null ? lastSeen : null,
+        storyId: typeof storyIdCandidate === "string" && storyIdCandidate.trim() ? storyIdCandidate.trim() : null,
       }
     })
     .filter((participant: any): participant is ChatParticipant => Boolean(participant))

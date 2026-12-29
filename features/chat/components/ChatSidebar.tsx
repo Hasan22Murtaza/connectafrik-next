@@ -17,6 +17,8 @@ import { extractCribsTalkPostId, extractFirstUrl, extractStickerUrl } from "./me
 import { useChatDraft } from "@/features/chat/hooks/useChatDraft";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import UserAvatar from "@/shared/components/ui/UserAvatar";
+import StoryAvatar from "@/features/social/components/story/StoryAvatar";
+import UserStoryViewerModal from "@/features/social/components/story/UserStoryViewerModal";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
 import type { ChatListRow } from "@/lib/chat/chatLists";
@@ -64,6 +66,42 @@ function ThreadPreview({
     return <span className="block truncate">{stripMarkdown(preview)}</span>;
   }
   return <ChatRichTextPreview content={preview} />;
+}
+
+function ChatListStoryAvatar({
+  name,
+  imageUrl,
+  storyId,
+  userId,
+  isGroup,
+  onOpenStory,
+}: {
+  name: string;
+  imageUrl?: string;
+  storyId?: string | null;
+  userId?: string;
+  isGroup?: boolean;
+  onOpenStory: (userId: string, storyId: string) => void;
+}) {
+  const canOpenStory = Boolean(!isGroup && storyId && userId);
+  if (!canOpenStory) {
+    return (
+      <StoryAvatar
+        name={name}
+        imageUrl={imageUrl}
+        sizeClassName="h-12 w-12"
+      />
+    );
+  }
+  return (
+    <StoryAvatar
+      name={name}
+      imageUrl={imageUrl}
+      storyId={storyId}
+      sizeClassName="h-12 w-12"
+      onOpenStory={() => onOpenStory(userId!, storyId!)}
+    />
+  );
 }
 
 function formatThreadListTime(iso: string | null | undefined): string {
@@ -168,6 +206,11 @@ export default function ChatSidebar({
   const [newListName, setNewListName] = useState("");
   const [listBusy, setListBusy] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [storyViewer, setStoryViewer] = useState<{ userId: string; storyId: string } | null>(null);
+  const closeStoryViewer = useCallback(() => setStoryViewer(null), []);
+  const openStoryViewer = useCallback((userId: string, storyId: string) => {
+    setStoryViewer({ userId, storyId });
+  }, []);
   const [mpThreads, setMpThreads] = useState<ChatThread[]>([]);
   const [mpLoading, setMpLoading] = useState(false);
   const [mpLoaded, setMpLoaded] = useState(false);
@@ -1386,7 +1429,14 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-start gap-3 border-b border-border-subtle px-3 py-3 text-left opacity-80 transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "hover:bg-surface-hover"
                     }`}
                 >
-                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
+                  <ChatListStoryAvatar
+                    name={displayName}
+                    imageUrl={avatarUrl}
+                    storyId={primary?.storyId}
+                    userId={primary?.id}
+                    isGroup={isGroupThread(thread, currentUser?.id)}
+                    onOpenStory={openStoryViewer}
+                  />
                   <div className="min-w-0 flex-1">
                     <p className={`truncate text-[14px] ${selected ? "text-content" : "text-content"}`}>{displayName}</p>
                     <p className="truncate text-xs text-content-secondary">Blocked · tap to manage</p>
@@ -1462,7 +1512,14 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
+                  <ChatListStoryAvatar
+                    name={displayName}
+                    imageUrl={avatarUrl}
+                    storyId={primary?.storyId}
+                    userId={primary?.id}
+                    isGroup={isGroup}
+                    onOpenStory={openStoryViewer}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`min-w-0 truncate text-base ${selected ? "text-content" : "text-content"}`}>{displayName}</span>
@@ -1581,7 +1638,14 @@ export default function ChatSidebar({
                   className={`group relative flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                     }`}
                 >
-                  <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
+                  <ChatListStoryAvatar
+                    name={displayName}
+                    imageUrl={avatarUrl}
+                    storyId={primary?.storyId}
+                    userId={primary?.id}
+                    isGroup={isGroup}
+                    onOpenStory={openStoryViewer}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`text-[15px] font-medium ${selected ? "text-content" : "text-content"}`}>
@@ -1845,7 +1909,14 @@ export default function ChatSidebar({
                             : "bg-transparent hover:bg-surface-hover"
                         }`}
                       >
-                        <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
+                        <ChatListStoryAvatar
+                          name={displayName}
+                          imageUrl={avatarUrl}
+                          storyId={primary?.storyId}
+                          userId={primary?.id}
+                          isGroup={isGroup}
+                          onOpenStory={openStoryViewer}
+                        />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-[15px] font-medium text-content">
@@ -1898,7 +1969,14 @@ export default function ChatSidebar({
                     className={`group cursor-pointer relative flex w-full items-center gap-3 px-3 py-2 text-left transition ${selected ? "bg-surface-secondary text-content hover:bg-surface-hover" : "bg-transparent hover:bg-surface-hover"
                       }`}
                   >
-                    <UserAvatar name={displayName} imageUrl={avatarUrl} className="h-12 w-12" />
+                    <ChatListStoryAvatar
+                      name={displayName}
+                      imageUrl={avatarUrl}
+                      storyId={primary?.storyId}
+                      userId={primary?.id}
+                      isGroup={isGroup}
+                      onOpenStory={openStoryViewer}
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className={`min-w-0 truncate text-[15px] ${selected ? "text-content" : "text-content"}`}>{displayName}</span>
@@ -2034,6 +2112,12 @@ export default function ChatSidebar({
         open={createGroupOpen}
         onClose={() => setCreateGroupOpen(false)}
         onCreated={(threadId) => onOpenThread(threadId)}
+      />
+      <UserStoryViewerModal
+        userId={storyViewer?.userId ?? null}
+        currentUserId={currentUser?.id}
+        storyId={storyViewer?.storyId}
+        onClose={closeStoryViewer}
       />
     </aside>
   );

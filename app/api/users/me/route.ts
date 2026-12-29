@@ -3,6 +3,7 @@ import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { deleteUserAccount } from '@/lib/account/deleteAccount'
 import { pickAllowedProfileUpdates } from '@/lib/security/profileUpdates'
+import { getLatestVisibleStoryId, profileStoryFields } from '@/lib/stories/activeStoryIds'
 /** Client only uses `online` + `null` (left); keep legacy values for old rows / clients. */
 const VALID_STATUSES = ['online', 'away', 'busy', 'offline'] as const
 
@@ -69,6 +70,7 @@ export async function GET(_request: NextRequest) {
     const saved_posts_count = savedPostsCountRes.count ?? 0
     const saved_reels_count = savedReelsCountRes.count ?? 0
     const friends_count = friendsCountRes.count ?? 0
+    const storyId = await getLatestVisibleStoryId(user.id, user.id)
 
     return jsonResponse({
       data: {
@@ -79,6 +81,7 @@ export async function GET(_request: NextRequest) {
         saved_reels_count,
         saved_count: saved_posts_count + saved_reels_count,
         friends_count,
+        ...profileStoryFields(storyId),
       },
     })
   } catch (error: any) {

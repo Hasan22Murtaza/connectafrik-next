@@ -30,6 +30,8 @@ import FriendsTab from './components/FriendsTab'
 import FriendsSidebar, { type FriendsSection } from '@/features/social/components/FriendsSidebar'
 import { CheckCheckIcon, Fullscreen } from 'lucide-react'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
+import UserStoryViewerModal from '@/features/social/components/story/UserStoryViewerModal'
+import StoryAvatar from '@/features/social/components/story/StoryAvatar'
 
 interface PostWithAuthor {
   id: string; content: string
@@ -207,6 +209,7 @@ const UserProfilePage: React.FC = () => {
   const parental = useParentalControls()
 
   const [profile, setProfile] = useState<UserProfileWithVisibility | null>(null)
+  const [storyViewerOpen, setStoryViewerOpen] = useState(false)
   const [posts, setPosts] = useState<PostWithAuthor[]>([])
   const [sidebarPhotos, setSidebarPhotos] = useState<{ url: string; postId: string }[]>([])
   const [tabPhotos, setTabPhotos] = useState<{ url: string; postId: string }[]>([])
@@ -862,13 +865,25 @@ const UserProfilePage: React.FC = () => {
               >
                 <Fullscreen className="h-5 w-5" aria-hidden="true" />
               </button>
-              <div className="absolute -bottom-8 left-4 z-10 h-[76px] w-[76px] overflow-hidden rounded-2xl border-2 border-white bg-surface sm:left-5 sm:h-[88px] sm:w-[88px]">
-                <UserAvatar
-                  name={profile.full_name}
-                  imageUrl={profile.avatar_url}
-                  className="h-full w-full object-cover font-bold  text-lg sm:text-xl"
-                  roundedClassName="rounded-2xl"
-                />
+              <div className="absolute -bottom-8 left-4 z-10 sm:left-5">
+                {profile.story_id || profile.storyId ? (
+                  <StoryAvatar
+                    name={profile.full_name}
+                    imageUrl={profile.avatar_url}
+                    storyId={profile.story_id || profile.storyId}
+                    sizeClassName="h-[76px] w-[76px] text-lg sm:h-[88px] sm:w-[88px] sm:text-xl"
+                    onOpenStory={() => setStoryViewerOpen(true)}
+                  />
+                ) : (
+                  <div className="h-[76px] w-[76px] overflow-hidden rounded-2xl border-2 border-white bg-surface sm:h-[88px] sm:w-[88px]">
+                    <UserAvatar
+                      name={profile.full_name}
+                      imageUrl={profile.avatar_url}
+                      className="h-full w-full object-cover font-bold  text-lg sm:text-xl"
+                      roundedClassName="rounded-2xl"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1247,6 +1262,12 @@ const UserProfilePage: React.FC = () => {
           />
         </div>
       )}
+      <UserStoryViewerModal
+        userId={storyViewerOpen ? profile.id : null}
+        currentUserId={user?.id}
+        storyId={profile.story_id || profile.storyId}
+        onClose={() => setStoryViewerOpen(false)}
+      />
     </div>
   )
 }

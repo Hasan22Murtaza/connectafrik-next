@@ -202,6 +202,18 @@
               "offline"
             ],
             "nullable": true
+          },
+          "story_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Latest active story the viewer can open. Null when the user has no visible story."
+          },
+          "storyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "CamelCase alias of story_id"
           }
         }
       },

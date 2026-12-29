@@ -132,6 +132,8 @@ import { ReportChatUserModal } from "./ReportChatUserModal";
 import { DisappearingMessagesModal } from "./DisappearingMessagesModal";
 import { MuteNotificationsModal } from "./MuteNotificationsModal";
 import UserAvatar from "@/shared/components/ui/UserAvatar";
+import StoryAvatar from "@/features/social/components/story/StoryAvatar";
+import UserStoryViewerModal from "@/features/social/components/story/UserStoryViewerModal";
 import { ChatListsModal } from "./ChatListsModal";
 import { ExportChatModal } from "./ExportChatModal";
 import { ScheduleCallModal } from "./ScheduleCallModal";
@@ -965,6 +967,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const [showMediaGallery, setShowMediaGallery] = useState(false);
   const [showParticipantsList, setShowParticipantsList] = useState(false);
   const [showUserInfo, setShowUserInfo] = useState(false);
+  const [storyViewer, setStoryViewer] = useState<{ userId: string; storyId: string } | null>(null);
   const [participantRolesById, setParticipantRolesById] = useState<
     Record<string, string>
   >({});
@@ -4268,12 +4271,45 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             }`}
         >
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <UserAvatar
-            name={displayThreadName}
-            imageUrl={headerAvatarUrl}
-            alt={`${displayThreadName} avatar`}
-            className="h-10 w-10 "
-          />
+          {!isGroupThread && !isMarketplaceThread && !isSelfChat && primaryParticipant?.storyId && primaryParticipant?.id ? (
+            <StoryAvatar
+              name={displayThreadName}
+              imageUrl={headerAvatarUrl}
+              alt={`${displayThreadName} avatar`}
+              storyId={primaryParticipant.storyId}
+              sizeClassName="h-10 w-10"
+              onOpenStory={() =>
+                setStoryViewer({
+                  userId: primaryParticipant.id,
+                  storyId: primaryParticipant.storyId as string,
+                })
+              }
+            />
+          ) : (
+            <button
+              type="button"
+              className="rounded-full"
+              onClick={() => {
+                if (isGroupThread) {
+                  setShowParticipantsList(true);
+                  return;
+                }
+                if (!isSelfChat && !isMarketplaceThread) {
+                  openUserInfoDrawer();
+                  return;
+                }
+                handleOpenThreadDetailPage();
+              }}
+              aria-label={`${displayThreadName} avatar`}
+            >
+              <UserAvatar
+                name={displayThreadName}
+                imageUrl={headerAvatarUrl}
+                alt={`${displayThreadName} avatar`}
+                className="h-10 w-10 "
+              />
+            </button>
+          )}
             <div
               className="min-w-0 cursor-pointer"
               onClick={() => {
@@ -6005,6 +6041,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                   id: primaryParticipant.id,
                   name: primaryParticipant.name || displayThreadName,
                   avatarUrl: primaryParticipant.avatarUrl,
+                  storyId: primaryParticipant.storyId,
                 }
               : null
           }
@@ -6036,6 +6073,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             if (profileId) {
               router.push(`/user/${encodeURIComponent(profileId)}`);
             }
+          }}
+          onOpenStory={() => {
+            if (!primaryParticipant?.id || !primaryParticipant?.storyId) return;
+            setStoryViewer({
+              userId: primaryParticipant.id,
+              storyId: primaryParticipant.storyId,
+            });
           }}
           onOpenMessage={(messageId) => {
             void scrollToMessage(messageId);
@@ -6293,6 +6337,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
       />
 
       {dialog}
+      <UserStoryViewerModal
+        userId={storyViewer?.userId ?? null}
+        currentUserId={currentUser?.id}
+        storyId={storyViewer?.storyId}
+        onClose={() => setStoryViewer(null)}
+      />
     </div>
   );
 };

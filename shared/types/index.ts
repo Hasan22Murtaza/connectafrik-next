@@ -123,6 +123,9 @@ export interface UserProfile {
   saved_count?: number
   friends_count?: number
   created_at: string
+  /** Latest active story the viewer can open. */
+  story_id?: string | null
+  storyId?: string | null
 }
 
 /** User profile including visibility/privacy settings (for viewing other users) */
