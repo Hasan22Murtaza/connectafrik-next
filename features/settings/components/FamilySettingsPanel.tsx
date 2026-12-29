@@ -1871,40 +1871,41 @@ export function FamilySettingsPanel() {
 
       {isParent ? (
         <SettingsCard>
-          <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-amber-500/10 text-amber-600">
-                <AlertTriangle className="h-5 w-5" aria-hidden />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold tracking-tight text-content">
-                  Safety alerts
-                </h3>
-                <p className="mt-0.5 text-sm leading-5 text-content-secondary">
-                  Review safety signals across your family — not automatic accusations.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] border border-border px-3.5 text-sm font-medium text-content transition-colors hover:bg-surface-secondary"
-              onClick={() =>
-                void familyService
-                  .listAlerts()
-                  .then((rows) => {
-                    setAlerts(rows)
-                    setSelectedMember(managedMembers[0] || overview.membership || null)
-                    setMemberView('alerts')
-                  })
-                  .catch((err) =>
-                    toast.error(err instanceof ApiError ? err.message : 'Failed to load alerts')
-                  )
-              }
-            >
-              <AlertTriangle className="h-4 w-4" aria-hidden />
-              View alerts
-            </button>
-          </div>
+         <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+  <div className="flex min-w-0 items-start gap-3">
+    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-red-50 text-red-600">
+      <AlertTriangle className="h-5 w-5" aria-hidden />
+    </div>
+    <div className="min-w-0">
+      <h3 className="text-[15px] font-semibold tracking-tight text-red-700">
+        Safety alerts
+      </h3>
+      <p className="mt-0.5 text-sm leading-5 text-content-secondary">
+        Review safety signals across your family — not automatic accusations.
+      </p>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[12px] border border-red-200 bg-red-50 px-3.5 text-sm font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-100"
+    onClick={() =>
+      void familyService
+        .listAlerts()
+        .then((rows) => {
+          setAlerts(rows)
+          setSelectedMember(managedMembers[0] || overview.membership || null)
+          setMemberView('alerts')
+        })
+        .catch((err) =>
+          toast.error(err instanceof ApiError ? err.message : 'Failed to load alerts')
+        )
+    }
+  >
+    <AlertTriangle className="h-4 w-4" aria-hidden />
+    View alerts
+  </button>
+</div>
         </SettingsCard>
       ) : null}
 

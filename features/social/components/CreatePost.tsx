@@ -23,9 +23,10 @@ import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 import { isHlsUrl } from '@/shared/lib/cdnHls'
 import { useCdnHlsVideo } from '@/shared/hooks/useCdnHlsVideo'
 import PostLinkPreview from '@/features/social/components/PostLinkPreview'
-import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
+import { extractFirstUrl, type StoredLinkPreview } from '@/shared/utils/linkPreview'
+import { isTextLikeMediaType, type PostMediaType } from '@/shared/utils/postMediaType'
 
-type MediaType = 'image' | 'video' | 'none'
+type MediaType = PostMediaType
 type Category = PostCategory
 
 export interface PostSubmitData {
@@ -665,7 +666,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
           ? 'video'
           : mediaFiles.length > 0 || existingImageUrls.length > 0
             ? 'image'
-            : 'none'
+            : extractFirstUrl(trimmed)
+              ? 'link'
+              : 'none'
 
       const text = trimmed
       const payload: PostSubmitData = {
@@ -686,7 +689,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
             return { title: split.title, content: split.content }
           })()
           : { content: text, visibility }),
-        background_id: media_type === 'none' ? selectedBackgroundId : null,
+        background_id: isTextLikeMediaType(media_type) ? selectedBackgroundId : null,
         feeling: selectedFeeling,
         tagged_user_ids: taggedPeople.map((p) => p.id),
         link_preview: linkPreviewRef.current,

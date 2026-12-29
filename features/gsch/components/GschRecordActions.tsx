@@ -8,7 +8,7 @@ export default function GschRecordActions({
 }) {
   if (!children) return null
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/50 pt-3">
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
       {children}
     </div>
   )

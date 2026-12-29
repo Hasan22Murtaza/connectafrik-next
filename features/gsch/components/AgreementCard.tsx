@@ -20,8 +20,8 @@ export default function AgreementCard({ agreement }: { agreement: GschAgreement 
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-content">{agreement.title}</p>
-          <p className="mt-0.5 text-xs capitalize text-content-tertiary">
+          <p className="break-words text-base font-semibold tracking-tight text-content">{agreement.title}</p>
+          <p className="mt-1 text-xs capitalize text-content-tertiary">
             {agreement.template_type.replace(/_/g, ' ')}
             {parties ? ` · ${parties}` : ''}
           </p>
@@ -29,7 +29,7 @@ export default function AgreementCard({ agreement }: { agreement: GschAgreement 
         <StatusBadge status={agreement.status} />
       </div>
       {agreement.objectives ? (
-        <p className="mt-2 line-clamp-2 text-sm text-content-secondary">
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-content-secondary">
           {agreement.objectives}
         </p>
       ) : null}

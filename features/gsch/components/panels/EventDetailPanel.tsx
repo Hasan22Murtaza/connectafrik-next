@@ -87,7 +87,7 @@ export default function EventDetailPanel({ id }: { id: string }) {
     .join(' · ')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <GschDetailHeader
         backHref="/global-hub/events"
         backLabel="Back to events"
@@ -122,27 +122,27 @@ export default function EventDetailPanel({ id }: { id: string }) {
 
       <section className={GSCH_CARD}>
         <h3 className={GSCH_SECTION_TITLE}>Key info</h3>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           {event.starts_at ? (
             <div>
-              <dt className="text-content-tertiary">Starts</dt>
-              <dd className="text-content">
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Starts</dt>
+              <dd className="mt-1 text-content">
                 {new Date(event.starts_at).toLocaleString()}
               </dd>
             </div>
           ) : null}
           {event.ends_at ? (
             <div>
-              <dt className="text-content-tertiary">Ends</dt>
-              <dd className="text-content">
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Ends</dt>
+              <dd className="mt-1 text-content">
                 {new Date(event.ends_at).toLocaleString()}
               </dd>
             </div>
           ) : null}
           {event.contact_email ? (
             <div>
-              <dt className="text-content-tertiary">Contact</dt>
-              <dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">Contact</dt>
+              <dd className="mt-1">
                 <a
                   href={`mailto:${event.contact_email}`}
                   className="text-primary hover:underline"

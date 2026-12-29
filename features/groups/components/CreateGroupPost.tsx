@@ -8,7 +8,8 @@ import { useFileUpload } from '@/shared/hooks/useFileUpload'
 import toast from 'react-hot-toast'
 import { POST_BACKGROUND_PRESETS, getPostBackgroundPreset } from '@/features/social/constants/postBackgrounds'
 import PostLinkPreview from '@/features/social/components/PostLinkPreview'
-import type { StoredLinkPreview } from '@/shared/utils/linkPreview'
+import { type StoredLinkPreview } from '@/shared/utils/linkPreview'
+import { resolvePostMediaType } from '@/shared/utils/postMediaType'
 
 interface CreateGroupPostProps {
   onSubmit: (postData: {
@@ -18,6 +19,7 @@ interface CreateGroupPostProps {
     media_urls?: string[]
     background_id?: string | null
     link_preview?: StoredLinkPreview | null
+    media_type?: 'image' | 'video' | 'none' | 'link'
   }) => void
   onCancel?: () => void
 }
@@ -134,11 +136,19 @@ const CreateGroupPost: React.FC<CreateGroupPostProps> = ({ onSubmit, onCancel })
           .map(result => result.url as string)
       }
 
+      const media_type = resolvePostMediaType({
+        mediaUrls: media_urls,
+        content: content.trim(),
+        extraText: title.trim(),
+        previousType: 'none',
+      })
+
       onSubmit({
         title: title.trim(),
         content: content.trim(),
         post_type: postType,
         media_urls: media_urls.length > 0 ? media_urls : undefined,
+        media_type,
         background_id: media_urls.length > 0 ? null : selectedBackgroundId,
         link_preview: linkPreviewRef.current,
       })

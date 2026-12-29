@@ -21,9 +21,9 @@ export default function BusinessProfileCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-content">{profile.display_name}</p>
+          <p className="break-words text-base font-semibold tracking-tight text-content">{profile.display_name}</p>
           {profile.tagline ? (
-            <p className="mt-0.5 truncate text-xs text-content-tertiary">
+            <p className="mt-1 truncate text-xs text-content-tertiary">
               {profile.tagline}
             </p>
           ) : null}
@@ -34,7 +34,7 @@ export default function BusinessProfileCard({
       </div>
 
       {profile.description ? (
-        <p className="mt-2 line-clamp-2 text-sm text-content-secondary">
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-content-secondary">
           {profile.description}
         </p>
       ) : null}

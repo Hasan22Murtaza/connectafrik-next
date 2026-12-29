@@ -41,8 +41,8 @@ export default function ProjectCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-content">{project.title}</p>
-          <p className="mt-0.5 text-xs capitalize text-content-tertiary">
+          <p className="break-words text-base font-semibold tracking-tight text-content">{project.title}</p>
+          <p className="mt-1 text-xs capitalize text-content-tertiary">
             {project.category.replace(/_/g, ' ')}
             {project.organization?.name ? ` · ${project.organization.name}` : ''}
           </p>
@@ -56,12 +56,12 @@ export default function ProjectCard({
       </div>
 
       {project.description ? (
-        <p className="mt-2 line-clamp-2 text-sm text-content-secondary">
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-content-secondary">
           {project.description}
         </p>
       ) : null}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-content-tertiary">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-content-tertiary">
         {location ? <span>{location}</span> : null}
         {funding ? <span>Funding sought {funding}</span> : null}
         {project.verification_status === 'verified' ? (

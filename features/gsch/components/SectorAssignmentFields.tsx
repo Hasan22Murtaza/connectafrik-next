@@ -69,7 +69,7 @@ export default function SectorAssignmentFields({
       />
 
       <div>
-        <label className={GSCH_LABEL}>Sub-industry</label>
+        <label className={GSCH_LABEL}>Sub industry</label>
         {sectorIds.length <= 1 ? (
           <SubSectorSelector
             sectorId={primarySectorId}

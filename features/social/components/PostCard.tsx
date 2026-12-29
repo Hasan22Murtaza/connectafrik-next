@@ -8,6 +8,7 @@ import {
   MapPin,
   Bookmark,
   BookmarkX,
+  Folder,
   Repeat2,
   Globe,
   Flag,
@@ -32,6 +33,7 @@ import ChatRichTextRenderer from "@/features/chat/richtext/ChatRichTextRenderer"
 import PostEngagement from "@/shared/components/PostEngagement";
 import CreatePost, { type PostSubmitData } from "./CreatePost";
 import { ReportPostModal } from "./ReportPostModal";
+import SaveToCollectionDialog from "./SaveToCollectionDialog";
 import { getPostBackgroundPreset, legacyGradientForPostId } from "@/features/social/constants/postBackgrounds";
 import { FeedPostVideo } from "@/features/social/components/FeedPostVideo";
 import { PostDetailVideo } from "@/features/social/components/PostDetailVideo";
@@ -167,6 +169,10 @@ interface PostCardProps {
   highlightCommentId?: string | null;
   onHide?: (postId: string) => void;
   onReport?: (postId: string) => void;
+  savedChipLabel?: string;
+  savedCollectionName?: string | null;
+  onSavedCollectionAdded?: (postId: string, collectionId: string, collectionName: string | null) => void;
+  onSavedCollectionCreated?: (collection: { id: string; name: string; items_count?: number }) => void;
 }
 
 export const PostCard: React.FC<PostCardProps> = React.memo(({
@@ -191,6 +197,10 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   onReport,
   hideMedia = false,
   className = "",
+  savedChipLabel,
+  savedCollectionName,
+  onSavedCollectionAdded,
+  onSavedCollectionCreated,
 }) => {
   const { user } = useAuth();
   const router = useRouter();
@@ -206,6 +216,10 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [imageViewerIndex, setImageViewerIndex] = useState(0);
   const [postSaved, setPostSaved] = useState(post.is_saved ?? false);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [showAddCollectionDialog, setShowAddCollectionDialog] = useState(false);
+  const [savingPost, setSavingPost] = useState(false);
+  const [collectionName, setCollectionName] = useState<string | null>(savedCollectionName ?? null);
   const [isShared, setIsShared] = useState(post.isShare ?? false);
   const isTheater = variant === "theater";
   const isDetail = variant === "detail" || isTheater;
@@ -217,6 +231,10 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   useEffect(() => {
     setPostSaved(post.is_saved ?? false);
   }, [post.id, post.is_saved]);
+
+  useEffect(() => {
+    setCollectionName(savedCollectionName ?? null);
+  }, [post.id, savedCollectionName]);
 
   useEffect(() => {
     setIsShared(post?.isShare ?? false);
@@ -432,15 +450,17 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
     return true;
   };
 
-  const persistPostSaveToggle = async () => {
+  const persistPostSaveToggle = async (collectionId?: string | null) => {
     if (!requireSignedIn() || !user) return;
     if (post.author?.id === user.id) {
       toast.success("This is your post");
       return;
     }
     try {
+      setSavingPost(true);
       const { saved } = await apiClient.post<{ saved: boolean }>(
-        `/api/posts/${post.id}/save`
+        `/api/posts/${post.id}/save`,
+        collectionId ? { collection_id: collectionId } : undefined
       );
       setPostSaved(saved);
       onSaveStateChange?.(post.id, saved);
@@ -463,15 +483,23 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
       }
     } catch {
       toast.error("Could not update saved posts");
+    } finally {
+      setSavingPost(false);
     }
   };
 
   const savePostFromMenu = async () => {
+    if (!requireSignedIn() || !user) return;
+    if (post.author?.id === user.id) {
+      toast.success("This is your post");
+      return;
+    }
     if (postSaved) {
       toast.success("Already in your saved list");
       return;
     }
-    await persistPostSaveToggle();
+    setShowMenu(false);
+    setShowSaveDialog(true);
   };
 
   const unsavePostFromMenu = async () => {
@@ -480,6 +508,40 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
       return;
     }
     await persistPostSaveToggle();
+  };
+
+  const canAddCollection = Boolean(postSaved && savedChipLabel && !collectionName);
+
+  const openAddCollection = () => {
+    if (!requireSignedIn() || !user) return;
+    setShowMenu(false);
+    setShowAddCollectionDialog(true);
+  };
+
+  const addPostToCollection = async (collectionId: string | null) => {
+    if (!collectionId) {
+      toast.error("Choose a collection");
+      return false;
+    }
+    try {
+      setSavingPost(true);
+      const res = await apiClient.patch<{ saved: boolean; collection_id: string | null }>(
+        `/api/posts/${post.id}/save`,
+        { collection_id: collectionId }
+      );
+      if (res.collection_id !== collectionId) {
+        toast.error("Could not add post to collection");
+        return false;
+      }
+      onSavedCollectionAdded?.(post.id, collectionId, null);
+      toast.success("Added to collection");
+      return true;
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Could not add post to collection");
+      return false;
+    } finally {
+      setSavingPost(false);
+    }
   };
 
   const repostPostFromMenu = async () => {
@@ -987,6 +1049,21 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
           </button>
         </div>
 
+        <div className="flex shrink-0 items-start gap-1.5">
+          {savedChipLabel ? (
+            <div className="mt-0.5 flex max-w-[min(100%,14rem)] flex-wrap items-center justify-end gap-1.5 sm:max-w-none">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                <Bookmark className="h-3.5 w-3.5" />
+                {savedChipLabel}
+              </span>
+              {collectionName ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
+                  <Folder className="h-3.5 w-3.5" />
+                  {collectionName}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         <div className="relative flex-shrink-0" ref={menuRef}>
           <button
             type="button"
@@ -1008,7 +1085,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
               id={postOptionsMenuId}
               role="menu"
               aria-label={isOwnPost ? "Your post actions" : "Post actions"}
-              className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg border border-border-subtle bg-surface px-1 py-1"
+              className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,12rem)] list-none rounded-lg border border-border-subtle bg-surface px-1 py-1"
             >
               {isOwnPost ? (
                 <>
@@ -1114,29 +1191,51 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
                     className={`list-none ${canFollow ? "" : ""}`}
                   >
                     {postSaved ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void (async () => {
-                            await unsavePostFromMenu();
-                            setShowMenu(false);
-                          })();
-                        }}
-                        className="flex w-full items-start gap-3 px-3 py-1.5 rounded-sm text-left transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:bg-surface-secondary"
-                      >
-                        <BookmarkX
-                          className="mt-0.5 h-5 w-5 shrink-0 text-content-secondary"
-                          aria-hidden
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-sm  text-content">
-                            Unsave post
+                      <>
+                        {canAddCollection ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openAddCollection();
+                            }}
+                            className="flex w-full items-start gap-3 px-3 py-1.5 rounded-sm text-left transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:bg-surface-secondary"
+                          >
+                            <Folder
+                              className="mt-0.5 h-5 w-5 shrink-0 text-content-secondary"
+                              aria-hidden
+                            />
+                            <span className="min-w-0">
+                              <span className="block whitespace-nowrap text-sm text-content">
+                                Add collection
+                              </span>
+                            </span>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void (async () => {
+                              await unsavePostFromMenu();
+                              setShowMenu(false);
+                            })();
+                          }}
+                          className="flex w-full items-start gap-3 px-3 py-1.5 rounded-sm text-left transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:bg-surface-secondary"
+                        >
+                          <BookmarkX
+                            className="mt-0.5 h-5 w-5 shrink-0 text-content-secondary"
+                            aria-hidden
+                          />
+                          <span className="min-w-0">
+                            <span className="block text-sm  text-content">
+                              Unsave post
+                            </span>
                           </span>
-                          
-                        </span>
-                      </button>
+                        </button>
+                      </>
                     ) : (
                       <button
                         type="button"
@@ -1237,6 +1336,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
               )}
             </ul>
           )}
+        </div>
         </div>
       </div>
 
@@ -1489,7 +1589,6 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         onUserClick={(userId) => router.push(`/user/${userId}`)}
         postId={post.id}
       />
-
       {/* Delete Confirmation Dialog */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -1524,6 +1623,28 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         isOpen={showReportConfirm}
         onClose={() => setShowReportConfirm(false)}
         onSubmitted={() => onReport?.(post.id)}
+      />
+
+      <SaveToCollectionDialog
+        open={showSaveDialog}
+        saving={savingPost}
+        onClose={() => setShowSaveDialog(false)}
+        onConfirm={async (collectionId) => {
+          await persistPostSaveToggle(collectionId);
+          setShowSaveDialog(false);
+        }}
+      />
+
+      <SaveToCollectionDialog
+        open={showAddCollectionDialog}
+        saving={savingPost}
+        mode="add"
+        onClose={() => setShowAddCollectionDialog(false)}
+        onCollectionCreated={onSavedCollectionCreated}
+        onConfirm={async (collectionId) => {
+          const added = await addPostToCollection(collectionId);
+          if (added) setShowAddCollectionDialog(false);
+        }}
       />
 
       {/* Image Viewer - Facebook style lightbox */}

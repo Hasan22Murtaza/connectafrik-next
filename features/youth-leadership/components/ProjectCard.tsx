@@ -120,7 +120,7 @@ export default function ProjectCard({
         href={`/youth-leadership/projects/${project.id}`}
         className={`block min-w-0 focus-visible:outline-none ${canManage ? 'pr-10' : ''}`}
       >
-        <h3 className="text-[0.98rem] font-semibold leading-snug tracking-tight text-content transition group-hover:text-primary">
+        <h3 className="text-[0.98rem] font-semibold leading-snug tracking-tight text-content">
           {project.title}
         </h3>
         {project.description ? (

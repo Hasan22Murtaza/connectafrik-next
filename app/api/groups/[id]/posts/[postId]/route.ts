@@ -4,6 +4,7 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { sanitizePostBackgroundId } from '@/features/social/constants/postBackgrounds'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
+import { resolvePostMediaType } from '@/shared/utils/postMediaType'
 type RouteContext = { params: Promise<{ id: string; postId: string }> }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
@@ -41,6 +42,29 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (Object.keys(updates).length === 0) {
       return errorResponse('No valid fields to update', 400)
     }
+
+    const { data: existingPost } = await supabase
+      .from('group_posts')
+      .select('title, content, media_urls, media_type')
+      .eq('id', postId)
+      .eq('author_id', user.id)
+      .maybeSingle()
+
+    if (!existingPost) {
+      return errorResponse('Post not found or you are not the author', 404)
+    }
+
+    const mergedUrls = Array.isArray(updates.media_urls)
+      ? (updates.media_urls as string[])
+      : Array.isArray(existingPost.media_urls)
+        ? existingPost.media_urls
+        : []
+    updates.media_type = resolvePostMediaType({
+      mediaUrls: mergedUrls,
+      content: typeof updates.content === 'string' ? updates.content : existingPost.content,
+      extraText: typeof updates.title === 'string' ? updates.title : existingPost.title,
+      previousType: typeof body.media_type === 'string' ? body.media_type : existingPost.media_type,
+    })
 
     const { data: post, error } = await supabase
       .from('group_posts')

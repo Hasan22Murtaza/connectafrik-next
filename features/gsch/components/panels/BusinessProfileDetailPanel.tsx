@@ -130,7 +130,7 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
     (item.industry_sectors?.length ?? 0) > 0
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <GschDetailHeader
         backHref="/global-hub/business"
         backLabel="Back to business"
@@ -151,7 +151,7 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
         <section className={item.description ? 'border-t border-border/60 pt-6' : undefined}>
           <h3 className={GSCH_SECTION_TITLE}>Trade focus</h3>
           {hasTradeTags ? (
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {item.seeking?.length > 0 ? (
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
@@ -197,7 +197,7 @@ export default function BusinessProfileDetailPanel({ id }: { id: string }) {
             </div>
           ) : null}
 
-          <dl className="mt-5 grid gap-4 border-t border-border/60 pt-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-5 grid gap-4 border-t border-border-subtle pt-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
             <div>
               <dt className="text-xs font-medium uppercase tracking-wide text-content-tertiary">
                 Website

@@ -39,15 +39,15 @@ export default function CityCard({
           <img
             src={coverUrl}
             alt=""
-            className="mb-3 h-28 w-full rounded-xl object-cover"
+            className="mb-4 h-32 w-full rounded-xl object-cover sm:h-36"
             onError={() => setCoverFailed(true)}
           />
         ) : (
-          <div className="mb-3 flex h-28 items-center justify-center rounded-xl bg-primary/10">
+          <div className="mb-4 flex h-32 items-center justify-center rounded-xl bg-primary/10 sm:h-36">
             <MapPin className="h-7 w-7 text-primary" aria-hidden />
           </div>
         )}
-        <h3 className="text-[0.98rem] font-semibold leading-snug tracking-tight text-content transition hover:text-primary">
+        <h3 className="break-words text-base font-semibold leading-snug tracking-tight text-content transition-colors hover:text-primary">
           {city.name}
         </h3>
         {location ? (
@@ -78,7 +78,7 @@ export default function CityCard({
       </Link>
 
       {onToggleFollow ? (
-        <div className="mt-4 border-t border-border pt-3">
+        <div className="mt-4 border-t border-border pt-4">
           <button
             type="button"
             className={

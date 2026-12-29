@@ -12,6 +12,7 @@ import { POST_SELECT, formatPostsForClient } from '../format-posts-response'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
 import { isPostCategory } from '@/shared/constants/postCategories'
+import { resolvePostMediaType } from '@/shared/utils/postMediaType'
 type RouteContext = { params: Promise<{ id: string }> }
 
 export async function GET(request: NextRequest, context: RouteContext) {
@@ -151,6 +152,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       }
     }
     const mergedUrls = updates.media_urls !== undefined ? updates.media_urls : (existing.media_urls || [])
+    const mergedContent = updates.content !== undefined ? updates.content : existing.content
+    if (
+      updates.media_urls !== undefined ||
+      updates.media_type !== undefined ||
+      updates.content !== undefined
+    ) {
+      updates.media_type = resolvePostMediaType({
+        mediaUrls: Array.isArray(mergedUrls) ? mergedUrls : [],
+        content: typeof mergedContent === 'string' ? mergedContent : existing.content,
+        previousType: updates.media_type !== undefined ? updates.media_type : existing.media_type,
+      })
+    }
     const mergedType = updates.media_type !== undefined ? updates.media_type : (existing.media_type || 'none')
     const effectiveHasMedia =
       (Array.isArray(mergedUrls) && mergedUrls.length > 0) ||

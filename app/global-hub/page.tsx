@@ -7,7 +7,7 @@ export default function GlobalHubHomePage() {
   return (
     <GschPageShell
       title="Global Partnership Dashboard"
-      subtitle="Overview of sister-city partnerships, verified organizations, investment opportunities, and international collaboration."
+      subtitle="Overview of sister city partnerships, verified organizations, investment opportunities, and international collaboration."
     >
       <HomePanel />
     </GschPageShell>

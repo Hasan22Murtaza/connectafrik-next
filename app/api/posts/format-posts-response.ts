@@ -9,19 +9,22 @@ import {
 import { getRelationships } from '@/lib/privacy/access'
 import { sanitizePostFeeling } from '@/features/social/utils/postFeeling'
 import { loadTaggedUsersByPostIds } from '@/features/social/utils/postTaggedUsers'
-import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
+import { resolvePostMediaType } from '@/shared/utils/postMediaType'
 
 const LATEST_COMMENTS_PREVIEW = 3
 const MAX_REACTION_PREVIEW_USERS = 3
 
 function resolveMediaTypeAfterFilter(
   urls: string[],
-  previousType: string | null | undefined
+  previousType: string | null | undefined,
+  content?: string | null
 ): string {
-  if (urls.length === 0) return previousType === 'none' || !previousType ? 'none' : 'none'
-  if (urls.some((url) => isVideoMediaUrl(url))) return 'video'
-  return 'image'
+  return resolvePostMediaType({
+    mediaUrls: urls,
+    content,
+    previousType,
+  })
 }
 
 const COMMENT_PREVIEW_SELECT = `
@@ -166,7 +169,7 @@ function mapEmbeddedRepostPost(row: any) {
     content: row.content,
     category: row.category,
     media_urls: mediaUrls,
-    media_type: resolveMediaTypeAfterFilter(mediaUrls, row.media_type),
+    media_type: resolveMediaTypeAfterFilter(mediaUrls, row.media_type, row.content),
     background_id: row.background_id ?? null,
     location: row.location,
     feeling: sanitizePostFeeling(row.feeling),
@@ -484,7 +487,7 @@ export async function formatPostsForClient(
       visibility,
       background_id: post.background_id ?? null,
       media_urls: mediaUrls,
-      media_type: resolveMediaTypeAfterFilter(mediaUrls, post.media_type),
+      media_type: resolveMediaTypeAfterFilter(mediaUrls, post.media_type, post.content),
       likes_count: post.likes_count,
       comments_count: realCommentCount,
       comments: latestCommentsByPostId.get(post.id) ?? [],

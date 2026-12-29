@@ -82,7 +82,7 @@ export default function SectorsPanel({
 
   if (authLoading || loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5 sm:space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <GschSkeleton variant="block" className="h-10 w-full" />
           <GschSkeleton variant="block" className="h-10 w-full" />
@@ -110,7 +110,7 @@ export default function SectorsPanel({
     subSectors.find((s) => s.slug === selectedSubSlug) || null
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="gsch-sector-select" className={GSCH_LABEL}>
@@ -133,7 +133,7 @@ export default function SectorsPanel({
 
         <div>
           <label htmlFor="gsch-sub-sector-select" className={GSCH_LABEL}>
-            Sub-industry
+            Sub industry
           </label>
           <select
             id="gsch-sub-sector-select"
@@ -144,7 +144,7 @@ export default function SectorsPanel({
             data-tour="gsch-sub-sector-dropdown"
           >
             <option value="">
-              {subSectors.length === 0 ? 'No sub-industries' : 'All sub-industries'}
+              {subSectors.length === 0 ? 'No sub industries' : 'All sub industries'}
             </option>
             {subSectors.map((sub) => (
               <option key={sub.id} value={sub.slug}>

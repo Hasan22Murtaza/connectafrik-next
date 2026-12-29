@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { attachHlsPlayback, isHlsUrl } from '@/shared/lib/cdnHls'
 
 /**
@@ -19,6 +19,9 @@ export function useCdnHlsVideo(
 ) {
   const enabled = options?.enabled !== false
   const autoPlay = options?.autoPlay === true
+  const networkRetryLimit = options?.networkRetryLimit
+  const onFatalErrorRef = useRef(options?.onFatalError)
+  onFatalErrorRef.current = options?.onFatalError
 
   useEffect(() => {
     const video = videoRef.current
@@ -29,8 +32,8 @@ export function useCdnHlsVideo(
 
     return attachHlsPlayback(video, src, {
       autoPlay,
-      onFatalError: options?.onFatalError,
-      networkRetryLimit: options?.networkRetryLimit,
+      onFatalError: (error) => onFatalErrorRef.current?.(error),
+      networkRetryLimit,
     })
-  }, [videoRef, src, enabled, autoPlay, options?.onFatalError, options?.networkRetryLimit])
+  }, [videoRef, src, enabled, autoPlay, networkRetryLimit])
 }

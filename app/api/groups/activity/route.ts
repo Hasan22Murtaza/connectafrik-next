@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server'
 import { getAuthenticatedUser } from '@/lib/supabase-server'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { attachGroupPostShares } from '@/lib/groups/groupPostShares'
+import { attachGroupPostSavedFlag, loadGroupPostSavedIds } from '@/lib/saved/groupPostSaves'
+import { resolvePostMediaType } from '@/shared/utils/postMediaType'
 
 export async function GET(request: NextRequest) {
   try {
@@ -116,7 +118,12 @@ export async function GET(request: NextRequest) {
     }
 
     const postsWithShares = await attachGroupPostShares(supabase, postsData)
-    const data = postsWithShares.map((post: any) => {
+    const savedIds = await loadGroupPostSavedIds(
+      supabase,
+      user.id,
+      postsWithShares.map((post: any) => post.id as string)
+    )
+    const data = attachGroupPostSavedFlag(postsWithShares.map((post: any) => {
       const realCommentCount =
         Array.isArray(post.group_post_comments) && post.group_post_comments.length > 0
           ? post.group_post_comments[0].count
@@ -139,8 +146,14 @@ export async function GET(request: NextRequest) {
         isLiked: reactedPostIds.has(post.id),
         reactions: reactionGroupsArray,
         reactions_total_count: postReactions?.totalCount ?? 0,
+        media_type: resolvePostMediaType({
+          mediaUrls: Array.isArray(post.media_urls) ? post.media_urls : [],
+          content: post.content,
+          extraText: post.title,
+          previousType: post.media_type,
+        }),
       }
-    })
+    }), savedIds)
 
     return jsonResponse({ data, page, pageSize: limit, hasMore: postsData.length === limit })
   } catch (error: any) {

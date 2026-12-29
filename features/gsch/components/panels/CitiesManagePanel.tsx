@@ -12,7 +12,6 @@ import GschFiltersButton, {
   countActiveFilters,
 } from '@/features/gsch/components/GschFiltersButton'
 import GschHubTabs from '@/features/gsch/components/GschHubTabs'
-import GschSectionHeader from '@/features/gsch/components/GschSectionHeader'
 import GschSkeleton from '@/features/gsch/components/GschSkeleton'
 import GschWorldMap from '@/features/gsch/components/GschWorldMap'
 import {
@@ -33,7 +32,6 @@ import GschPlaceAutocomplete, {
 } from '@/features/gsch/components/GschPlaceAutocomplete'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
-  GSCH_COUNT_BADGE,
   GSCH_FIELD,
   GSCH_LABEL,
 } from '@/features/gsch/constants/styles'
@@ -275,7 +273,7 @@ export default function CitiesManagePanel() {
   }
 
   if (authLoading || loading) {
-    return <GschSkeleton variant="table" />
+    return <GschSkeleton variant="table" showToolbar />
   }
 
   if (!user) {
@@ -288,9 +286,9 @@ export default function CitiesManagePanel() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {dialog}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <GschHubTabs
           tabs={[
             { id: 'list', label: 'Directory' },
@@ -300,20 +298,20 @@ export default function CitiesManagePanel() {
           onChange={(id) => setView(id as 'list' | 'map')}
           aria-label="City views"
         />
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          className="btn-primary text-sm"
-          data-tour="gsch-primary-cta"
-          onClick={openCreate}
-        >
-          New city profile
-        </button>
-        <GschFiltersButton
-          activeCount={activeFilterCount}
-          onClick={() => setFiltersOpen(true)}
-        />
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            className="btn-primary text-sm"
+            data-tour="gsch-primary-cta"
+            onClick={openCreate}
+          >
+            New city profile
+          </button>
+          <GschFiltersButton
+            activeCount={activeFilterCount}
+            onClick={() => setFiltersOpen(true)}
+          />
+        </div>
       </div>
 
       <GschFilterDrawer
@@ -384,9 +382,9 @@ export default function CitiesManagePanel() {
           </>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-city-org" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-org" className={GSCH_LABEL}>
               Organization
             </label>
             <select
@@ -416,7 +414,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-city-country" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-country" className={GSCH_LABEL}>
               Country
             </label>
             <input
@@ -429,7 +427,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-city-continent" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-continent" className={GSCH_LABEL}>
               Continent
             </label>
             <select
@@ -447,7 +445,7 @@ export default function CitiesManagePanel() {
             </select>
           </div>
           <div>
-            <label htmlFor="gsch-city-state" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-state" className={GSCH_LABEL}>
               State / province
             </label>
             <input
@@ -460,7 +458,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-city-pop" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-pop" className={GSCH_LABEL}>
               Population
             </label>
             <input
@@ -472,7 +470,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-city-web" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-web" className={GSCH_LABEL}>
               Official website
             </label>
             <input
@@ -483,7 +481,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-city-desc" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-desc" className={GSCH_LABEL}>
               Description
             </label>
             <textarea
@@ -494,7 +492,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div>
-            <label htmlFor="gsch-city-mayor" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-mayor" className={GSCH_LABEL}>
               Mayor / leader name
             </label>
             <input
@@ -516,7 +514,7 @@ export default function CitiesManagePanel() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="gsch-city-collab" className="mb-1 block text-sm font-medium text-content">
+            <label htmlFor="gsch-city-collab" className={GSCH_LABEL}>
               Collaboration interests
             </label>
             <input
@@ -551,10 +549,6 @@ export default function CitiesManagePanel() {
         />
       ) : (
         <>
-          <GschSectionHeader
-            title="City profiles"
-            badge={<span className={GSCH_COUNT_BADGE}>{cities.length}</span>}
-          />
           {view === 'map' ? (
             <GschWorldMap cities={cities} autoLoadConnections />
           ) : (

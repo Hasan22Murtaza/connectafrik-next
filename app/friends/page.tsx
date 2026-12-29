@@ -10,11 +10,11 @@ import {
   useShimmerCount,
 } from "@/shared/components/ui/ShimmerLoaders";
 import { Friend, FriendRequest } from "@/shared/types";
-import FriendsSidebar, { type FriendsSection } from "@/features/social/components/FriendsSidebar";
 import FriendProfileCard from "@/features/social/components/FriendProfileCard";
 import UserAvatar from "@/shared/components/ui/UserAvatar";
 import { friendRequestService } from "@/features/social/services/friendRequestService";
 import { useConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
+import { useFriendsSidebarRequestCount } from "@/features/social/components/FriendsSidebar";
 import {
   Cake,
   ChevronDown,
@@ -84,9 +84,14 @@ function formatCountdown(target: Date, now: Date) {
   return { months, days, hours, minutes, seconds };
 }
 
-type Section = FriendsSection;
+type Section = "home" | "requests" | "suggestions" | "all" | "birthdays";
 type RequestsView = "received" | "pending";
 const FRIENDS_SECTIONS: Section[] = ["home", "requests", "suggestions", "all", "birthdays"];
+
+function parseFriendsSection(tab: string | null): Section | null {
+  if (tab && FRIENDS_SECTIONS.includes(tab as Section)) return tab as Section;
+  return null;
+}
 
 type MutualFriendPreview = {
   user_id: string;
@@ -129,11 +134,6 @@ type FriendSuggestion = {
     avatar_url: string | null;
   }>;
 };
-
-function parseFriendsSection(tab: string | null): Section | null {
-  if (tab && FRIENDS_SECTIONS.includes(tab as Section)) return tab as Section
-  return null
-}
 
 function RequestsViewTabs({
   view,
@@ -365,6 +365,11 @@ const FriendsPageContent: React.FC = () => {
   const birthdaySentinelRef = useRef<HTMLDivElement>(null);
   const shimmerCount = useShimmerCount();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const { setRequestCount } = useFriendsSidebarRequestCount();
+
+  useEffect(() => {
+    setRequestCount(requests.length);
+  }, [requests.length, setRequestCount]);
 
   // Categories for Birthdays tab (data loaded from /api/friends/birthdays when tab is opened)
   const birthdayFriends = useMemo(() => {
@@ -447,8 +452,7 @@ const FriendsPageContent: React.FC = () => {
 
   const selectSection = (section: Section) => {
     setActiveSection(section);
-    const next = `/friends?tab=${section}`;
-    router.replace(next, { scroll: false });
+    router.replace(`/friends?tab=${section}`, { scroll: false });
   };
 
   useEffect(() => {
@@ -787,19 +791,7 @@ const FriendsPageContent: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen sm:p-0 p-2">
-      <div className="flex gap-4 sm:pb-0 pb-18 md:min-h-[calc(100dvh-4rem)]">
-        {/* Left Sidebar */}
-        <aside className="fixed top-[55px] hidden h-[calc(100dvh-73px)]  shrink-0 self-start overflow-y-auto  bg-background  md:block">
-          <FriendsSidebar
-            activeSection={activeSection}
-            requestCount={requests.length}
-            onSectionSelect={selectSection}
-          />
-        </aside>
-
-        {/* Main Content */}
-        <div className="flex-1 max-w-full py-3 sm:py-6 pr-4 md:ml-64">
+    <>
           <div className="flex gap-2 sm:hidden overflow-x-auto w-full pb-5  scrollbar-hide">
             {/* We use inline-flex + min-w-fit to prevent shrinking */}
             <button
@@ -1359,8 +1351,6 @@ const FriendsPageContent: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
-      </div>
       {countdownFriend && countdown && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
@@ -1423,26 +1413,14 @@ const FriendsPageContent: React.FC = () => {
         </div>
       )}
       {confirmDialog}
-    </div>
+    </>
   );
 };
 
 function FriendsPageFallback() {
   return (
-    <div className="min-h-screen px-4">
-      <div className="flex gap-6">
-        <aside className="sticky top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start border-r border-border-subtle bg-background px-3 py-4 md:block">
-          <div className="mb-6 h-7 w-24 animate-pulse rounded bg-surface-tertiary" />
-          <div className="space-y-4">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-10 animate-pulse rounded-lg bg-surface-tertiary" />
-            ))}
-          </div>
-        </aside>
-        <div className="flex-1 max-w-full py-3 sm:py-6 px-4">
-          <FriendProfileCardsShimmer count={8} />
-        </div>
-      </div>
+    <div className="py-3">
+      <FriendProfileCardsShimmer count={8} />
     </div>
   );
 }

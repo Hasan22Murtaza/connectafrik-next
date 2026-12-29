@@ -22,7 +22,7 @@ const mockAds: AdData[] = [
   {
     id: '1',
     title: 'Build your own AI Agent!',
-    description: 'Launch custom AI assistants in minutes with ODIN\'s no-code agent builder.',
+    description: 'Launch custom AI assistants in minutes with ODIN\'s no code agent builder.',
     imageUrl: '/assets/images/odin.png',
     clickUrl: 'https://getodin.ai/',
     advertiser: 'ODIN',
@@ -93,39 +93,26 @@ const Advertisement: React.FC<AdProps> = ({ type, placement, className = '' }) =
   if (type === 'banner') {
     return (
       <div
-        className={`bg-gradient-to-br from-[#F97316]/40 via-[#149941]/40 to-[#0B7FB0]/30 px-3 py-4 text-white sm:px-6 ${className} group`}
+        className={`bg-gradient-to-br from-[#F97316]/40 via-[#149941]/40 to-[#0B7FB0]/30 px-3 py-2 text-white sm:px-4 ${className} group`}
       >
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2 sm:space-x-4 flex-wrap gap-2 justify-between w-full">
-            <div className="flex items-center justify-between w-full gap-2">
-              <span className="text-xs uppercase bg-white/25 backdrop-blur-sm px-3 py-1 rounded-full font-semibold tracking-wide  transition-colors">
-                Sponsored
-              </span>
-              <button
-                onClick={handleAdClose}
-                aria-label="Close ad"
-                className="text-white/70 hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="max-w-[270px] w-full">
-              <h3 className="font-semibold text-lg  transition-colors ">
-                {ad.title}
-              </h3>
-              <p className="hidden md:block text-white/80 text-sm mt-1  transition-colors ">
-                {ad.description}
-              </p>
-            </div>
-            <button
-              onClick={handleAdClick}
-              className="cursor-pointer rounded-md bg-white px-5 py-2 text-sm font-semibold text-primary-600 transition-colors hover:bg-gray-100"
-            >
-              {ad.cta}
-            </button>
-
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-sm font-semibold sm:text-base">{ad.title}</h3>
+            <p className="truncate text-xs text-white/80 sm:text-sm">{ad.description}</p>
           </div>
-
+          <button
+            onClick={handleAdClick}
+            className="shrink-0 cursor-pointer rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-primary-600 transition-colors hover:bg-gray-100 sm:px-4"
+          >
+            {ad.cta}
+          </button>
+          <button
+            onClick={handleAdClose}
+            aria-label="Close ad"
+            className="shrink-0 cursor-pointer text-white/70 transition-colors hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       </div>
     );

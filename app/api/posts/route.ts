@@ -17,6 +17,7 @@ import type { PostVisibility } from '@/shared/types'
 import { isPostCategory, normalizePostCategory } from '@/shared/constants/postCategories'
 import { isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import { filterToStreamVideosOnly } from '@/shared/lib/streamMediaFilter'
+import { isTextLikeMediaType, resolvePostMediaType } from '@/shared/utils/postMediaType'
 const PAGE_SIZE = 10
 
 /** Fisher–Yates shuffle so each request can return posts in a different order. */
@@ -120,8 +121,12 @@ export async function POST(request: NextRequest) {
         400
       )
     }
-    const mt = (media_type || (urls.length > 0 ? (urls.some(isVideoMediaUrl) ? 'video' : 'image') : 'none')) as string
-    if (mt === 'video' && !urls.some(isVideoMediaUrl)) {
+    const mt = resolvePostMediaType({
+      mediaUrls: urls,
+      content,
+      previousType: media_type,
+    })
+    if ((media_type === 'video' || mt === 'video') && !urls.some(isVideoMediaUrl)) {
       return errorResponse('video media_type requires a Bunny Stream video URL', 400)
     }
     const trimmedContent = typeof content === 'string' ? content.trim() : ''
@@ -141,7 +146,7 @@ export async function POST(request: NextRequest) {
       return errorResponse('Invalid category', 400)
     }
 
-    const isTextOnly = urls.length === 0 && mt === 'none'
+    const isTextOnly = urls.length === 0 && isTextLikeMediaType(mt)
     const resolvedBackgroundId = isTextOnly ? sanitizePostBackgroundId(background_id) : null
 
     let resolvedVisibility: PostVisibility = normalizePostVisibility(visibility)

@@ -322,6 +322,7 @@ const GroupDetailPage: React.FC = () => {
     content: string
     post_type: 'discussion' | 'goal_update' | 'announcement' | 'event' | 'resource'
     media_urls?: string[]
+    media_type?: string
     background_id?: string | null
     link_preview?: import('@/shared/utils/linkPreview').StoredLinkPreview | null
   }) => {
@@ -445,7 +446,7 @@ const GroupDetailPage: React.FC = () => {
     return (
       <div className="min-h-screen w-full min-w-0">
         {/* Keep Groups Sidebar visible while group page loads */}
-        <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto bg-background px-4 py-4 md:block">
+        <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto border-r border-border-subtle bg-background px-4 py-4 md:block">
           <GroupsSidebar
             view="group-detail"
             onViewChange={(nextView) =>
@@ -516,7 +517,7 @@ const GroupDetailPage: React.FC = () => {
   return (
     <div className="min-h-screen  w-full min-w-0">
 
-      <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto bg-background px-4 py-4 md:block">
+      <aside className="fixed top-[73px] hidden h-[calc(100dvh-73px)] w-64 shrink-0 self-start overflow-y-auto border-r border-border-subtle bg-background px-4 py-4 md:block">
         <GroupsSidebar
           view="group-detail"
           onViewChange={(nextView) =>

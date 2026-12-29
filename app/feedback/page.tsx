@@ -174,7 +174,7 @@ export default function FeedbackPage() {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-8"
+          className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5  dark:border-slate-800 dark:bg-slate-950 sm:p-8"
         >
           <div>
             <label

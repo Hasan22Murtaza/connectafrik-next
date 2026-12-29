@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { MoreHorizontal, Trash2, Edit, EyeOff, Eye, Ban, Flag, CheckCircle } from '@/shared/icons'
+import { MoreHorizontal, Trash2, Edit, EyeOff, Eye, Ban, Flag, CheckCircle, Bookmark, BookmarkX, Folder } from '@/shared/icons'
 import { formatDistanceToNow } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
@@ -16,12 +16,14 @@ import { getPostBackgroundPreset } from '@/features/social/constants/postBackgro
 import { canModerateGroupContent, type GroupPostModerationAction } from '@/lib/groups/roles'
 import { POST_REPORT_REASON_OPTIONS, type PostReportReason } from '@/lib/reports/types'
 import { apiClient } from '@/lib/api-client'
+import { supabase } from '@/lib/supabase'
 import UserAvatar from '@/shared/components/ui/UserAvatar'
 import toast from 'react-hot-toast'
 import { isBunnyStreamVideoUrl, isImageMediaUrl, isVideoMediaUrl } from '@/shared/lib/mediaUrl'
 import CdnVideoPlayer from '@/shared/components/ui/CdnVideoPlayer'
 import PostLinkPreview from '@/features/social/components/PostLinkPreview'
 import { displayTextForPreview, resolvePreviewUrl } from '@/shared/utils/linkPreview'
+import SaveToCollectionDialog from '@/features/social/components/SaveToCollectionDialog'
 
 function GroupSharedVideo({ src }: { src: string }) {
   return (
@@ -54,6 +56,11 @@ interface GroupPostCardProps {
   prefetchedTotalReactionCount?: number
   viewerRole?: string
   onModerate?: (action: GroupPostModerationAction) => void | Promise<void>
+  onSaveStateChange?: (postId: string, saved: boolean) => void
+  savedChipLabel?: string
+  savedCollectionName?: string | null
+  onSavedCollectionAdded?: (postId: string, collectionId: string, collectionName: string | null) => void
+  onSavedCollectionCreated?: (collection: { id: string; name: string; items_count?: number }) => void
 }
 
 const POST_TYPE_LABELS = {
@@ -215,17 +222,66 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   prefetchedTotalReactionCount,
   viewerRole,
   onModerate,
+  onSaveStateChange,
+  savedChipLabel,
+  savedCollectionName,
+  onSavedCollectionAdded,
+  onSavedCollectionCreated,
 }) => {
   const { user } = useAuth()
   const router = useRouter()
+  const authorId = post.author?.id || post.author_id
+  const canOpenAuthorProfile = Boolean(authorId && authorId !== 'unknown')
   const [showMenu, setShowMenu] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showReportModal, setShowReportModal] = useState(false)
   const [reportReason, setReportReason] = useState<PostReportReason>('spam_or_misleading')
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [commentsCount, setCommentsCount] = useState(post.comments_count)
+  const [postSaved, setPostSaved] = useState(Boolean(post.is_saved))
+  const [showSaveDialog, setShowSaveDialog] = useState(false)
+  const [showAddCollectionDialog, setShowAddCollectionDialog] = useState(false)
+  const [savingPost, setSavingPost] = useState(false)
+  const [collectionName, setCollectionName] = useState<string | null>(savedCollectionName ?? null)
   const postOptionsMenuId = React.useId()
   const menuRef = React.useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setCommentsCount(post.comments_count)
+  }, [post.id, post.comments_count])
+
+  useEffect(() => {
+    setPostSaved(Boolean(post.is_saved))
+  }, [post.id, post.is_saved])
+
+  useEffect(() => {
+    setCollectionName(savedCollectionName ?? null)
+  }, [post.id, savedCollectionName])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`group-post-comments-count:${post.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'group_posts',
+          filter: `id=eq.${post.id}`,
+        },
+        (payload) => {
+          if (typeof payload.new.comments_count === 'number') {
+            setCommentsCount(payload.new.comments_count)
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [post.id])
 
   // Fetch reactions with user data
   const {
@@ -236,6 +292,12 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   })
 
   const isAuthor = user?.id === post.author_id
+
+  const openAuthorProfile = () => {
+    if (canOpenAuthorProfile) {
+      router.push(`/user/${encodeURIComponent(authorId)}`)
+    }
+  }
 
   const isSharedPost = Boolean(post.shared_post_id || post.shared_group_post_id)
   const shareContentPrefix = 'Shared post\n\n'
@@ -292,7 +354,70 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const isRejected = post.moderation_status === 'rejected'
   const engagementLocked = Boolean(post.is_restricted || isPending || isRejected)
   const canReport = Boolean(user && !isAuthor)
-  const showMenuButton = Boolean((isAuthor && (onEdit || onDelete)) || (canModerate && onModerate) || canReport)
+  const canSave = Boolean(user && !isAuthor)
+  const showMenuButton = Boolean((isAuthor && (onEdit || onDelete)) || (canModerate && onModerate) || canReport || canSave)
+
+  const persistGroupPostSave = async (collectionId?: string | null) => {
+    if (!user) {
+      toast.error('Please sign in to continue')
+      return
+    }
+    if (isAuthor) {
+      toast.success('This is your post')
+      return
+    }
+    try {
+      setSavingPost(true)
+      const { saved } = await apiClient.post<{ saved: boolean }>(
+        `/api/groups/${post.group_id}/posts/${post.id}/save`,
+        collectionId ? { collection_id: collectionId } : undefined
+      )
+      setPostSaved(saved)
+      onSaveStateChange?.(post.id, saved)
+      toast.success(saved ? 'Post saved' : 'Removed from saved')
+    } catch {
+      toast.error('Could not update saved posts')
+    } finally {
+      setSavingPost(false)
+    }
+  }
+
+  const canAddCollection = Boolean(postSaved && savedChipLabel && !collectionName)
+
+  const openAddCollection = () => {
+    if (!user) {
+      toast.error('Please sign in to continue')
+      return
+    }
+    setShowMenu(false)
+    setShowAddCollectionDialog(true)
+  }
+
+  const addPostToCollection = async (collectionId: string | null) => {
+    if (!collectionId) {
+      toast.error('Choose a collection')
+      return false
+    }
+    try {
+      setSavingPost(true)
+      const res = await apiClient.patch<{ saved: boolean; collection_id: string | null }>(
+        `/api/groups/${post.group_id}/posts/${post.id}/save`,
+        { collection_id: collectionId }
+      )
+      if (res.collection_id !== collectionId) {
+        toast.error('Could not add post to collection')
+        return false
+      }
+      onSavedCollectionAdded?.(post.id, collectionId, null)
+      toast.success('Added to collection')
+      return true
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not add post to collection')
+      return false
+    } finally {
+      setSavingPost(false)
+    }
+  }
 
   const handleModerate = async (action: GroupPostModerationAction) => {
     setShowMenu(false)
@@ -352,7 +477,13 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-start gap-3 flex-1">
           {/* Avatar */}
-          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
+          <button
+            type="button"
+            onClick={openAuthorProfile}
+            disabled={!canOpenAuthorProfile}
+            aria-label={`View ${post.author?.full_name || post.author?.username || 'author'}'s profile`}
+            className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 cursor-pointer hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-default"
+          >
             {post.author?.avatar_url ? (
               <img
                 src={post.author.avatar_url}
@@ -364,13 +495,20 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 {(post.author?.full_name || post.author?.username || 'U')[0].toUpperCase()}
               </span>
             )}
-          </div>
+          </button>
 
           {/* Author Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h4 className="font-semibold text-gray-900 !no-underline">
-                {post.author?.full_name || post.author?.username || 'Unknown'}
+                <button
+                  type="button"
+                  onClick={openAuthorProfile}
+                  disabled={!canOpenAuthorProfile}
+                  className="cursor-pointer text-left hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-default"
+                >
+                  {post.author?.full_name || post.author?.username || 'Unknown'}
+                </button>
               </h4>
               {post.is_pinned && (
                 <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">Pinned</span>
@@ -402,6 +540,21 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           </div>
         </div>
 
+        <div className="flex shrink-0 items-start gap-1.5">
+          {savedChipLabel ? (
+            <div className="mt-0.5 flex max-w-[min(100%,14rem)] flex-wrap items-center justify-end gap-1.5 sm:max-w-none">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                <Bookmark className="h-3.5 w-3.5" />
+                {savedChipLabel}
+              </span>
+              {collectionName ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
+                  <Folder className="h-3.5 w-3.5" />
+                  {collectionName}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         {/* Menu */}
         {showMenuButton && (
           <div className="relative flex-shrink-0" ref={menuRef}>
@@ -421,7 +574,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 id={postOptionsMenuId}
                 role="menu"
                 aria-label="Post actions"
-                className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,10rem)] list-none rounded-lg border border-border-subtle bg-surface p-1"
+                className="absolute right-0 top-full z-50 mt-1 m-0 w-[min(100vw-2rem,12rem)] list-none rounded-lg border border-border-subtle bg-surface p-1"
               >
                 {isAuthor && onEdit && (
                   <li role="none" className="list-none">
@@ -503,6 +656,50 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     </li>
                   </>
                 )}
+                {canSave && (
+                  <li role="none" className="list-none">
+                    {postSaved ? (
+                      <>
+                        {canAddCollection ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={openAddCollection}
+                            className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                          >
+                            <Folder className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                            <span className="whitespace-nowrap text-sm text-gray-900">Add collection</span>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowMenu(false)
+                            void persistGroupPostSave()
+                          }}
+                          className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                        >
+                          <BookmarkX className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                          <span className="block text-sm text-gray-900">Unsave post</span>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setShowMenu(false)
+                          setShowSaveDialog(true)
+                        }}
+                        className="flex w-full items-start gap-3 px-3 py-1.5 rounded-md text-left transition-colors hover:bg-gray-100"
+                      >
+                        <Bookmark className="mt-0.5 h-5 w-5 shrink-0 text-gray-600" aria-hidden />
+                        <span className="block text-sm text-gray-900">Save post</span>
+                      </button>
+                    )}
+                  </li>
+                )}
                 {canReport && (
                   <li role="none" className={`list-none ${isAuthor && onEdit ? 'border-t border-gray-100' : ''}`}>
                     <button
@@ -546,6 +743,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* Content */}
@@ -632,7 +830,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       <PostEngagement
         reactionGroups={getReactionGroups()}
         totalReactionCount={prefetchedReactionGroups ? (prefetchedTotalReactionCount ?? 0) : reactions.totalCount}
-        commentsCount={post.comments_count}
+        commentsCount={commentsCount}
         sharesCount={post.shares_count ?? 0}
         onLike={(emoji) => onEmojiReaction
           ? onEmojiReaction(post.id, emoji || '👍')
@@ -674,6 +872,28 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           defaultCategory="general"
         />
       )}
+
+      <SaveToCollectionDialog
+        open={showSaveDialog}
+        saving={savingPost}
+        onClose={() => setShowSaveDialog(false)}
+        onConfirm={async (collectionId) => {
+          await persistGroupPostSave(collectionId)
+          setShowSaveDialog(false)
+        }}
+      />
+
+      <SaveToCollectionDialog
+        open={showAddCollectionDialog}
+        saving={savingPost}
+        mode="add"
+        onClose={() => setShowAddCollectionDialog(false)}
+        onCollectionCreated={onSavedCollectionCreated}
+        onConfirm={async (collectionId) => {
+          const added = await addPostToCollection(collectionId)
+          if (added) setShowAddCollectionDialog(false)
+        }}
+      />
 
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">

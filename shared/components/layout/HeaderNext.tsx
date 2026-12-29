@@ -251,7 +251,7 @@ const Header: React.FC<HeaderProps> = ({
                   >
                     <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
                     {unreadMessages > 0 && (
-                      <span className="absolute -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 sm:p-1 p-0.5 sm:text-xs text-[10px] font-medium text-white tabular-nums ">
+                      <span className="absolute -top-1  inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 sm:p-1 p-0.5 sm:text-xs text-[10px] font-medium text-white tabular-nums right-0">
                         {unreadMessages > 99 ? "99+" : unreadMessages}
                       </span>
                     )}
