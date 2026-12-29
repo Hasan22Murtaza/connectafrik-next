@@ -28,7 +28,7 @@ export function getNewLoginAlertEmailHtml(details: NewLoginAlertDetails): string
     ${emailHeadlineHtml(t(copy.headline, vars, true))}
     ${emailLeadHtml(t(copy.lead, vars, true))}
     ${SecurityAlertCard({
-      title: 'New sign-in detected',
+      title: 'New sign in detected',
       subtitle: escapeHtml(deviceLabel),
       variant: 'warn',
       detailsHtml:
