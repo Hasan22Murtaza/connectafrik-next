@@ -67,7 +67,7 @@ export default function UserAvatar({
           onError={() => setFailedImageUrl(url)}
         />
       ) : (
-        <span aria-hidden="true" className={textClassName}>
+        <span aria-hidden="true" className={textClassName} style={{ color: colors.foreground }}>
           {getInitials(name)}
         </span>
       )}

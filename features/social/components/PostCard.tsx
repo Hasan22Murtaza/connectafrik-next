@@ -169,7 +169,6 @@ interface PostCardProps {
   highlightCommentId?: string | null;
   onHide?: (postId: string) => void;
   onReport?: (postId: string) => void;
-  savedChipLabel?: string;
   savedCollectionName?: string | null;
   onSavedCollectionAdded?: (postId: string, collectionId: string, collectionName: string | null) => void;
   onSavedCollectionCreated?: (collection: { id: string; name: string; items_count?: number }) => void;
@@ -197,7 +196,6 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
   onReport,
   hideMedia = false,
   className = "",
-  savedChipLabel,
   savedCollectionName,
   onSavedCollectionAdded,
   onSavedCollectionCreated,
@@ -510,7 +508,7 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
     await persistPostSaveToggle();
   };
 
-  const canAddCollection = Boolean(postSaved && savedChipLabel && !collectionName);
+  const canAddCollection = Boolean(postSaved && onSavedCollectionAdded && !collectionName);
 
   const openAddCollection = () => {
     if (!requireSignedIn() || !user) return;
@@ -885,11 +883,11 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
             style={{ textDecoration: 'none' }}
           >
             <UserAvatar
-              name={post.author.full_name}
+              name={post.author.full_name || post.author.username}
               imageUrl={post.author.avatar_url}
               alt={`${post.author.full_name}'s avatar`}
               className="h-8 w-8 sm:h-10 sm:w-10 text-xs sm:text-sm"
-              textClassName="text-content-secondary font-medium"
+              textClassName="font-medium"
             />
             
             <div>
@@ -1050,20 +1048,6 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
         </div>
 
         <div className="flex shrink-0 items-start gap-1.5">
-          {savedChipLabel ? (
-            <div className="mt-0.5 flex max-w-[min(100%,14rem)] flex-wrap items-center justify-end gap-1.5 sm:max-w-none">
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                <Bookmark className="h-3.5 w-3.5" />
-                {savedChipLabel}
-              </span>
-              {collectionName ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
-                  <Folder className="h-3.5 w-3.5" />
-                  {collectionName}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
         <div className="relative flex-shrink-0" ref={menuRef}>
           <button
             type="button"
@@ -1425,11 +1409,11 @@ export const PostCard: React.FC<PostCardProps> = React.memo(({
               {post.reposted_post.author ? (
                 <div className="flex items-center gap-2 mb-2 min-w-0">
                   <UserAvatar
-                    name={post.reposted_post.author.full_name}
+                    name={post.reposted_post.author.full_name || post.reposted_post.author.username}
                     imageUrl={post.reposted_post.author.avatar_url}
                     alt={`${post.reposted_post.author.full_name}'s avatar`}
                     className="h-8 w-8 text-xs"
-                    textClassName="text-content-secondary font-medium"
+                    textClassName="font-medium"
                   />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-content">

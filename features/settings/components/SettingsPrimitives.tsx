@@ -6,7 +6,7 @@ import { Loader2, Save } from '@/shared/icons'
 type SettingsIcon = React.ComponentType<{ className?: string }>
 
 export const settingsInputClass =
-  'w-full min-h-12 px-4 rounded-[14px] border border-border  text-[15px] text-content placeholder:text-content-tertiary transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--interactive-focus-ring)] disabled:opacity-60'
+  'w-full min-h-12 px-4 rounded-[14px] border border-border bg-surface text-[15px] text-content placeholder:text-content-tertiary transition-[border-color,box-shadow,background-color] duration-200 hover:bg-surface focus:outline-none focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--interactive-focus-ring)] disabled:opacity-60'
 
 export const settingsLabelClass = 'block text-sm font-medium text-content mb-2'
 

@@ -23,7 +23,6 @@ import {
 } from '@/shared/icons'
 import type { PostCategory } from '@/shared/constants/postCategories'
 import type { GroupPost } from '@/shared/hooks/useGroupPosts'
-import { savedMediaTypeLabel } from '@/shared/utils/postMediaType'
 import { getReactionTypeFromEmoji } from '@/shared/utils/reactionUtils'
 import { useRouter } from 'next/navigation'
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
@@ -598,7 +597,6 @@ const SavedPage: React.FC = () => {
                         canComment={item.post.canComment}
                         canFollow={item.post.canFollow}
                         onSaveStateChange={handleSaveStateChange}
-                        savedChipLabel={savedMediaTypeLabel(item.media_type)}
                         savedCollectionName={item.collection_name}
                         onSavedCollectionAdded={(postId, collectionId) =>
                           void handleSavedCollectionAdded(postId, collectionId)
@@ -627,7 +625,6 @@ const SavedPage: React.FC = () => {
                           setShowCommentsFor((prev) => (prev === item.post.id ? null : item.post.id))
                         }
                         onSaveStateChange={handleSaveStateChange}
-                        savedChipLabel={savedMediaTypeLabel(item.media_type)}
                         savedCollectionName={item.collection_name}
                         onSavedCollectionAdded={(postId, collectionId) =>
                           void handleSavedCollectionAdded(postId, collectionId)
@@ -812,7 +809,7 @@ const CollectionRow: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+    className={`flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition-colors ${
       active ? 'bg-surface-tertiary text-content' : 'text-content hover:bg-surface-secondary'
     }`}
   >
@@ -885,7 +882,7 @@ const CreateCollectionDialog: React.FC<{
             placeholder="Collection name"
             maxLength={80}
             autoFocus
-            className="w-full rounded-xl border border-border bg-surface-input px-3 py-2.5 text-sm text-content outline-none focus:border-primary"
+            className="w-full rounded-xl border border-border  px-3 py-2.5 text-sm text-content outline-none focus:border-primary"
           />
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className="btn-secondary px-4 py-2 text-sm" onClick={onClose} disabled={saving}>

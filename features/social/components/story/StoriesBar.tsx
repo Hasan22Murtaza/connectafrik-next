@@ -353,7 +353,7 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
-        <div className="relative h-[160px] w-[90px] overflow-hidden rounded-[22px] transition-colors sm:h-[180px] sm:w-[112px]">
+        <div className="relative h-[170px] w-[90px] overflow-hidden rounded-[22px] transition-colors sm:h-[180px] sm:w-[112px]">
           <button onClick={onView} className="absolute inset-0 cursor-pointer">
             {isTextStory ? (
               extractStoryLink(latestStoryText) ? (
@@ -504,10 +504,10 @@ const CreateStoryCard: React.FC<CreateStoryCardProps> = React.memo(({ userStorie
 })
 CreateStoryCard.displayName = 'CreateStoryCard'
 const LoadingSkeleton: React.FC = React.memo(() => (
-  <div className="bg-surface rounded-xl ">
+  <div className="bg-surface rounded-[22px]">
     <div className="flex gap-1.5 sm:gap-2 overflow-hidden">
       {Array.from({ length: 5 }).map((_, index) => (
-        <div key={index} className="flex-shrink-0 w-[90px] sm:w-[112px] h-[160px] sm:h-[180px] bg-surface-tertiary rounded-xl animate-shimmer" />
+        <div key={index} className="flex-shrink-0 w-[90px] sm:w-[112px] h-[170px] sm:h-[180px] bg-surface-tertiary rounded-[22px] animate-shimmer" />
       ))}
     </div>
   </div>
@@ -793,7 +793,7 @@ const StoriesBar: React.FC = () => {
           />
           {storyCards}
           {stories.length === 0 && (
-            <div className="flex-shrink-0 w-[90px] sm:w-[112px] h-[160px] sm:h-[180px] bg-surface-secondary rounded-xl flex items-center justify-center border border-dashed border-border">
+            <div className="flex h-[170px] w-[90px] flex-shrink-0 items-center justify-center rounded-[22px] border border-dashed border-border bg-surface-secondary sm:h-[180px] sm:w-[112px]">
               <p className="text-content-tertiary text-[10px] sm:text-xs text-center px-2">No stories<br />to show</p>
             </div>
           )}

@@ -57,7 +57,6 @@ interface GroupPostCardProps {
   viewerRole?: string
   onModerate?: (action: GroupPostModerationAction) => void | Promise<void>
   onSaveStateChange?: (postId: string, saved: boolean) => void
-  savedChipLabel?: string
   savedCollectionName?: string | null
   onSavedCollectionAdded?: (postId: string, collectionId: string, collectionName: string | null) => void
   onSavedCollectionCreated?: (collection: { id: string; name: string; items_count?: number }) => void
@@ -223,7 +222,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   viewerRole,
   onModerate,
   onSaveStateChange,
-  savedChipLabel,
   savedCollectionName,
   onSavedCollectionAdded,
   onSavedCollectionCreated,
@@ -382,7 +380,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     }
   }
 
-  const canAddCollection = Boolean(postSaved && savedChipLabel && !collectionName)
+  const canAddCollection = Boolean(postSaved && onSavedCollectionAdded && !collectionName)
 
   const openAddCollection = () => {
     if (!user) {
@@ -482,19 +480,14 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
             onClick={openAuthorProfile}
             disabled={!canOpenAuthorProfile}
             aria-label={`View ${post.author?.full_name || post.author?.username || 'author'}'s profile`}
-            className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 cursor-pointer hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-default"
+            className="flex-shrink-0 cursor-pointer hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 disabled:cursor-default"
           >
-            {post.author?.avatar_url ? (
-              <img
-                src={post.author.avatar_url}
-                alt={post.author.full_name || post.author.username}
-                className="w-full h-full rounded-full object-cover"
-              />
-            ) : (
-              <span className="text-gray-500 font-semibold">
-                {(post.author?.full_name || post.author?.username || 'U')[0].toUpperCase()}
-              </span>
-            )}
+            <UserAvatar
+              name={post.author?.full_name || post.author?.username}
+              imageUrl={post.author?.avatar_url}
+              alt={post.author?.full_name || post.author?.username || 'User'}
+              className="h-10 w-10 text-sm"
+            />
           </button>
 
           {/* Author Info */}
@@ -541,20 +534,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
         </div>
 
         <div className="flex shrink-0 items-start gap-1.5">
-          {savedChipLabel ? (
-            <div className="mt-0.5 flex max-w-[min(100%,14rem)] flex-wrap items-center justify-end gap-1.5 sm:max-w-none">
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                <Bookmark className="h-3.5 w-3.5" />
-                {savedChipLabel}
-              </span>
-              {collectionName ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-medium text-content-secondary">
-                  <Folder className="h-3.5 w-3.5" />
-                  {collectionName}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
         {/* Menu */}
         {showMenuButton && (
           <div className="relative flex-shrink-0" ref={menuRef}>

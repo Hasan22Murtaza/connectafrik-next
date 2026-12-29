@@ -4,15 +4,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Image, Loader2, Trash2, User, X } from '@/shared/icons'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { useFileUpload } from '@/shared/hooks/useFileUpload'
-import { LocationSearch } from '@/shared/components/ui/LocationSearch'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
+import { SettingsLocationPicker } from './SettingsLocationPicker'
 import { profileLocationFromDb } from '@/shared/types/location'
 import toast from 'react-hot-toast'
 import {
   SettingsCard,
   SettingsPanelSkeleton,
   SettingsSaveBar,
-  SettingsSectionHeader,
   settingsInputClass,
   settingsLabelClass,
 } from './SettingsPrimitives'
@@ -319,7 +318,7 @@ export function ProfileSettingsPanel() {
                   ) : null}
                 </div>
 
-                <div className="min-w-0 pb-1 text-center sm:text-left">
+                <div className="min-w-0 pt-1.5 text-center sm:text-left">
                   <h3 className="truncate text-lg font-semibold tracking-tight text-content sm:text-xl">
                     {displayName}
                   </h3>
@@ -363,11 +362,7 @@ export function ProfileSettingsPanel() {
       </SettingsCard>
 
       <SettingsCard>
-        <SettingsSectionHeader
-          title="About you"
-          description="This is how people find and recognize you on CribsTalk."
-        />
-        <div className="space-y-5 px-4 py-5 sm:px-5">
+        <div className="space-y-5 px-4 pb-5 pt-6 sm:px-5 sm:pt-7">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
               <label className={settingsLabelClass} htmlFor="settings-username">
@@ -396,7 +391,7 @@ export function ProfileSettingsPanel() {
               />
             </div>
             <div className="md:col-span-2">
-              <LocationSearch
+              <SettingsLocationPicker
                 label="Location"
                 value={{
                   formattedAddress: form.formattedAddress,
@@ -417,8 +412,6 @@ export function ProfileSettingsPanel() {
                     country: loc.country,
                   }))
                 }
-                labelClassName={settingsLabelClass}
-                fieldClassName={`${settingsInputClass} pl-10`}
               />
             </div>
             <div>
