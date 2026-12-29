@@ -953,7 +953,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         }
         // A live call with only one person left is over - keep the remaining
         // client from sitting in an empty LiveKit room ("In call · 1").
-        if (identities.length === 1) {
+        // A held call stays open so a killed/restarted app can rejoin.
+        const { sessionHasHold } = await import('@/lib/call-media/call-hold')
+        if (identities.length === 1 && !sessionHasHold(row)) {
           const ended = await markSessionEnded(serviceClient, row, 'ended')
           return jsonResponse({ session: sanitizeCallSession(ended || row) })
         }

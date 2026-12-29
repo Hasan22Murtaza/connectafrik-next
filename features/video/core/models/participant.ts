@@ -11,6 +11,7 @@ export interface NormalizedParticipant {
   isActiveSpeaker: boolean;
   avatarUrl: string;
   handRaised?: boolean;
+  onHold?: boolean;
   connectionQuality?: ConnectionQuality;
   metadata?: Record<string, unknown>;
 }

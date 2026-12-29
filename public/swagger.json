@@ -5469,6 +5469,93 @@
         }
       }
     },
+    "/calls/{callId}": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Get call hold state for reconnect and app restart",
+        "operationId": "get_calls_callId",
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Each participant's hold flag"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Caller is not a participant"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/calls/{callId}/hold": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Hold or resume a LiveKit call",
+        "operationId": "post_calls_callId_hold",
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "onHold"
+                ],
+                "properties": {
+                  "onHold": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated hold state"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Caller is not a participant"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Call is not active"
+          }
+        }
+      }
+    },
     "/chat/threads/{threadId}/call-sessions": {
       "get": {
         "tags": [

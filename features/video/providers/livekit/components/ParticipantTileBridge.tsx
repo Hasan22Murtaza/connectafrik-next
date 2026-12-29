@@ -24,6 +24,7 @@ export function normalizeLiveKitParticipant(
       | 'isMicOn'
       | 'isCameraOn'
       | 'handRaised'
+      | 'onHold'
       | 'connectionQuality'
     >
   >,
@@ -54,6 +55,7 @@ export interface LiveKitParticipantTileBridgeProps {
   tileCount?: number;
   showNameLabel?: boolean;
   handRaised?: boolean;
+  onHold?: boolean;
   isHost?: boolean;
   onMute?: () => void;
 }
@@ -66,6 +68,7 @@ export function LiveKitParticipantTileBridge({
   tileCount = 1,
   showNameLabel = true,
   handRaised = false,
+  onHold = false,
   isHost = false,
   onMute,
 }: LiveKitParticipantTileBridgeProps) {
@@ -78,9 +81,10 @@ export function LiveKitParticipantTileBridge({
         isCameraOn: liveState.webcamOn,
         isActiveSpeaker: liveState.isActiveSpeaker && liveState.micOn,
         handRaised,
+        onHold,
         connectionQuality: liveState.connectionQuality,
       }),
-    [participant, isLocal, liveState, handRaised],
+    [participant, isLocal, liveState, handRaised, onHold],
   );
 
   const media = (
@@ -119,20 +123,29 @@ export function LiveKitConnectedCallHeader({
 /** Mute + network chrome for audio-only 1:1 (no video tile). */
 export function LiveKitParticipantStatusChrome({
   participant,
+  onHold = false,
 }: {
   participant: Participant;
+  onHold?: boolean;
 }) {
   const liveState = useLiveKitParticipantState(participant);
-  if (liveState.micOn) {
+  if (liveState.micOn && !onHold) {
     return null;
   }
 
   return (
     <div className="mt-3 flex items-center justify-center gap-2">
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-medium text-white shadow-md">
-        <MicOff className="h-3 w-3" aria-hidden />
-        Muted
-      </span>
+      {onHold ? (
+        <span className="inline-flex items-center rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-amber-950 shadow-md">
+          On hold
+        </span>
+      ) : null}
+      {!liveState.micOn ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-medium text-white shadow-md">
+          <MicOff className="h-3 w-3" aria-hidden />
+          Muted
+        </span>
+      ) : null}
     </div>
   );
 }

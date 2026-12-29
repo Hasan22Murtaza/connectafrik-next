@@ -46,6 +46,7 @@ import { CALL_SHELL_BG, callTitleFromNames } from '@/features/video/ui/callTheme
 import { useLiveKitCallEngagement } from '@/features/video/hooks/useCallEngagement';
 import { useCallMediaDevices } from '@/features/video/hooks/useCallMediaDevices';
 import { useKrispNoiseCancellation } from '@/features/video/hooks/useKrispNoiseCancellation';
+import { holdBannerText, useCallHold } from '@/features/video/hooks/useCallHold';
 import {
   LiveKitParticipantTileBridge,
   LiveKitConnectedCallHeader,
@@ -105,6 +106,19 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
     localParticipantInfo?.name || user?.user_metadata?.full_name || 'You',
     engagementActiveIds,
   );
+  const callHold = useCallHold({
+    room,
+    localParticipant: localParticipantInfo,
+    participants,
+    callId: (callIdHint || '').trim(),
+    enabled: isOpen,
+  });
+  const callHeldRef = useRef(false);
+  callHeldRef.current = callHold.held;
+  const holdBanner = holdBannerText({
+    held: callHold.held,
+    holderName: callHold.holderName,
+  });
 
   const callSessionDeviceFields = useMemo(() => {
     const id = getSessionIdFromAccessToken(session?.access_token ?? null);
@@ -369,6 +383,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
     remoteDisconnectTimerRef.current = setTimeout(async () => {
       remoteDisconnectTimerRef.current = null;
       if (!isMountedRef.current || callStatusRef.current !== 'connected') return;
+      if (callHeldRef.current) return;
       if (countRemoteParticipants() !== 0) return;
 
       const activeCallId = callIdRef.current || callIdHint || '';
@@ -614,6 +629,10 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
     const ensureCamera = () => {
       if (ensuredVideoPublishRef.current || !isMountedRef.current) return;
       ensuredVideoPublishRef.current = true;
+      if (callHeldRef.current) {
+        ensuredVideoPublishRef.current = false;
+        return;
+      }
       void localParticipantInfo.setCameraEnabled(true).catch(() => {
         ensuredVideoPublishRef.current = false;
       });
@@ -629,6 +648,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
   }, [room, effectiveCallType, localParticipantInfo]);
 
   const handleToggleMute = useCallback(async () => {
+    if (callHeldRef.current) return;
     await localParticipantInfo.setMicrophoneEnabled(isMuted);
   }, [isMuted, localParticipantInfo]);
 
@@ -651,6 +671,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
   );
 
   const handleToggleVideo = useCallback(async () => {
+    if (callHeldRef.current) return;
     const remoteCount = participants.filter(
       (p) => p.identity !== localParticipantInfo.identity,
     ).length;
@@ -1094,6 +1115,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
         showNameLabel={opts.showNameLabel}
         audioVolume={opts.audioVolume}
         handRaised={engagement.isHandRaised(participant.identity)}
+        onHold={callHold.participantOnHold(participant.identity, participant.attributes)}
         isHost={Boolean(sessionHostId && participant.identity === sessionHostId)}
         onMute={
           isCallHost && !opts.isLocal
@@ -1106,7 +1128,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
         }
       />
     ),
-    [engagement.isHandRaised, handleMuteParticipant, isCallHost, sessionHostId],
+    [callHold.participantOnHold, engagement.isHandRaised, handleMuteParticipant, isCallHost, sessionHostId],
   );
 
   const participantByIdentity = useMemo(() => {
@@ -1293,9 +1315,17 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
             RoomAudioRenderer renders every subscribed remote audio track
             regardless of what's on screen, so none of those layout decisions
             can affect who is audible. */}
-        <RoomAudioRenderer volume={audioVolume} />
+        <RoomAudioRenderer volume={callHold.held ? 0 : audioVolume} />
         <CallReactionOverlay reactions={engagement.liveReactions} />
         {isGroupCall ? <RaisedHandsBanner hands={engagement.raisedHands} /> : null}
+        {holdBanner && inCallUi ? (
+          <div className="pointer-events-none absolute inset-x-0 top-14 z-40 flex justify-center px-4">
+            <div className="rounded-full border border-amber-300/40 bg-amber-400/90 px-4 py-1.5 text-xs font-semibold text-amber-950 shadow-lg">
+              {holdBanner}
+            </div>
+          </div>
+        ) : null}
+
         {inCallUi ? (
           <LiveKitConnectedCallHeader
             participant={localParticipantInfo}
@@ -1504,6 +1534,13 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
           showConnectedGroupGallery={!!gridLayout && inCallUi}
           remoteMediaVisible={remoteMediaVisible}
           endToEndEncrypted={endToEndEncrypted}
+          extraPersonChrome={
+            callHold.held ? (
+              <div className="mt-3 inline-flex rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950">
+                On hold
+              </div>
+            ) : null
+          }
         />
 
         {callStatus === 'ringing' && !isIncoming && (
@@ -1591,6 +1628,7 @@ const LiveKitMeetingContainer: React.FC<MeetingContainerProps> = ({
             }
             isGroupCall={isGroupCall}
             handRaised={engagement.handRaised}
+            callHeld={callHold.held}
           />
         )}
 

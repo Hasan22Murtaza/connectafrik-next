@@ -45,6 +45,7 @@ interface CallControlsProps {
   onEndCall: () => void;
   onEndCallForAll?: () => void;
   networkIndicator?: React.ReactNode;
+  callHeld?: boolean;
 }
 
 const ctrlBtn =
@@ -75,6 +76,7 @@ const CallControls: React.FC<CallControlsProps> = ({
   onEndCallForAll,
   isGroupCall = false,
   handRaised = false,
+  callHeld = false,
 }) => {
   const screenShareDisabled = !!remoteScreenShareStream && !isScreenSharing;
   const cameraOn = callType === 'video' && isVideoEnabled;
@@ -132,7 +134,8 @@ const CallControls: React.FC<CallControlsProps> = ({
       >
         <button
           onClick={onToggleMute}
-          className={`${ctrlBtn} ${isMuted ? ctrlBtnOff : ctrlBtnActive}`}
+          disabled={callHeld}
+          className={`${ctrlBtn} ${isMuted ? ctrlBtnOff : ctrlBtnActive} ${callHeld ? 'opacity-50' : ''}`}
           title={isMuted ? 'Unmute' : 'Mute'}
           aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
         >
@@ -141,7 +144,8 @@ const CallControls: React.FC<CallControlsProps> = ({
 
         <button
           onClick={onToggleVideo}
-          className={`${ctrlBtn} ${cameraOn ? ctrlBtnActive : 'text-white/70'}`}
+          disabled={callHeld}
+          className={`${ctrlBtn} ${cameraOn ? ctrlBtnActive : 'text-white/70'} ${callHeld ? 'opacity-50' : ''}`}
           title={videoButtonTitle}
           aria-label={videoButtonTitle}
         >

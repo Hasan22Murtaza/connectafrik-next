@@ -76,6 +76,23 @@ export async function listLiveKitParticipantIdentities(
   }
 }
 
+/**
+ * Server-owned hold flag. Clients cannot set this themselves because join
+ * tokens are issued with canUpdateOwnMetadata: false.
+ */
+export async function setLiveKitParticipantHold(
+  roomId: string,
+  identity: string,
+  onHold: boolean,
+): Promise<void> {
+  const name = roomId.trim();
+  const id = identity.trim().toLowerCase();
+  if (!name || !id || !isLiveKitConfigured()) return;
+  await getRoomServiceClient().updateParticipant(name, id, {
+    attributes: { hold: onHold ? 'true' : 'false' },
+  });
+}
+
 /** Drop an empty LiveKit room so a finished call cannot be rejoined. */
 export async function deleteLiveKitRoom(roomId: string): Promise<void> {
   const name = roomId.trim();
@@ -117,10 +134,20 @@ export async function issueLiveKitToken(
   const identity = userId.trim().toLowerCase();
 
   const trimmedAvatar = avatarUrl?.trim();
+  const trimmedName = displayName?.trim() || '';
+  const holdOn = options.holdOn === true;
+  const attributes: Record<string, string> = {
+    hold: holdOn ? 'true' : 'false',
+  };
+  if (trimmedName) attributes.displayName = trimmedName;
+  if (trimmedAvatar) {
+    attributes.profileImage = trimmedAvatar;
+    attributes.avatarUrl = trimmedAvatar;
+  }
 
   const at = new AccessToken(apiKey, apiSecret, {
     identity,
-    name: displayName?.trim() || identity,
+    name: trimmedName || identity,
     ttl: TOKEN_TTL,
     // Read by profileImageUrlFromMeta() on every other participant's tile.
     // Without this, a LiveKit participant's `name`/`metadata` are only ever
@@ -128,6 +155,7 @@ export async function issueLiveKitToken(
     // falls back to the raw participant identity (the user's UUID) and no
     // photo, which is exactly what was rendering on the call grid tiles.
     ...(trimmedAvatar ? { metadata: JSON.stringify({ profileImage: trimmedAvatar }) } : {}),
+    attributes,
   });
   at.addGrant({
     roomJoin: true,
@@ -135,6 +163,8 @@ export async function issueLiveKitToken(
     canPublish: true,
     canSubscribe: true,
     canPublishData: true,
+    // Hold is written only by RoomServiceClient.updateParticipant.
+    canUpdateOwnMetadata: false,
   });
 
   return at.toJwt();

@@ -27,4 +27,6 @@ export interface IssueCallTokenOptions {
   avatarUrl?: string;
   /** Pin to the provider the room was actually created on, bypassing auto-resolution. */
   provider?: CallMediaProviderName;
+  /** Restore a persisted hold flag onto the participant when they rejoin. */
+  holdOn?: boolean;
 }

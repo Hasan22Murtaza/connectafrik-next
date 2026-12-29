@@ -51,7 +51,12 @@ async function issueWithProvider(
 ): Promise<CallMediaCredentials> {
   const token =
     provider === 'livekit'
-      ? await issueLiveKitToken(options)
+      ? await issueLiveKitToken({
+          ...options,
+          holdOn:
+            options.holdOn ??
+            (await (await import('./call-hold')).holdOnForToken(options.roomId, options.userId)),
+        })
       : await issueVideosdkToken(options);
 
   return {

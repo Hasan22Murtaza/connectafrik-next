@@ -16,6 +16,7 @@ export interface ParticipantInfoProps {
     | 'isCameraOn'
     | 'avatarUrl'
     | 'handRaised'
+    | 'onHold'
     | 'connectionQuality'
   >;
   tileCount?: number;
@@ -153,6 +154,7 @@ const ParticipantInfo = React.memo(function ParticipantInfo({
     isMicOn,
     avatarUrl,
     handRaised,
+    onHold,
     connectionQuality,
   } = participant;
   const name = displayName || 'Participant';
@@ -201,6 +203,15 @@ const ParticipantInfo = React.memo(function ParticipantInfo({
           )}
         </div>
       )}
+
+      {onHold ? (
+        <div
+          className="absolute right-2 top-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-950 shadow-lg sm:text-[11px]"
+          title="On hold"
+        >
+          On hold
+        </div>
+      ) : null}
 
       {handRaised ? (
         <div
