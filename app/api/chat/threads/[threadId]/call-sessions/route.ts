@@ -4,6 +4,7 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { persistAcceptedOnAnotherDeviceChatMessage } from '@/lib/chat/persistAcceptedOnAnotherDeviceMessage'
 import { deleteLiveKitRoom, listLiveKitParticipantIdentities } from '@/lib/call-media/livekit'
+import { mayUseRoomForCall } from '@/lib/call-media/room-access'
 import { isCallE2eeEnabledForUser } from '@/lib/call-e2ee/flag'
 import { isE2eeSessionRecord } from '@/lib/call-e2ee/protocol'
 import {
@@ -712,6 +713,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
         return jsonResponse({ session: sanitizeCallSession(existingLive) })
       }
       await markSessionEnded(serviceClient, existingLive, 'replaced_empty')
+    }
+
+    if (!(await mayUseRoomForCall(serviceClient, { userId: user.id, roomId: room_id, callId: call_id }))) {
+      console.warn('[call_sessions] refused a call in a room that was not created for this user', { callId: call_id })
+      return errorResponse('Could not start the call. Please try again.', 403)
     }
 
     const metadata = mergeSessionMetadata(null, {

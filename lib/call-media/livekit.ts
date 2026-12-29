@@ -1,6 +1,6 @@
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import type { CallMediaCredentials, CreateCallRoomOptions, IssueCallTokenOptions } from './types';
-import { generateCallRoomId } from './room-id';
+import { generateCallRoomId, isCallRoomId } from './room-id';
 
 // LiveKit validates this token only at connect and at resume-after-blip,
 // never to bound call length. A 10-minute TTL therefore did not "expire
@@ -64,6 +64,7 @@ export async function listLiveKitParticipantIdentities(
 ): Promise<string[] | null> {
   const name = roomId.trim();
   if (!name || !isLiveKitConfigured()) return null;
+  if (!isCallRoomId(name)) return [];
   try {
     const participants = await getRoomServiceClient().listParticipants(name);
     return (participants || [])
@@ -79,7 +80,7 @@ export async function listLiveKitParticipantIdentities(
 /** Drop an empty LiveKit room so a finished call cannot be rejoined. */
 export async function deleteLiveKitRoom(roomId: string): Promise<void> {
   const name = roomId.trim();
-  if (!name || !isLiveKitConfigured()) return;
+  if (!name || !isLiveKitConfigured() || !isCallRoomId(name)) return;
   try {
     await getRoomServiceClient().deleteRoom(name);
   } catch (error: unknown) {
@@ -111,6 +112,7 @@ export async function issueLiveKitToken(
 ): Promise<string> {
   const { apiKey, apiSecret } = getLiveKitApiCredentials();
   const { roomId, userId, displayName, avatarUrl } = options;
+  if (!isCallRoomId(roomId)) throw new Error('Not a LiveKit call room');
 
   await ensureLiveKitRoom(roomId);
 
@@ -143,7 +145,7 @@ export async function issueLiveKitToken(
 export async function createLiveKitCallRoom(
   options: CreateCallRoomOptions,
 ): Promise<CallMediaCredentials> {
-  const roomId = generateCallRoomId();
+  const roomId = generateCallRoomId(options.userId);
   await ensureLiveKitRoom(roomId);
 
   const credentials: CallMediaCredentials = {

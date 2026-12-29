@@ -29,6 +29,7 @@ type CallSessionRow = {
   metadata: unknown;
   status?: string | null;
   call_id?: string | null;
+  room_id?: string | null;
 };
 
 /**
@@ -43,7 +44,7 @@ async function findCallSessionsForRoom(
   service: ReturnType<typeof createServiceClient>,
   roomId: string,
 ): Promise<CallSessionRow[]> {
-  const select = 'thread_id, created_by, participants, metadata, status, call_id'
+  const select = 'thread_id, created_by, participants, metadata, status, call_id, room_id'
   const seen = new Set<string>()
   const out: CallSessionRow[] = []
 
@@ -84,19 +85,20 @@ async function findCallSessionsForRoom(
  * same room_id. Heartbeats may make the original 1:1 row "newest"; check every
  * live sibling so an invitee is not Forbidden just because lookup picked the
  * wrong row.
+ *
+ * The token is for the room on the row that let them in, never for the id in the
+ * request: that id can also match a row by its call_id, which the caller chose.
  */
 async function authorizeForRoom(
   request: NextRequest,
-  roomId: string,
-): Promise<{ userId: string; displayName?: string; avatarUrl?: string; e2eeCallId?: string }> {
+  requestedId: string,
+): Promise<{ userId: string; roomId: string; displayName?: string; avatarUrl?: string; e2eeCallId?: string }> {
   const { user } = await getAuthenticatedUser(request)
 
   const service = createServiceClient()
-  const rows = await findCallSessionsForRoom(service, roomId)
+  const rows = await findCallSessionsForRoom(service, requestedId)
 
   if (rows.length === 0) throw new Error('CallNotFound')
-
-  const e2eeCallId = rows.find((candidate) => isE2eeSessionRecord(candidate) && candidate.call_id)?.call_id || undefined
 
   let row: CallSessionRow | null = null
   for (const candidate of rows) {
@@ -110,6 +112,14 @@ async function authorizeForRoom(
     }
   }
   if (!row) throw new Error('Forbidden')
+  const roomId = row.room_id?.trim()
+  if (!roomId) throw new Error('CallNotFound')
+
+  const e2eeCallId =
+    rows.find(
+      (candidate) =>
+        candidate.room_id?.trim() === roomId && isE2eeSessionRecord(candidate) && candidate.call_id,
+    )?.call_id || undefined
 
   const participantIds = Array.isArray(row.participants)
     ? row.participants.filter((id: unknown): id is string => typeof id === 'string')
@@ -144,6 +154,7 @@ async function authorizeForRoom(
 
   return {
     userId: user.id.trim().toLowerCase(),
+    roomId,
     ...(displayName ? { displayName } : {}),
     ...(avatarUrl ? { avatarUrl } : {}),
     ...(e2eeCallId ? { e2eeCallId } : {}),
@@ -169,11 +180,11 @@ function authErrorResponse(err: unknown): NextResponse | null {
 
 async function handleTokenRequest(
   request: NextRequest,
-  roomId: string,
+  requestedId: string,
   provider?: string | null,
   deviceId?: string | null,
 ) {
-  const { userId, displayName, avatarUrl, e2eeCallId } = await authorizeForRoom(request, roomId);
+  const { userId, roomId, displayName, avatarUrl, e2eeCallId } = await authorizeForRoom(request, requestedId);
   if (e2eeCallId) {
     const registeredDevice = (deviceId || '').trim().toLowerCase()
     const sealed = registeredDevice
