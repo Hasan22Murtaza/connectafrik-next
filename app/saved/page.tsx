@@ -219,19 +219,27 @@ const SavedPage: React.FC = () => {
         setCollections(res.collections || [])
         collectionName = res.collections?.find((collection) => collection.id === collectionId)?.name ?? null
       }
-      setItems((prev) =>
-        prev.map((item) =>
+
+      setItems((prev) => {
+        const updated = prev.map((item) =>
           item.post.id === postId
             ? { ...item, collection_id: collectionId, collection_name: collectionName }
             : item
         )
-      )
-      await Promise.all([
-        fetchCollections().catch(() => undefined),
-        fetchSavedItems(0, false).catch(() => undefined),
-      ])
+        if (collectionFilter === 'all') return updated
+        if (collectionFilter === 'uncategorized') {
+          return updated.filter((item) => item.post.id !== postId)
+        }
+        return updated.filter((item) => item.collection_id === collectionFilter)
+      })
+
+      if (collectionFilter !== 'all' && collectionFilter !== collectionId) {
+        setTotal((prev) => Math.max(0, prev - 1))
+      }
+
+      await fetchCollections().catch(() => undefined)
     },
-    [collections, fetchCollections, fetchSavedItems]
+    [collectionFilter, collections, fetchCollections]
   )
 
   const handleToggleLike = useCallback(
@@ -471,11 +479,11 @@ const SavedPage: React.FC = () => {
                     className="w-full rounded-full border border-border bg-transparent py-2 pl-9 pr-3 text-sm text-content outline-none focus:border-primary sm:w-56"
                   />
                 </label>
-                <div className="relative" ref={sortMenuRef}>
+                <div className="relative w-[148px] shrink-0" ref={sortMenuRef}>
                   <button
                     type="button"
                     onClick={() => setSortOpen((open) => !open)}
-                    className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface py-2 pl-3 pr-2.5 text-sm font-medium text-content outline-none transition-colors hover:bg-surface-secondary focus:border-primary"
+                    className="inline-flex w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface py-2 pl-3 pr-2.5 text-sm font-medium text-content outline-none transition-colors hover:bg-surface-secondary focus:border-primary"
                     aria-haspopup="listbox"
                     aria-expanded={sortOpen}
                     aria-label="Sort saved posts"
@@ -487,7 +495,7 @@ const SavedPage: React.FC = () => {
                     <div
                       role="listbox"
                       aria-label="Sort saved posts"
-                      className="absolute right-0 top-full z-30 mt-1 w-max min-w-full overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5"
+                      className="absolute right-0 top-full z-30 mt-1 w-full overflow-hidden rounded-xl border border-border-subtle bg-surface p-1.5"
                     >
                       {([
                         { id: 'recent', label: 'Most recent' },
