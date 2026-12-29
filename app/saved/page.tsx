@@ -798,7 +798,6 @@ const CollectionsPanel: React.FC<{
     </button>
   </div>
 )
-
 const CollectionRow: React.FC<{
   label: string
   count?: number

@@ -257,6 +257,10 @@ interface ProductionChatContextType {
   setCallHistoryThreads: React.Dispatch<React.SetStateAction<ChatThread[]>>
   recentCallEntries: RecentCallEntry[]
   setRecentCallEntries: React.Dispatch<React.SetStateAction<RecentCallEntry[]>>
+  recentCallsPage: number
+  recentCallsHasMore: boolean
+  recentCallsLoaded: boolean
+  setRecentCallsPagination: (next: { page: number; hasMore: boolean; loaded: boolean }) => void
   setThreadArchived: (threadId: string, archived: boolean) => Promise<void>
   setThreadBlocked: (threadId: string, is_block: boolean) => Promise<void>
   setThreadPinned: (threadId: string, pinned: boolean) => Promise<void>
@@ -309,6 +313,9 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     userId: string
     threads: ChatThread[]
     entries: RecentCallEntry[]
+    page: number
+    hasMore: boolean
+    loaded: boolean
   } | null>(null)
   const [messages, setMessages] = useState<Record<string, ChatMessage[]>>({})
   const [hasOlderByThread, setHasOlderByThread] = useState<Record<string, boolean>>({})
@@ -425,6 +432,20 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     userId && callHistoryCache?.userId === userId ? callHistoryCache.threads : []
   const recentCallEntries =
     userId && callHistoryCache?.userId === userId ? callHistoryCache.entries : []
+  const recentCallsPage =
+    userId && callHistoryCache?.userId === userId ? callHistoryCache.page : -1
+  const recentCallsHasMore =
+    userId && callHistoryCache?.userId === userId ? callHistoryCache.hasMore : true
+  const recentCallsLoaded =
+    Boolean(userId && callHistoryCache?.userId === userId && callHistoryCache.loaded)
+  const emptyCallHistoryCache = (id: string) => ({
+    userId: id,
+    threads: [] as ChatThread[],
+    entries: [] as RecentCallEntry[],
+    page: -1,
+    hasMore: true,
+    loaded: false,
+  })
   const setCallHistoryThreads = useCallback<
     React.Dispatch<React.SetStateAction<ChatThread[]>>
   >(
@@ -432,7 +453,7 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       if (!userId) return
       setCallHistoryCache((prev) => {
         const current =
-          prev?.userId === userId ? prev : { userId, threads: [], entries: [] }
+          prev?.userId === userId ? prev : emptyCallHistoryCache(userId)
         return {
           ...current,
           threads:
@@ -451,13 +472,29 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       if (!userId) return
       setCallHistoryCache((prev) => {
         const current =
-          prev?.userId === userId ? prev : { userId, threads: [], entries: [] }
+          prev?.userId === userId ? prev : emptyCallHistoryCache(userId)
         return {
           ...current,
           entries:
             typeof nextEntries === 'function'
               ? nextEntries(current.entries)
               : nextEntries,
+        }
+      })
+    },
+    [userId]
+  )
+  const setRecentCallsPagination = useCallback(
+    (next: { page: number; hasMore: boolean; loaded: boolean }) => {
+      if (!userId) return
+      setCallHistoryCache((prev) => {
+        const current =
+          prev?.userId === userId ? prev : emptyCallHistoryCache(userId)
+        return {
+          ...current,
+          page: next.page,
+          hasMore: next.hasMore,
+          loaded: next.loaded,
         }
       })
     },
@@ -2482,6 +2519,10 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
     setCallHistoryThreads,
     recentCallEntries,
     setRecentCallEntries,
+    recentCallsPage,
+    recentCallsHasMore,
+    recentCallsLoaded,
+    setRecentCallsPagination,
     setThreadArchived,
     setThreadBlocked,
     setThreadPinned,
