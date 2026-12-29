@@ -14,6 +14,7 @@ import {
   MessageCircle,
   PanelLeft,
   Phone,
+  Smartphone,
   UsersRound
 } from "lucide-react";
 import Link from "next/link";
@@ -41,6 +42,7 @@ const shortcuts = [
   { name: "Youth Leadership", to: "/youth-leadership", icon: Award },
   { name: "Global Partnership", to: "/global-hub", icon: Globe },
   { name: "Saved", to: "/saved", icon: Bookmark },
+  { name: "Get the app", to: "/get-the-app", icon: Smartphone },
 ];
 
 function formatBadge(count) {

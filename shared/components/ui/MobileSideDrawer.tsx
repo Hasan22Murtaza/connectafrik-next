@@ -19,6 +19,7 @@ import {
   Megaphone,
   QrCode,
   Settings,
+  Smartphone,
   UserRound,
   Users,
   UsersRound,
@@ -151,6 +152,7 @@ const MobileSideDrawer: React.FC<MobileSideDrawerProps> = ({
             icon: UsersRound,
           },
           { label: 'Feedback', path: '/feedback', icon: Megaphone },
+          { label: 'Get the app', path: '/get-the-app', icon: Smartphone },
         ],
       },
       {

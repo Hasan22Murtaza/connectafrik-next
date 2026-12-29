@@ -24,6 +24,7 @@ const APP_CHROME_PREFIXES = [
   "/profile",
   "/settings",
   "/saved",
+  "/get-the-app",
   "/reels",
   "/stories",
   "/my-orders",

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Image, Loader2, Trash2, User, X } from '@/shared/icons'
+import { useAuth } from '@/contexts/AuthContext'
 import { useProfile } from '@/shared/hooks/useProfile'
 import { useFileUpload } from '@/shared/hooks/useFileUpload'
 import { useConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
@@ -43,6 +44,7 @@ const emptyForm: ProfileFormState = {
 }
 
 export function ProfileSettingsPanel() {
+  const { user } = useAuth()
   const { profile, loading, updateProfile } = useProfile()
   const { uploadFile, deleteFile } = useFileUpload()
   const { confirm, dialog } = useConfirmDialog()
@@ -390,6 +392,33 @@ export function ProfileSettingsPanel() {
                 placeholder="Enter full name"
               />
             </div>
+            <div>
+              <label className={settingsLabelClass} htmlFor="settings-birthday">
+                Date of Birth
+              </label>
+              <input
+                id="settings-birthday"
+                type="date"
+                value={form.birthday}
+                onChange={(e) => setForm({ ...form, birthday: e.target.value })}
+                className={settingsInputClass}
+                max={new Date().toISOString().split('T')[0]}
+              />
+            </div>
+            <div>
+              <label className={settingsLabelClass} htmlFor="settings-email">
+                Email
+              </label>
+              <input
+                id="settings-email"
+                type="email"
+                value={user?.email || ''}
+                readOnly
+                disabled
+                className={`${settingsInputClass} cursor-not-allowed bg-surface-secondary`}
+                placeholder="No email on this account"
+              />
+            </div>
             <div className="md:col-span-2">
               <SettingsLocationPicker
                 label="Location"
@@ -412,19 +441,6 @@ export function ProfileSettingsPanel() {
                     country: loc.country,
                   }))
                 }
-              />
-            </div>
-            <div>
-              <label className={settingsLabelClass} htmlFor="settings-birthday">
-                Date of Birth
-              </label>
-              <input
-                id="settings-birthday"
-                type="date"
-                value={form.birthday}
-                onChange={(e) => setForm({ ...form, birthday: e.target.value })}
-                className={settingsInputClass}
-                max={new Date().toISOString().split('T')[0]}
               />
             </div>
             <div className="md:col-span-2">

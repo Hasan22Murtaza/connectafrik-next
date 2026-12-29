@@ -228,6 +228,7 @@ export async function middleware(request: NextRequest) {
     '/contact',
     '/help',
     '/feedback',
+    '/get-the-app',
     '/marketplace',
     '/community-standards',
     '/child-safety',
