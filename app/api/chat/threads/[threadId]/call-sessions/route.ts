@@ -1000,9 +1000,15 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return jsonResponse({ session: sanitizeCallSession(row) })
     }
 
-    // A `missed` that lands after a hang-up or a decline changes nothing. Without this it would
-    // rewrite the finished call as missed (or a group call as ringing) and notify everyone again.
-    if (event === 'missed' && ['ended', 'declined'].includes(String(row.status))) {
+    // A `missed` that lands on a finished call changes nothing. Without this it would rewrite the
+    // call as missed, or set a group call ringing again, and notify everyone again. A second
+    // `missed` on a one-to-one call does go through: each side reports its own timeout, and that
+    // is what sends the missed-call notification to the other one.
+    if (
+      event === 'missed' &&
+      (['ended', 'declined', 'failed'].includes(String(row.status)) ||
+        (row.status === 'missed' && isGroupSession(row)))
+    ) {
       return jsonResponse({ session: sanitizeCallSession(row) })
     }
     // Nor does one from a second tab or device while two people are on the call.
@@ -1286,7 +1292,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const nextMetadata = mergeSessionMetadata(baseMeta, metaPatch)
 
-    const { data: updated, error: updateError } = await serviceClient
+    let sessionUpdate = serviceClient
       .from('call_sessions')
       .update({
         status: nextStatus,
@@ -1299,8 +1305,19 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         updated_at: now,
       })
       .eq('id', row.id)
-      .select('*')
-      .single()
+    // `missed` was decided from the status read above. If somebody answered or hung up since then,
+    // theirs counts.
+    if (event === 'missed') sessionUpdate = sessionUpdate.eq('status', row.status)
+    const { data: updated, error: updateError } = await sessionUpdate.select('*').maybeSingle()
+
+    if (event === 'missed' && !updateError && !updated) {
+      const { data: latest } = await serviceClient
+        .from('call_sessions')
+        .select('*')
+        .eq('id', row.id)
+        .maybeSingle()
+      return jsonResponse({ session: sanitizeCallSession(latest ?? row) })
+    }
 
     if (updateError || !updated) {
       return errorResponse(updateError?.message || 'Failed to update call session', 400)

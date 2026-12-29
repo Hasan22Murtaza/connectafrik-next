@@ -30,7 +30,7 @@ export type EndEmptyCallsResult = {
 export function answeredOneToOneAtMs(row: Pick<SessionRow, 'metadata' | 'participants'>): number | null {
   const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {}
   const provider = typeof meta.provider === 'string' ? meta.provider.trim().toLowerCase() : ''
-  if (provider !== 'livekit' || meta.isGroupCall === true) return null
+  if (provider !== 'livekit' || meta.isGroupCall === true || meta.isGroupCall === 'true') return null
   if (Array.isArray(row.participants) && row.participants.length > 2) return null
   if (typeof meta.acceptedBy !== 'string' || typeof meta.acceptedAt !== 'string') return null
   const answeredAt = Date.parse(meta.acceptedAt)
@@ -100,11 +100,33 @@ export async function endEmptyOneToOneCalls(supabase: SupabaseClient): Promise<E
       .select('id')
     if (!endError && endedRows && endedRows.length > 0) {
       result.ended += 1
-      await deleteLiveKitRoom((row.room_id || '').trim())
+      const roomId = (current.room_id || '').trim()
+      if (roomId && !(await roomHasAnotherLiveCall(supabase, roomId, row.id))) {
+        await deleteLiveKitRoom(roomId)
+      }
     }
   }
 
   return result
+}
+
+/**
+ * The room id on a call row is whatever the client that created it sent, and an invite can put
+ * two rows on one room. Never close a room another live call is using; when unsure, leave it open.
+ */
+async function roomHasAnotherLiveCall(
+  supabase: SupabaseClient,
+  roomId: string,
+  endedSessionId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('call_sessions')
+    .select('id')
+    .eq('room_id', roomId)
+    .in('status', ['initiated', 'ringing', 'active'])
+    .neq('id', endedSessionId)
+    .limit(1)
+  return Boolean(error) || (data ?? []).length > 0
 }
 
 /** Rows whose room has at most one person. A room LiveKit cannot be asked about is left alone. */
