@@ -41,6 +41,18 @@ const PROCESSOR_NAME = 'livekit-noise-filter';
 const UNSUPPORTED_MESSAGE =
   'Noise cancellation is not supported on this browser or device. Using the standard microphone.';
 
+/**
+ * Phones and tablets keep the browser's own noise suppression instead (see CALL_AUDIO_CAPTURE).
+ * Krisp reports itself supported on almost every browser, but it is a 6 MB download that rebuilds
+ * the voice in real time, and a phone that cannot keep up sends broken, scratchy sound.
+ */
+export function isPhoneOrTabletBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return true;
+  // iPadOS Safari calls itself a Mac.
+  return /Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+}
+
 function resolveLocalMicTrack(
   publication: { track?: Track | null } | undefined,
 ): LocalAudioTrack | null {
@@ -107,7 +119,7 @@ export function useKrispNoiseCancellation(
 
   const ensureProcessorOnTrack = useCallback(
     async (track: LocalAudioTrack) => {
-      if (!active || supportStatusRef.current === 'unsupported') return;
+      if (!active || supportStatusRef.current === 'unsupported' || isPhoneOrTabletBrowser()) return;
 
       // Already attached to this track instance - only refresh enable state.
       if (attachedTrackRef.current === track && processorRef.current) {
@@ -199,10 +211,12 @@ export function useKrispNoiseCancellation(
 
     (async () => {
       try {
-        const { isKrispNoiseFilterSupported } = await import('@livekit/krisp-noise-filter');
+        const supported =
+          !isPhoneOrTabletBrowser() &&
+          (await import('@livekit/krisp-noise-filter')).isKrispNoiseFilterSupported();
         if (cancelled) return;
         supportCheckedRef.current = true;
-        if (isKrispNoiseFilterSupported()) {
+        if (supported) {
           setSupportStatus('supported');
           setFallbackMessage(null);
           setPreferredEnabled(defaultEnabled);
