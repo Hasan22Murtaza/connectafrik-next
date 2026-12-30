@@ -25,7 +25,6 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
-import { FaBars } from "react-icons/fa";
 import MobileSideDrawer from "../ui/MobileSideDrawer";
 import Logo from "../ui/Logo";
 import PlayMedia from "@/shared/icons/PlayMedia";
@@ -318,7 +317,7 @@ const Header: React.FC<HeaderProps> = ({
                     onClick={() => setMobileMenuOpen(true)}
                     className="sm:hidden text-content text-xl"
                   >
-                    <FaBars />
+                    <Menu className="h-5 w-5" />
                   </button>
                 </div>
               </>

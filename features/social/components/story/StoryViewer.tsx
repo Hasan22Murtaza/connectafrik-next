@@ -24,9 +24,10 @@ import {
   StoryView,
   recordStoryView,
   deleteStory,
-  addStoryReaction,
+  saveStoryReactions,
   removeStoryReaction,
   getUserStoryReaction,
+  parseStoryReactionTypes,
   addStoryReply,
   getStoryReplies,
   getStoryViewers,
@@ -97,14 +98,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const [isVideoLoading, setIsVideoLoading] = useState(false)
   const [showVideoLoader, setShowVideoLoader] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
-  const [activeReaction, setActiveReaction] = useState<string | null>(null)
+  const [activeReactions, setActiveReactions] = useState<string[]>([])
   const [replyText, setReplyText] = useState('')
   const [replies, setReplies] = useState<StoryReply[]>([])
   const [replyCount, setReplyCount] = useState(0)
   const [isSendingReply, setIsSendingReply] = useState(false)
   const [storyFooterHeight, setStoryFooterHeight] = useState(0)
   const [repliesLoadedFor, setRepliesLoadedFor] = useState<string | null>(null)
-  const [reactionLoadedFor, setReactionLoadedFor] = useState<string | null>(null)
   const [activeSheet, setActiveSheet] = useState<'replies' | 'viewers' | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [viewCount, setViewCount] = useState(0)
@@ -133,6 +133,9 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   const storyDuration = useRef<number>(STORY_DURATION.IMAGE)
   const repliesEndRef = useRef<HTMLDivElement>(null)
   const isSendingReplyRef = useRef(false)
+  const activeReactionsRef = useRef<string[]>([])
+  const reactionLoadedForRef = useRef<string | null>(null)
+  const reactionSaveChainRef = useRef(Promise.resolve())
   const progressStartedAtRef = useRef<number>(0)
   const progressAtPauseRef = useRef<number>(0)
   const progressRef = useRef(0)
@@ -264,14 +267,32 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
     setReplies([])
     setReplyCount(currentStory.reply_count || 0)
     setRepliesLoadedFor(null)
-    setActiveReaction(currentStory.user_reaction || null)
-    setReactionLoadedFor(currentStory.user_reaction ? currentStory.id : null)
+    const initialReactions = currentStory.user_reactions?.length
+      ? currentStory.user_reactions
+      : parseStoryReactionTypes(currentStory.user_reaction)
+    activeReactionsRef.current = initialReactions
+    setActiveReactions(initialReactions)
+    reactionLoadedForRef.current = initialReactions.length > 0 ? currentStory.id : null
     setLinkPreview(null)
     setLinkPreviewLoading(false)
 
     if (user && currentStory.user_id !== user.id) {
       recordStoryView(currentStory.id, user.id)
         .catch(console.error)
+      void getUserStoryReaction(currentStory.id, user.id)
+        .then((reaction) => {
+          if (!active) return
+          if (reactionLoadedForRef.current === currentStory.id) return
+          const types = reaction?.reaction_types?.length
+            ? reaction.reaction_types
+            : parseStoryReactionTypes(reaction?.reaction_type)
+          activeReactionsRef.current = types
+          setActiveReactions(types)
+          reactionLoadedForRef.current = currentStory.id
+        })
+        .catch((error) => {
+          console.error('Error loading story reaction:', error)
+        })
     }
 
     if (user && currentStory.user_id === user.id) {
@@ -489,35 +510,54 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
   }, [currentStory, isOwnStory])
 
   const ensureReactionStateLoaded = useCallback(async () => {
-    if (!user || !currentStory || reactionLoadedFor === currentStory.id) return
+    if (!user || !currentStory) return activeReactionsRef.current
+    if (reactionLoadedForRef.current === currentStory.id) return activeReactionsRef.current
     try {
       const reaction = await getUserStoryReaction(currentStory.id, user.id)
-      setActiveReaction(reaction?.reaction_type || null)
-      setReactionLoadedFor(currentStory.id)
+      const types = reaction?.reaction_types?.length
+        ? reaction.reaction_types
+        : parseStoryReactionTypes(reaction?.reaction_type)
+      activeReactionsRef.current = types
+      setActiveReactions(types)
+      reactionLoadedForRef.current = currentStory.id
+      return types
     } catch (error) {
       console.error('Error loading story reaction:', error)
+      return activeReactionsRef.current
     }
-  }, [user, currentStory, reactionLoadedFor])
+  }, [user, currentStory])
 
   const handleQuickReaction = async (reactionType: string, button: HTMLElement) => {
     if (!user || !currentStory) return
     const reaction = QUICK_REACTIONS.find((item) => item.type === reactionType)
     if (reaction) floatingReactions.triggerReaction(reaction.emoji, button)
-    try {
-      await ensureReactionStateLoaded()
 
-      if (activeReaction === reactionType) {
-        await removeStoryReaction(currentStory.id, user.id)
-        setActiveReaction(null)
-      } else {
-        await addStoryReaction(currentStory.id, user.id, reactionType)
-        setActiveReaction(reactionType)
-      }
-      setReactionLoadedFor(currentStory.id)
-    } catch (error) {
-      console.error('Error toggling reaction:', error)
-      toast.error('Could not react')
-    }
+    reactionSaveChainRef.current = reactionSaveChainRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const previous = [...activeReactionsRef.current]
+        try {
+          const current = await ensureReactionStateLoaded()
+          const next = current.includes(reactionType)
+            ? current.filter((type) => type !== reactionType)
+            : [...current, reactionType]
+          activeReactionsRef.current = next
+          setActiveReactions(next)
+          reactionLoadedForRef.current = currentStory.id
+
+          if (next.length === 0) {
+            await removeStoryReaction(currentStory.id, user.id)
+          } else {
+            await saveStoryReactions(currentStory.id, user.id, next)
+          }
+        } catch (error) {
+          console.error('Error toggling reaction:', error)
+          activeReactionsRef.current = previous
+          setActiveReactions(previous)
+        }
+      })
+
+    await reactionSaveChainRef.current
   }
 
   const handleSendReply = async () => {
@@ -942,7 +982,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                 <div className="space-y-2.5">
                   <div className="flex h-10 items-center justify-center gap-5">
                     {QUICK_REACTIONS.map((reaction) => {
-                      const selected = activeReaction === reaction.type
+                      const selected = activeReactions.includes(reaction.type)
                       return (
                         <button
                           key={reaction.type}
@@ -1172,9 +1212,14 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                   ) : (
                     <ul className="space-y-3">
                       {storyActivity.map((activity) => {
-                        const reactionEmoji = QUICK_REACTIONS.find(
-                          (item) => item.type === activity.reaction?.reaction_type,
-                        )?.emoji
+                        const reactionTypes = activity.reaction
+                          ? (activity.reaction.reaction_types?.length
+                              ? activity.reaction.reaction_types
+                              : parseStoryReactionTypes(activity.reaction.reaction_type))
+                          : []
+                        const reactionEmojis = reactionTypes.map(
+                          (type) => QUICK_REACTIONS.find((item) => item.type === type)?.emoji || type,
+                        )
                         return (
                         <li key={activity.id} className="flex items-center gap-3">
                           <UserAvatar
@@ -1190,13 +1235,13 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
                               {activity.viewedAt && `Viewed ${formatStoryRelativeTime(activity.viewedAt)}`}
                             </p>
                           </div>
-                          {activity.reaction && (
+                          {reactionEmojis.length > 0 && (
                             <span
-                              className="noto-color-emoji-regular flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full bg-white/10 px-2 text-lg"
-                              aria-label={`${activity.name} reacted with ${activity.reaction.reaction_type}`}
-                              title={activity.reaction.reaction_type}
+                              className="noto-color-emoji-regular flex h-9 min-w-9 shrink-0 items-center justify-center gap-0.5 rounded-full bg-white/10 px-2 text-lg"
+                              aria-label={`${activity.name} reacted with ${reactionEmojis.join(' ')}`}
+                              title={reactionTypes.join(', ')}
                             >
-                              {reactionEmoji || activity.reaction.reaction_type}
+                              {reactionEmojis.join('')}
                             </span>
                           )}
                         </li>

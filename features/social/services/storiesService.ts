@@ -2,10 +2,12 @@ import { apiClient } from '@/lib/api-client'
 import {
   denormalizeStoryFromApi,
   flattenStoryFeedItems,
+  parseStoryReactionTypes,
 } from '@/features/social/services/storyApiCodec'
 import type { Story } from '@/features/social/types/story'
 
 export type { Story } from '@/features/social/types/story'
+export { parseStoryReactionTypes } from '@/features/social/services/storyApiCodec'
 
 /** POST /api/stories - prefer same field names as GET/POST story response */
 export interface CreateStoryData {
@@ -65,6 +67,7 @@ export interface StoryReaction {
   story_id: string
   user_id: string
   reaction_type: string
+  reaction_types?: string[]
   created_at: string
   user_name?: string
   user_avatar?: string
@@ -192,12 +195,21 @@ export async function getStoryViewers(storyId: string): Promise<StoryView[]> {
 export async function addStoryReaction(
   storyId: string,
   _userId: string,
-  reactionType: string = 'like'
-): Promise<StoryReaction> {
-  const res = await apiClient.post<SingleResponse<StoryReaction>>(`/api/stories/${storyId}/reaction`, {
-    reaction_type: reactionType,
+  reactionType: string | string[] = 'like'
+): Promise<StoryReaction | null> {
+  const reactionTypes = parseStoryReactionTypes(reactionType)
+  const res = await apiClient.post<SingleResponse<StoryReaction | null>>(`/api/stories/${storyId}/reaction`, {
+    reaction_types: reactionTypes,
   })
   return res.data
+}
+
+export async function saveStoryReactions(
+  storyId: string,
+  _userId: string,
+  reactionTypes: string[]
+): Promise<StoryReaction | null> {
+  return addStoryReaction(storyId, _userId, reactionTypes)
 }
 
 export async function removeStoryReaction(storyId: string, _userId: string): Promise<void> {
@@ -211,7 +223,12 @@ export async function getStoryReactions(storyId: string): Promise<StoryReaction[
 
   while (hasMore) {
     const res = await apiClient.get<ListResponse<StoryReaction>>(`/api/stories/${storyId}/reaction`, { page, limit: 20 })
-    const items = res.data || []
+    const items = (res.data || []).map((item) => ({
+      ...item,
+      reaction_types: item.reaction_types?.length
+        ? item.reaction_types
+        : parseStoryReactionTypes(item.reaction_type),
+    }))
     allReactions.push(...items)
     hasMore = Boolean(res.hasMore)
     page += 1

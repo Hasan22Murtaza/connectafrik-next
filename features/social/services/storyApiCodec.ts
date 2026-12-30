@@ -1,6 +1,64 @@
 import type { Story } from '@/features/social/types/story'
 import { isBunnyStreamVideoUrl } from '@/shared/lib/mediaUrl'
 
+export const STORY_REACTION_TYPES = ['like', 'dislike', 'love', 'laugh', 'sad'] as const
+export type StoryReactionType = (typeof STORY_REACTION_TYPES)[number]
+
+const STORY_REACTION_EMOJI_TO_TYPE: Record<string, StoryReactionType> = {
+  '👍': 'like',
+  '👎': 'dislike',
+  '❤️': 'love',
+  '❤': 'love',
+  '😂': 'laugh',
+  '😢': 'sad',
+}
+
+const STORY_REACTION_TYPE_SET = new Set<string>(STORY_REACTION_TYPES)
+
+function normalizeStoryReactionType(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (STORY_REACTION_TYPE_SET.has(trimmed)) return trimmed
+  return STORY_REACTION_EMOJI_TO_TYPE[trimmed] || trimmed
+}
+
+export function parseStoryReactionTypes(value: unknown): string[] {
+  const collected: string[] = []
+  const push = (item: unknown) => {
+    const normalized = normalizeStoryReactionType(item)
+    if (normalized && !collected.includes(normalized)) collected.push(normalized)
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach(push)
+    return collected
+  }
+
+  if (typeof value !== 'string') return collected
+  const trimmed = value.trim()
+  if (!trimmed) return collected
+
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed)
+      if (Array.isArray(parsed)) {
+        parsed.forEach(push)
+        return collected
+      }
+    } catch {
+      /* keep the raw string below */
+    }
+  }
+
+  push(trimmed)
+  return collected
+}
+
+export function serializeStoryReactionTypes(types: unknown): string {
+  return JSON.stringify(parseStoryReactionTypes(types).filter((type) => STORY_REACTION_TYPE_SET.has(type)))
+}
+
 export const parseTextOverlay = (overlay: unknown): Record<string, unknown> | null => {
   if (!overlay) return null
   try {

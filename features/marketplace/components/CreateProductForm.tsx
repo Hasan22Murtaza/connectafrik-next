@@ -38,7 +38,6 @@ import { CreateListingFormShimmer } from "@/shared/components/ui/ShimmerLoaders"
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { ArrowDown, Check, ChevronDown } from "lucide-react";
-import { FaAngleDoubleDown, FaAngleDown } from "react-icons/fa";
 
 const initialFormData = {
   title: "",

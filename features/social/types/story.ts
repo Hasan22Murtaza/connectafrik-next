@@ -26,4 +26,5 @@ export interface Story {
   reaction_count?: number
   reply_count?: number
   user_reaction?: string | null
+  user_reactions?: string[] | null
 }
