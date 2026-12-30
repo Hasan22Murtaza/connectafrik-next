@@ -7,6 +7,12 @@ import { sanitizeViewOnceMessage } from '@/lib/chat/chatViewOnce'
 import { isEncodedMessage } from '@/lib/chat/messageCodec'
 import { isMessageE2eeEnabledForUser } from '@/lib/message-e2ee/flag'
 import { mergeLinkPreviewMetadata, resolveStoredLinkPreview } from '@/lib/link-preview/stored'
+import {
+  filterAttachmentsForUser,
+  markMessagesDeletedForUser,
+  stripHiddenAttachmentMetadata,
+  withHiddenAttachment,
+} from '@/lib/chat/chatDeletedFor'
 
 const MESSAGE_SELECT = `
   *,
@@ -55,7 +61,12 @@ const enrichMessageResponse = async (serviceClient: any, message: any, fallbackR
   return sanitizeViewOnceMessage({
     ...withEnvelopes,
     read_by: readBy.length ? readBy : [fallbackReaderId],
-    attachments: attachmentsRes.data || [],
+    attachments: filterAttachmentsForUser(
+      attachmentsRes.data || [],
+      message.metadata,
+      fallbackReaderId
+    ),
+    metadata: stripHiddenAttachmentMetadata(message.metadata),
     reactions: [],
   })
 }
@@ -302,30 +313,133 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       return errorResponse('Thread not found or access denied', 404)
     }
 
-    const { data: msg } = await serviceClient
+    let deleteForEveryone = true
+    let attachmentId = ''
+    try {
+      const body = (await request.json()) as {
+        delete_for_everyone?: unknown
+        attachment_id?: unknown
+      }
+      if (typeof body?.delete_for_everyone === 'boolean') {
+        deleteForEveryone = body.delete_for_everyone
+      }
+      if (typeof body?.attachment_id === 'string') {
+        attachmentId = body.attachment_id.trim()
+      }
+    } catch {
+      deleteForEveryone = true
+    }
+
+    const { data: message, error: msgError } = await serviceClient
       .from('chat_messages')
-      .select('id, sender_id')
+      .select('id, sender_id, content, metadata')
       .eq('id', messageId)
       .eq('thread_id', threadId)
-      .single()
+      .maybeSingle()
 
-    if (!msg) return errorResponse('Message not found', 404)
-    if (msg.sender_id !== user.id) return errorResponse('Only the sender can delete this message', 403)
+    if (msgError) return errorResponse(msgError.message, 400)
+    if (!message) return errorResponse('Message not found', 404)
 
-    const { error } = await serviceClient
-      .from('chat_messages')
-      .update({
-        is_deleted: true,
-        deleted_at: new Date().toISOString(),
-        content: '',
-        ciphertext: null,
-        sender_device_id: null,
+    if (deleteForEveryone && message.sender_id !== user.id) {
+      return errorResponse('Only the sender can delete this message for everyone', 403)
+    }
+
+    const deleteWholeMessage = async () => {
+      if (deleteForEveryone) {
+        const now = new Date().toISOString()
+        const { error: updateError } = await serviceClient
+          .from('chat_messages')
+          .update({
+            is_deleted: true,
+            deleted_at: now,
+            updated_at: now,
+            content: '',
+            ciphertext: null,
+            sender_device_id: null,
+          })
+          .eq('id', messageId)
+          .eq('thread_id', threadId)
+        if (updateError) return errorResponse(updateError.message, 400)
+        await serviceClient.from('signal_message_envelopes').delete().eq('message_id', messageId)
+        return jsonResponse({ success: true, messageDeleted: true })
+      }
+
+      const { error } = await markMessagesDeletedForUser(serviceClient, {
+        threadId,
+        userId: user.id,
+        messageIds: [messageId],
+        skipGloballyDeleted: false,
       })
+      if (error) return errorResponse(error, 400)
+      return jsonResponse({ success: true, messageDeleted: true })
+    }
+
+    if (!attachmentId) {
+      return deleteWholeMessage()
+    }
+
+    const { data: attachments, error: attachmentsError } = await serviceClient
+      .from('message_attachments')
+      .select('id, message_id, file_name, file_size, file_type, file_url')
+      .eq('message_id', messageId)
+
+    if (attachmentsError) return errorResponse(attachmentsError.message, 400)
+
+    const target = (attachments || []).find((attachment) => attachment.id === attachmentId)
+    if (!target) return errorResponse('Attachment not found', 404)
+
+    if ((attachments || []).length <= 1) {
+      return deleteWholeMessage()
+    }
+
+    const hasText = Boolean(String(message.content || '').trim())
+
+    if (deleteForEveryone) {
+      const { error: deleteError } = await serviceClient
+        .from('message_attachments')
+        .delete()
+        .eq('id', attachmentId)
+        .eq('message_id', messageId)
+      if (deleteError) return errorResponse(deleteError.message, 400)
+
+      const remaining = (attachments || []).filter((attachment) => attachment.id !== attachmentId)
+      if (remaining.length === 0 && !hasText) {
+        return deleteWholeMessage()
+      }
+
+      const { error: touchError } = await serviceClient
+        .from('chat_messages')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', messageId)
+        .eq('thread_id', threadId)
+      if (touchError) return errorResponse(touchError.message, 400)
+
+      return jsonResponse({
+        success: true,
+        messageDeleted: false,
+        attachments: remaining,
+      })
+    }
+
+    const nextMetadata = withHiddenAttachment(message.metadata, user.id, attachmentId)
+    const remaining = filterAttachmentsForUser(attachments || [], nextMetadata, user.id)
+    const { error: updateError } = await serviceClient
+      .from('chat_messages')
+      .update({ metadata: nextMetadata, updated_at: new Date().toISOString() })
       .eq('id', messageId)
       .eq('thread_id', threadId)
+    if (updateError) return errorResponse(updateError.message, 400)
 
-    if (error) return errorResponse(error.message, 400)
-    return jsonResponse({ success: true })
+    if (remaining.length === 0 && !hasText) {
+      return deleteWholeMessage()
+    }
+
+    return jsonResponse({
+      success: true,
+      messageDeleted: false,
+      attachments: remaining,
+      metadata: stripHiddenAttachmentMetadata(nextMetadata),
+    })
   } catch (error: any) {
     if (error.message === 'Unauthorized' || error.message === 'Missing Authorization header') {
       return unauthorizedResponse()

@@ -2480,24 +2480,48 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const handleDelete = async (
     messageId: string,
-    deleteForEveryone: boolean
+    deleteForEveryone: boolean,
+    attachmentId?: string
   ) => {
     if (!currentUser) return;
 
     try {
-      if (deleteForEveryone) {
-        await supabaseMessagingService.deleteMessageForEveryone(
-          threadId,
-          messageId,
-          currentUser.id
+      const result = await supabaseMessagingService.deleteChatMessage(
+        threadId,
+        messageId,
+        deleteForEveryone,
+        attachmentId
+      );
+
+      if (attachmentId && result?.messageDeleted === false) {
+        const remainingIds = new Set(
+          (result.attachments || []).map((attachment) => attachment.id)
         );
+        const latestMsgs = getMessagesForThread(threadId);
+        setMessagesForThread(
+          threadId,
+          latestMsgs.map((message) =>
+            message.id === messageId
+              ? {
+                  ...message,
+                  attachments: (message.attachments || []).filter((attachment) =>
+                    remainingIds.size > 0
+                      ? remainingIds.has(attachment.id)
+                      : attachment.id !== attachmentId
+                  ),
+                }
+              : message
+          )
+        );
+        toast.success(
+          deleteForEveryone ? "Photo deleted for everyone" : "Photo deleted for you"
+        );
+        return;
+      }
+
+      if (deleteForEveryone) {
         toast.success("Message deleted for everyone");
       } else {
-        await supabaseMessagingService.deleteMessageForMe(
-          threadId,
-          messageId,
-          currentUser.id
-        );
         markMessageDeletedForUser(threadId, messageId, currentUser.id);
         toast.success("Message deleted for you");
       }
@@ -2507,6 +2531,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           ? "Failed to delete message for everyone"
           : "Failed to delete message"
       );
+      throw error;
     }
   };
 
@@ -4861,6 +4886,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                       }
                       participantPresence={participantPresenceById}
                       showSenderHeader={showSenderHeader}
+                      isGroupChat={isGroupThread}
                       // showTail={!sameSenderPrev}
                       isClusterEnd={!sameSenderNext}
                       onReply={handleReply}
@@ -5606,12 +5632,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
         {infoMessage ? (
           <div
-            className="absolute inset-0 z-[95] flex flex-col "
+            className="absolute inset-0 z-[95] flex flex-col bg-surface"
             role="dialog"
             aria-modal="true"
             aria-label="Message info"
           >
-            <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface-secondary px-2 py-2 text-content">
+            <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-2 py-2 text-content">
               <button
                 type="button"
                 onClick={() => {
@@ -5632,7 +5658,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary px-3 py-3">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-surface px-3 py-3">
               {messageInfoLoading ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-14 text-content-secondary">
                   <Loader2 className="h-7 w-7 animate-spin text-primary-600" />
@@ -5659,7 +5685,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     const hasMedia = attachments.length > 0;
 
                     return (
-                      <div className="mb-4 rounded-xl border border-border bg-surface p-3 shadow-sm">
+                      <div className="mb-4 rounded-xl border border-border bg-surface p-3">
                         <div className="mb-1 text-[11px] font-semibold text-content-secondary">
                           Message
                         </div>

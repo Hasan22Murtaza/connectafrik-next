@@ -4,6 +4,7 @@ import { errorResponse, jsonResponse, unauthorizedResponse } from '@/lib/api-uti
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import { decodeMessageContent } from '@/lib/chat/messageCodec'
+import { hiddenAttachmentIdsForUser } from '@/lib/chat/chatDeletedFor'
 
 type RouteContext = { params: Promise<{ threadId: string }> }
 
@@ -152,6 +153,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
               ? []
               : (attachments || [])
                   .filter((attachment) => attachment.message_id === message.id)
+                  .filter(
+                    (attachment) =>
+                      !hiddenAttachmentIdsForUser(message.metadata, user.id).has(
+                        String(attachment.id || '')
+                      )
+                  )
                   .map((attachment) => {
                     const mimeType = String(attachment.file_type || '')
                     return {

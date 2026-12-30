@@ -4,6 +4,10 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { sanitizeViewOnceMessage } from '@/lib/chat/chatViewOnce'
 import { decodeMessageContent } from '@/lib/chat/messageCodec'
+import {
+  filterAttachmentsForUser,
+  stripHiddenAttachmentMetadata,
+} from '@/lib/chat/chatDeletedFor'
 
 const MESSAGE_SELECT = `
   *,
@@ -229,7 +233,12 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       ...message,
       content: plainContent,
       read_by: readBy,
-      attachments: attachmentsRes.data || [],
+      attachments: filterAttachmentsForUser(
+        attachmentsRes.data || [],
+        message.metadata,
+        user.id
+      ),
+      metadata: stripHiddenAttachmentMetadata(message.metadata),
       reactions,
       reply_to,
       read_receipts,

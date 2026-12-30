@@ -4,6 +4,7 @@ import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-uti
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { requireUnlockedLockedThread } from '@/lib/chat/chatLock'
 import { decodeMessageContent } from '@/lib/chat/messageCodec'
+import { hiddenAttachmentIdsForUser } from '@/lib/chat/chatDeletedFor'
 
 type RouteContext = { params: Promise<{ threadId: string }> }
 
@@ -84,6 +85,7 @@ const ATTACHMENT_SELECT = `
     is_deleted,
     deleted_for,
     view_once,
+    metadata,
     sender:profiles!chat_messages_sender_id_fkey(id, username, full_name, avatar_url)
   )
 `
@@ -230,6 +232,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       if (!msg) continue
       if (isDeletedForUser(msg.deleted_for, user.id)) continue
       if (Boolean(msg.view_once)) continue
+      if (hiddenAttachmentIdsForUser(msg.metadata, user.id).has(String(row.id || ''))) continue
 
       const fileType = String(row.file_type || '')
       const kind = attachmentKind(fileType)

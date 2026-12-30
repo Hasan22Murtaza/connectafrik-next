@@ -4,7 +4,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Reply,
   Share2,
+  Trash2,
   X,
   ZoomIn,
   ZoomOut,
@@ -33,6 +35,9 @@ interface ChatMediaViewerProps {
   open: boolean;
   onClose: () => void;
   restrictActions?: boolean;
+  onReply?: () => void;
+  onDeleteForMe?: (attachmentId: string) => void;
+  onDeleteForEveryone?: (attachmentId: string) => void;
 }
 
 const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
@@ -41,6 +46,9 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
   open,
   onClose,
   restrictActions = false,
+  onReply,
+  onDeleteForMe,
+  onDeleteForEveryone,
 }) => {
   const [index, setIndex] = useState(initialIndex);
   const [scale, setScale] = useState(1);
@@ -48,6 +56,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
+  const [showDeleteMenu, setShowDeleteMenu] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -67,6 +76,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
       setScale(1);
       setOffset({ x: 0, y: 0 });
       setIsDragging(false);
+      setShowDeleteMenu(false);
     }
   }, [open, initialIndex, items.length]);
 
@@ -77,6 +87,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
     setScale(1);
     setOffset({ x: 0, y: 0 });
     setIsDragging(false);
+    setShowDeleteMenu(false);
   }, [items.length]);
 
   const goNext = useCallback(() => {
@@ -84,6 +95,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
     setScale(1);
     setOffset({ x: 0, y: 0 });
     setIsDragging(false);
+    setShowDeleteMenu(false);
   }, [items.length]);
 
   const handleImagePointerDown = (event: React.PointerEvent<HTMLImageElement>) => {
@@ -229,6 +241,26 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
     }
   };
 
+  const handleReply = () => {
+    if (!onReply) return;
+    onClose();
+    onReply();
+  };
+
+  const handleDelete = (forEveryone: boolean) => {
+    if (!current?.id) return;
+    if (forEveryone) onDeleteForEveryone?.(current.id);
+    else onDeleteForMe?.(current.id);
+    setShowDeleteMenu(false);
+  };
+
+  const handleDeleteClick = () => {
+    setShowDeleteMenu((open) => !open);
+  };
+
+  const canDelete = Boolean(onDeleteForMe || onDeleteForEveryone);
+  const showMessageActions = !restrictActions && Boolean(onReply || canDelete);
+
   return createPortal(
     <div
       className="fixed inset-0 z-[11000] flex flex-col bg-black/95 animate-[chatFadeIn_180ms_ease-out] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
@@ -236,7 +268,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
       aria-modal="true"
       aria-label="Media viewer"
     >
-      <div className="flex shrink-0 items-center justify-between gap-1 px-2 py-2 text-white sm:gap-2 sm:px-5 sm:py-3">
+      <div className="relative flex shrink-0 items-center justify-between gap-1 px-2 py-2 text-white sm:gap-2 sm:px-5 sm:py-3">
         <span className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" aria-hidden />
         <div className="min-w-0 flex-1 truncate px-1 text-center text-xs font-medium sm:text-sm">
           <span className="hidden truncate sm:inline">{current.name}</span>
@@ -249,7 +281,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
             </span>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <div className="flex max-w-[min(100%,22rem)] shrink-0 items-center gap-0.5 overflow-x-auto sm:max-w-none sm:gap-1">
           {current.type === "image" ? (
             <>
               <button
@@ -302,6 +334,28 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
               >
                 <Download className="h-5 w-5" />
               </button>
+              {showMessageActions && onReply ? (
+                <button
+                  type="button"
+                  onClick={handleReply}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 sm:h-10 sm:w-10"
+                  aria-label="Reply"
+                  title="Reply"
+                >
+                  <Reply className="h-5 w-5" />
+                </button>
+              ) : null}
+              {showMessageActions && canDelete ? (
+                <button
+                  type="button"
+                  onClick={handleDeleteClick}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 sm:h-10 sm:w-10"
+                  aria-label="Delete"
+                  title="Delete"
+                >
+                  <Trash2 className="h-5 w-5" />
+                </button>
+              ) : null}
             </>
           )}
           <button
@@ -314,6 +368,28 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
             <X className="h-5 w-5" />
           </button>
         </div>
+        {showDeleteMenu && canDelete ? (
+          <div className="absolute right-2 top-full z-20 mt-1 w-48 overflow-hidden rounded-xl bg-white py-1 text-sm text-[#111827] shadow-lg sm:right-5">
+            {onDeleteForMe ? (
+              <button
+                type="button"
+                onClick={() => handleDelete(false)}
+                className="flex w-full px-3 py-2 text-left hover:bg-black/5"
+              >
+                Delete for me
+              </button>
+            ) : null}
+            {onDeleteForEveryone ? (
+              <button
+                type="button"
+                onClick={() => handleDelete(true)}
+                className="flex w-full px-3 py-2 text-left text-red-600 hover:bg-black/5"
+              >
+                Delete for everyone
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div
@@ -386,6 +462,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
             <ChevronRight className="h-6 w-6 sm:h-7 sm:w-7" />
           </button>
         ) : null}
+
       </div>
     </div>,
     document.body

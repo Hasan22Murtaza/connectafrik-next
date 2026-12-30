@@ -2122,31 +2122,56 @@ export const supabaseMessagingService = {
     }
   },
 
-  async deleteMessageForMe(threadId: string, messageId: string, _userId: string): Promise<void> {
-    if (fallbackEnabled) {
-      deleteLocalMessage(messageId)
-      return
-    }
-
-    try {
-      await apiClient.post(`/api/chat/threads/${threadId}/messages/${messageId}/delete-for-me`)
-    } catch (error) {
-      console.error('Error deleting message for me:', error)
-      throw error
-    }
+  async deleteMessageForMe(
+    threadId: string,
+    messageId: string,
+    _userId: string,
+    attachmentId?: string
+  ): Promise<{ messageDeleted?: boolean; attachments?: Array<{ id: string }> }> {
+    return supabaseMessagingService.deleteChatMessage(
+      threadId,
+      messageId,
+      false,
+      attachmentId
+    )
   },
 
-  async deleteMessageForEveryone(threadId: string, messageId: string, _userId: string): Promise<void> {
+  async deleteMessageForEveryone(
+    threadId: string,
+    messageId: string,
+    _userId: string,
+    attachmentId?: string
+  ): Promise<{ messageDeleted?: boolean; attachments?: Array<{ id: string }> }> {
+    return supabaseMessagingService.deleteChatMessage(
+      threadId,
+      messageId,
+      true,
+      attachmentId
+    )
+  },
+
+  async deleteChatMessage(
+    threadId: string,
+    messageId: string,
+    deleteForEveryone: boolean,
+    attachmentId?: string
+  ): Promise<{ messageDeleted?: boolean; attachments?: Array<{ id: string }> }> {
     if (fallbackEnabled) {
       deleteLocalMessage(messageId)
-      return
+      return { messageDeleted: true, attachments: [] }
     }
 
     try {
-      await apiClient.post(`/api/chat/threads/${threadId}/messages/${messageId}/delete-for-everyone`)
+      return await apiClient.delete(
+        `/api/chat/threads/${threadId}/messages/${messageId}`,
+        {
+          delete_for_everyone: deleteForEveryone,
+          ...(attachmentId ? { attachment_id: attachmentId } : {}),
+        }
+      )
     } catch (error) {
-      console.error('Error deleting message for everyone:', error)
-      throw error // Re-throw to show user the error (might be time limit)
+      console.error('Error deleting message:', error)
+      throw error
     }
   },
 

@@ -586,7 +586,7 @@ export default function ChatMediaGallery({
           aria-modal="true"
           aria-label="Message info"
         >
-          <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface-secondary px-2 py-2 text-content">
+          <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-2 py-2 text-content">
             <button
               type="button"
               onClick={() => {
@@ -616,7 +616,7 @@ export default function ChatMediaGallery({
               <div className="py-4 text-center text-xs text-red-600">{infoError}</div>
             ) : (
               <>
-                <div className="mb-4 rounded-xl border border-border bg-surface p-3 shadow-sm">
+                <div className="mb-4 rounded-xl border border-border bg-surface p-3">
                   <div className="mb-1 text-[11px] font-semibold text-content-secondary">
                     Message
                   </div>

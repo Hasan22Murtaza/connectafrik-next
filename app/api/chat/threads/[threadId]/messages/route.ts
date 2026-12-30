@@ -23,6 +23,10 @@ import {
 } from '@/lib/chat/chatDisappearingMessages'
 import { loadPinnedMessagesForThread } from '@/lib/chat/chatPinnedMessages'
 import { isEncodedMessage } from '@/lib/chat/messageCodec'
+import {
+  filterAttachmentsForUser,
+  stripHiddenAttachmentMetadata,
+} from '@/lib/chat/chatDeletedFor'
 import { isMessageE2eeEnabledForUser } from '@/lib/message-e2ee/flag'
 import { mergeLinkPreviewMetadata, resolveStoredLinkPreview } from '@/lib/link-preview/stored'
 
@@ -409,7 +413,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return sanitizeViewOnceMessage({
         ...m,
         read_by: filterReadByForViewer(readByMessage.get(m.id) || [], user.id, readRelationships),
-        attachments: attachmentsByMessage.get(m.id) || [],
+        attachments: filterAttachmentsForUser(
+          attachmentsByMessage.get(m.id) || [],
+          m.metadata,
+          user.id
+        ),
+        metadata: stripHiddenAttachmentMetadata(m.metadata),
         reactions,
         is_starred: starredMessageIds.has(m.id),
         is_pinned: Boolean(pin),

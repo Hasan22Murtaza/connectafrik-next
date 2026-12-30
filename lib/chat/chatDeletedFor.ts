@@ -109,3 +109,56 @@ function collectTargets(
     else partial.push({ id: row.id, deleted_for: current })
   }
 }
+
+const HIDDEN_ATTACHMENT_IDS_FOR_KEY = 'hidden_attachment_ids_for'
+
+function asMetadataRecord(metadata: unknown): Record<string, unknown> {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return {}
+  return { ...(metadata as Record<string, unknown>) }
+}
+
+function asHiddenMap(value: unknown): Record<string, string[]> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const next: Record<string, string[]> = {}
+  for (const [hiddenUserId, ids] of Object.entries(value as Record<string, unknown>)) {
+    if (!Array.isArray(ids)) continue
+    next[hiddenUserId] = ids.filter((id): id is string => typeof id === 'string' && id.length > 0)
+  }
+  return next
+}
+
+export function hiddenAttachmentIdsForUser(metadata: unknown, userId: string): Set<string> {
+  const hidden = asHiddenMap(asMetadataRecord(metadata)[HIDDEN_ATTACHMENT_IDS_FOR_KEY])
+  return new Set(hidden[userId] ?? [])
+}
+
+export function filterAttachmentsForUser<T extends { id?: string | null }>(
+  attachments: T[],
+  metadata: unknown,
+  userId: string
+): T[] {
+  const hidden = hiddenAttachmentIdsForUser(metadata, userId)
+  if (hidden.size === 0) return attachments
+  return attachments.filter((attachment) => !attachment.id || !hidden.has(attachment.id))
+}
+
+export function withHiddenAttachment(
+  metadata: unknown,
+  userId: string,
+  attachmentId: string
+): Record<string, unknown> {
+  const next = asMetadataRecord(metadata)
+  const hidden = asHiddenMap(next[HIDDEN_ATTACHMENT_IDS_FOR_KEY])
+  const ids = new Set(hidden[userId] ?? [])
+  ids.add(attachmentId)
+  hidden[userId] = [...ids]
+  next[HIDDEN_ATTACHMENT_IDS_FOR_KEY] = hidden
+  return next
+}
+
+export function stripHiddenAttachmentMetadata(metadata: unknown): unknown {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return metadata
+  const next = { ...(metadata as Record<string, unknown>) }
+  delete next[HIDDEN_ATTACHMENT_IDS_FOR_KEY]
+  return next
+}

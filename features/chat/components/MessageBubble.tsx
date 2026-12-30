@@ -72,8 +72,7 @@ import ReactionIcon, {
 } from "@/shared/components/ReactionIcon";
 import { TbMoodPlus } from "react-icons/tb";
 import { useRouter } from "next/navigation";
-import { apiClient } from "@/lib/api-client";
-import ReactionsModal, { type ReactionsModalGroup } from "@/shared/components/ReactionsModal";
+import ChatMessageReactionsModal from "./ChatMessageReactionsModal";
 import { type MessageTranslationTargetCode } from "@/features/chat/constants/messageTranslationLanguages";
 import MessageAttachments from "./MessageAttachments";
 import ViewOncePlaceholder from "./ViewOncePlaceholder";
@@ -390,7 +389,11 @@ interface MessageBubbleProps {
   participantPresence?: Record<string, "online" | "offline">;
   onReply?: (message: ChatMessage) => void;
   onForward?: (message: ChatMessage) => void;
-  onDelete?: (messageId: string, deleteForEveryone: boolean) => void;
+  onDelete?: (
+    messageId: string,
+    deleteForEveryone: boolean,
+    attachmentId?: string
+  ) => void | Promise<void>;
   onBeginEdit?: (message: ChatMessage) => void;
   onScrollToMessage?: (messageId: string) => void;
   repliedToMessage?: ChatMessage | null;
@@ -411,6 +414,8 @@ interface MessageBubbleProps {
   onMessageSender?: (message: ChatMessage) => void;
   /** Group chats only: show avatar + name above inbound bubbles */
   showSenderHeader?: boolean;
+  /** Group chats only: tap a reaction chip to see who reacted. */
+  isGroupChat?: boolean;
   translationDisplay?: {
     text: string;
     isTranslated: boolean;
@@ -468,6 +473,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onReplyPrivately,
   onMessageSender,
   showSenderHeader = false,
+  isGroupChat = false,
   translationDisplay,
   isTranslating = false,
   activeTranslationLanguage = null,
@@ -504,7 +510,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const [expandedMessages, setExpandedMessages] = useState<Record<string, boolean>>({});
   const [replyQuoteExpanded, setReplyQuoteExpanded] = useState(false);
   const [showReactionsModal, setShowReactionsModal] = useState(false);
-  const [reactionModalGroups, setReactionModalGroups] = useState<ReactionsModalGroup[]>([]);
   const [mediaViewer, setMediaViewer] = useState<{
     items: ChatMediaViewerItem[];
     index: number;
@@ -661,6 +666,32 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const handleDelete = (deleteForEveryone: boolean) => {
     onDelete?.(message.id, deleteForEveryone);
     setShowMenu(false);
+  };
+
+  const handleViewerDelete = async (deleteForEveryone: boolean, attachmentId: string) => {
+    const viewerItems = mediaViewer?.items ?? [];
+    const attachmentCount = message.attachments?.length ?? viewerItems.length;
+    try {
+      await onDelete?.(
+        message.id,
+        deleteForEveryone,
+        attachmentCount > 1 ? attachmentId : undefined
+      );
+    } catch {
+      return;
+    }
+    const remaining = viewerItems.filter((item) => item.id !== attachmentId);
+    if (remaining.length === 0) {
+      closeMediaViewer();
+      return;
+    }
+    const nextIndex = Math.min(mediaViewer?.index ?? 0, remaining.length - 1);
+    setMediaViewer({
+      items: remaining,
+      index: nextIndex,
+      viewOnce: mediaViewer?.viewOnce,
+      messageId: mediaViewer?.messageId,
+    });
   };
 
   const startComposerEdit = () => {
@@ -1093,24 +1124,24 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     const destructive: ChatHeaderOptionsMenuItem[] = [
       ...(canDeleteForMe
         ? [
-          {
-            id: "delete-for-me",
-            label: "Delete for me",
-            Icon: Trash2,
-            onClick: () => handleDelete(false),
-          },
-        ]
+            {
+              id: "delete-for-me",
+              label: "Delete for me",
+              Icon: Trash2,
+              onClick: () => handleDelete(false),
+            },
+          ]
         : []),
       ...(canDeleteForEveryone
         ? [
-          {
-            id: "delete-for-everyone",
-            label: "Delete for everyone",
-            Icon: Trash2,
-            tone: "danger" as const,
-            onClick: () => handleDelete(true),
-          },
-        ]
+            {
+              id: "delete-for-everyone",
+              label: "Delete for everyone",
+              Icon: Trash2,
+              tone: "danger" as const,
+              onClick: () => handleDelete(true),
+            },
+          ]
         : []),
     ];
 
@@ -1389,40 +1420,10 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
 
   const reactionsEndpoint = `/api/chat/threads/${threadId}/messages/${message.id}/reactions`;
 
-  const fallbackReactionGroups = useMemo<ReactionsModalGroup[]>(
-    () =>
-      activeReactions.map((r) => ({
-        type: r.emoji,
-        count: r.count,
-        users: [],
-      })),
-    [activeReactions]
-  );
-
-  const openReactionsModal = useCallback(async () => {
+  const openReactionsModal = () => {
+    if (!isGroupChat) return;
     setShowReactionsModal(true);
-    setReactionModalGroups(fallbackReactionGroups);
-    try {
-      const res = await apiClient.get<{
-        data: Array<{
-          emoji?: string
-          type?: string
-          count: number
-          users: ReactionsModalGroup['users']
-        }>
-      }>(reactionsEndpoint);
-      const groups = (res?.data || []).map((g) => ({
-        type: g.type ?? g.emoji ?? '',
-        count: g.count,
-        users: g.users ?? [],
-      }));
-      if (groups.length > 0) {
-        setReactionModalGroups(groups);
-      }
-    } catch {
-      toast.error('Could not load reactions');
-    }
-  }, [reactionsEndpoint, fallbackReactionGroups]);
+  };
 
   const replyQuote = formatReplyQuote(repliedToMessage);
   const replyQuoteIsLong = replyQuote.preview.length > REPLY_QUOTE_PREVIEW_LIMIT;
@@ -1787,7 +1788,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 {(showOverflowMenu || onReact) && messageOverflowMenuSections.length > 0 ? (
                   <div
                     role="menu"
-                    className="w-[180px] max-w-[calc(100vw-1.5rem)] max-h-[320px] overflow-y-auto scrollbar-hover rounded-xl bg-white p-1 shadow-[0_2px_5px_rgba(11,20,26,0.26)] ring-1 ring-black/[0.08] dark:bg-surface"
+                    className="w-[220px] max-w-[calc(100vw-1.5rem)] max-h-[320px] overflow-y-auto scrollbar-hover rounded-xl bg-white p-1 shadow-[0_2px_5px_rgba(11,20,26,0.26)] ring-1 ring-black/[0.08] dark:bg-surface"
                   >
                     {messageOverflowMenuSections.map((section, sectionIdx) => (
                       <Fragment key={section.id}>
@@ -2114,50 +2115,75 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             ) : null}
 
             {hasReactions && !isDeleted ? (
-              <button
-                type="button"
-                role="group"
-                aria-label="View message reactions"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void openReactionsModal();
-                }}
-                className={`absolute z-10 flex max-w-[min(100%,200px)] cursor-pointer items-center rounded-full bg-surface p-1 shadow-[0_1px_3px_rgba(11,20,26,0.16)] ring-1 ring-border-subtle transition hover:bg-surface-hover hover:scale-105 noto-color-emoji-regular animate-[chatReactPop_280ms_ease-out] ${isOwnMessage
-                  ? "-bottom-4 right-2 "
-                  : "-bottom-4 left-2  "
-                  }`}
-              >
-                {activeReactions.slice(0, 3).map((reaction, index) => (
-                  <span
-                    key={reaction.emoji}
-                    className={`flex shrink-0 items-center justify-center rounded-full p-px ${index > 0 ? "-ml-0.5" : ""
-                      }`}
-                    aria-hidden
-                  >
-                    <span className="text-[13px] leading-none">{reaction.emoji}</span>
-                  </span>
-                ))}
-                {reactionTotal > 1 ? (
-                  <span className="min-w-[10px] shrink-0 pl-0.5 text-[11px] font-normal tabular-nums leading-none text-content-tertiary">
-                    {reactionTotal}
-                  </span>
-                ) : null}
-              </button>
+              isGroupChat ? (
+                <button
+                  type="button"
+                  role="group"
+                  aria-label="View message reactions"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openReactionsModal();
+                  }}
+                  className={`absolute z-10 flex max-w-[min(100%,200px)] cursor-pointer items-center rounded-full bg-surface p-1 shadow-[0_1px_3px_rgba(11,20,26,0.16)] ring-1 ring-border-subtle transition hover:bg-surface-hover hover:scale-105 noto-color-emoji-regular animate-[chatReactPop_280ms_ease-out] ${isOwnMessage
+                    ? "-bottom-4 right-2 "
+                    : "-bottom-4 left-2  "
+                    }`}
+                >
+                  {activeReactions.slice(0, 3).map((reaction, index) => (
+                    <span
+                      key={reaction.emoji}
+                      className={`flex shrink-0 items-center justify-center rounded-full p-px ${index > 0 ? "-ml-0.5" : ""
+                        }`}
+                      aria-hidden
+                    >
+                      <span className="text-[13px] leading-none">{reaction.emoji}</span>
+                    </span>
+                  ))}
+                  {reactionTotal > 1 ? (
+                    <span className="min-w-[10px] shrink-0 pl-0.5 text-[11px] font-normal tabular-nums leading-none text-content-tertiary">
+                      {reactionTotal}
+                    </span>
+                  ) : null}
+                </button>
+              ) : (
+                <div
+                  role="group"
+                  aria-label="Message reactions"
+                  className={`absolute z-10 flex max-w-[min(100%,200px)] items-center rounded-full bg-surface p-1 shadow-[0_1px_3px_rgba(11,20,26,0.16)] ring-1 ring-border-subtle noto-color-emoji-regular animate-[chatReactPop_280ms_ease-out] ${isOwnMessage
+                    ? "-bottom-4 right-2 "
+                    : "-bottom-4 left-2  "
+                    }`}
+                >
+                  {activeReactions.slice(0, 3).map((reaction, index) => (
+                    <span
+                      key={reaction.emoji}
+                      className={`flex shrink-0 items-center justify-center rounded-full p-px ${index > 0 ? "-ml-0.5" : ""
+                        }`}
+                      aria-hidden
+                    >
+                      <span className="text-[13px] leading-none">{reaction.emoji}</span>
+                    </span>
+                  ))}
+                  {reactionTotal > 1 ? (
+                    <span className="min-w-[10px] shrink-0 pl-0.5 text-[11px] font-normal tabular-nums leading-none text-content-tertiary">
+                      {reactionTotal}
+                    </span>
+                  ) : null}
+                </div>
+              )
             ) : null}
           </div>
         </div>
       </div>
 
-      <ReactionsModal
-        isOpen={showReactionsModal}
-        onClose={() => setShowReactionsModal(false)}
-        reactionGroups={
-          reactionModalGroups.length > 0 ? reactionModalGroups : fallbackReactionGroups
-        }
-        reactionsEndpoint={reactionsEndpoint}
-        reactionDisplay="emoji"
-        onUserClick={(userId) => router.push(`/user/${userId}`)}
-      />
+      {isGroupChat && showReactionsModal ? (
+        <ChatMessageReactionsModal
+          isOpen
+          onClose={() => setShowReactionsModal(false)}
+          reactionsEndpoint={reactionsEndpoint}
+          onUserClick={(userId) => router.push(`/user/${userId}`)}
+        />
+      ) : null}
 
       <ChatMediaViewer
         open={Boolean(mediaViewer)}
@@ -2165,6 +2191,27 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         initialIndex={mediaViewer?.index ?? 0}
         restrictActions={Boolean(mediaViewer?.viewOnce)}
         onClose={closeMediaViewer}
+        onReply={
+          onReply && !mediaViewer?.viewOnce
+            ? () => {
+                handleReply();
+              }
+            : undefined
+        }
+        onDeleteForMe={
+          canDeleteForMe && !mediaViewer?.viewOnce
+            ? (attachmentId) => {
+                void handleViewerDelete(false, attachmentId);
+              }
+            : undefined
+        }
+        onDeleteForEveryone={
+          canDeleteForEveryone && !mediaViewer?.viewOnce
+            ? (attachmentId) => {
+                void handleViewerDelete(true, attachmentId);
+              }
+            : undefined
+        }
       />
     </div>
   );
