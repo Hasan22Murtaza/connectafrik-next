@@ -53,7 +53,7 @@ export async function getMyThreadParticipantPrefs(
     .maybeSingle()
   const blockState = await getThreadBlockState(serviceClient, threadId, userId)
   return {
-    unread_count: typeof row?.unread_count === 'number' ? row.unread_count : 0,
+    unread_count: Number.isFinite(Number(row?.unread_count)) ? Math.max(0, Number(row?.unread_count)) : 0,
     pinned: Boolean(row?.pinned),
     pinned_at: typeof row?.pinned_at === 'string' ? row.pinned_at : null,
     archived: Boolean(row?.archived),

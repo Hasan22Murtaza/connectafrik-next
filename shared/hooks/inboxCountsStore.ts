@@ -3,7 +3,10 @@
  */
 import { supabase } from '@/lib/supabase'
 import { apiClient } from '@/lib/api-client'
-import { CHAT_THREAD_MARKED_READ_EVENT } from '@/features/chat/threadReadEvents'
+import {
+  CHAT_THREAD_MARKED_READ_EVENT,
+  type ChatThreadMarkedReadDetail,
+} from '@/features/chat/threadReadEvents'
 import { supabaseMessagingService } from '@/features/chat/services/supabaseMessagingService'
 
 const CALLS_LAST_VIEWED_KEY = 'header_calls_last_viewed_at'
@@ -58,8 +61,14 @@ async function fetchUnreadMessages() {
     return
   }
   try {
-    const res = await apiClient.get<{ data: { unread_count: number } }>('/api/chat/unread-count')
-    state = { ...state, unreadMessages: res?.data?.unread_count ?? 0 }
+    apiClient.invalidateCache('/api/chat/unread-count')
+    const res = await apiClient.get<{ data: { unread_count: number } }>(
+      '/api/chat/unread-count',
+      undefined,
+      { bypassCache: true }
+    )
+    const nextCount = Number(res?.data?.unread_count)
+    state = { ...state, unreadMessages: Number.isFinite(nextCount) ? Math.max(0, nextCount) : 0 }
     emit()
   } catch (error) {
     console.error('Error fetching unread chat count:', error)
@@ -103,7 +112,18 @@ function scheduleMissedRefresh() {
 function bindWindowListeners() {
   if (typeof window === 'undefined' || windowListenersBound) return
   windowListenersBound = true
-  window.addEventListener(CHAT_THREAD_MARKED_READ_EVENT, () => {
+  window.addEventListener(CHAT_THREAD_MARKED_READ_EVENT, (event: Event) => {
+    const clearedCount = Number(
+      (event as CustomEvent<ChatThreadMarkedReadDetail>).detail?.clearedCount
+    )
+    if (Number.isFinite(clearedCount) && clearedCount > 0) {
+      state = {
+        ...state,
+        unreadMessages: Math.max(0, state.unreadMessages - clearedCount),
+      }
+      emit()
+      return
+    }
     void fetchUnreadMessages()
   })
   window.addEventListener('chatThreadCreated', () => {

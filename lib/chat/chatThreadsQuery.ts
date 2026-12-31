@@ -149,7 +149,7 @@ async function getParticipantPrefsForThreads(
     const tid = row.thread_id as string
     const block = blockStates.get(tid)
     m.set(tid, {
-      unread_count: typeof row.unread_count === 'number' ? row.unread_count : 0,
+      unread_count: Number.isFinite(Number(row.unread_count)) ? Math.max(0, Number(row.unread_count)) : 0,
       pinned: Boolean(row.pinned),
       pinned_at: typeof row.pinned_at === 'string' ? row.pinned_at : null,
       archived: Boolean(row.archived),
@@ -401,7 +401,7 @@ export async function queryUserThreads(
         return [
           p.thread_id,
           {
-            unread_count: typeof p.unread_count === 'number' ? p.unread_count : 0,
+            unread_count: Number.isFinite(Number(p.unread_count)) ? Math.max(0, Number(p.unread_count)) : 0,
             pinned: Boolean(p.pinned),
             pinned_at: typeof p.pinned_at === 'string' ? p.pinned_at : null,
             archived: Boolean(p.archived),

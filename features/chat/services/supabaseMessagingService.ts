@@ -732,10 +732,8 @@ const formatThread = async (thread: any, currentUserId: string): Promise<ChatThr
 
   // Prefer server-provided unread_count. Never scan full message history as a fallback
   // (that was an N+1 / full-thread load on every list item missing the field).
-  const unreadCount =
-    typeof thread.unread_count === 'number' && Number.isFinite(thread.unread_count)
-      ? thread.unread_count
-      : 0
+  const parsedUnread = Number(thread.unread_count)
+  const unreadCount = Number.isFinite(parsedUnread) ? Math.max(0, parsedUnread) : 0
 
   const bannerFromEmbed =
     thread.group_banner && typeof thread.group_banner === 'object'

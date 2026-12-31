@@ -21,9 +21,35 @@ import StoryAvatar from "@/features/social/components/story/StoryAvatar";
 import UserStoryViewerModal from "@/features/social/components/story/UserStoryViewerModal";
 import CreateChatGroupModal from "@/features/chat/components/CreateChatGroupModal";
 import { apiClient } from "@/lib/api-client";
+import { supabase } from "@/lib/supabase";
 import type { ChatListRow } from "@/lib/chat/chatLists";
+import { useHeaderInboxCounts } from "@/shared/hooks/useHeaderInboxCounts";
+import { inboxCountsStore } from "@/shared/hooks/inboxCountsStore";
 
 const PAGE_SIZE = 20;
+
+function readUnreadCount(value: unknown): number {
+  const count = Number(value);
+  return Number.isFinite(count) ? Math.max(0, count) : 0;
+}
+
+function mergeUnreadCounts(base: ChatThread[], unreadRows: ChatThread[]): ChatThread[] {
+  if (!unreadRows.length) return base;
+  const byId = new Map(base.map((thread) => [thread.id, thread]));
+  for (const unread of unreadRows) {
+    const existing = byId.get(unread.id);
+    const unreadCount = readUnreadCount(unread.unread_count);
+    if (existing) {
+      byId.set(unread.id, {
+        ...existing,
+        unread_count: unreadCount,
+      });
+    } else if (unreadCount > 0) {
+      byId.set(unread.id, { ...unread, unread_count: unreadCount });
+    }
+  }
+  return Array.from(byId.values());
+}
 
 type SidebarFilter = "all" | "unread" | "favourites" | "groups" | "list";
 
@@ -172,6 +198,7 @@ export default function ChatSidebar({
 }: ChatSidebarProps) {
   const router = useRouter();
   const { currentUser, threads: contextThreads, activeCallsByThread } = useProductionChat();
+  const { unreadMessages } = useHeaderInboxCounts();
   const {
     lockedCount,
     lockedUnread,
@@ -218,11 +245,30 @@ export default function ChatSidebar({
   const [lockedLoading, setLockedLoading] = useState(false);
   const [filterThreads, setFilterThreads] = useState<ChatThread[]>([]);
   const [filterLoading, setFilterLoading] = useState(false);
+  const [locallyReadIds, setLocallyReadIds] = useState<Set<string>>(() => new Set());
+  const locallyReadIdsRef = useRef(locallyReadIds);
   const { confirm, dialog } = useConfirmDialog();
 
   useEffect(() => {
     threadsRef.current = threads;
   }, [threads]);
+
+  useEffect(() => {
+    locallyReadIdsRef.current = locallyReadIds;
+  }, [locallyReadIds]);
+
+  const previousSelectedThreadIdRef = useRef(selectedThreadId);
+  useEffect(() => {
+    const previous = previousSelectedThreadIdRef.current;
+    previousSelectedThreadIdRef.current = selectedThreadId;
+    if (!previous || previous === selectedThreadId) return;
+    setLocallyReadIds((prev) => {
+      if (!prev.has(previous)) return prev;
+      const next = new Set(prev);
+      next.delete(previous);
+      return next;
+    });
+  }, [selectedThreadId]);
 
   const loadChatLists = useCallback(async () => {
     if (!currentUser?.id) {
@@ -268,11 +314,20 @@ export default function ChatSidebar({
     lastLoadedPageRef.current = -1;
     hasMoreRef.current = false;
     try {
-      const { threads: rows, hasMore: more } = await supabaseMessagingService.getUserThreads(
-        { id: currentUser.id, name: currentUser.name || "" },
-        { limit: PAGE_SIZE, page: 0, category: "general" }
-      );
-      setThreads(rows);
+      const participant = { id: currentUser.id, name: currentUser.name || "" };
+      const [{ threads: rows, hasMore: more }, unreadResult] = await Promise.all([
+        supabaseMessagingService.getUserThreads(participant, {
+          limit: PAGE_SIZE,
+          page: 0,
+          category: "general",
+        }),
+        supabaseMessagingService.getUnreadThreads(participant, {
+          limit: 50,
+          page: 0,
+          category: "general",
+        }),
+      ]);
+      setThreads(mergeUnreadCounts(rows, unreadResult.threads));
       setHasMore(more);
       hasMoreRef.current = more;
       lastLoadedPageRef.current = 0;
@@ -290,11 +345,20 @@ export default function ChatSidebar({
     }
     setMpLoading(true);
     try {
-      const { threads: rows } = await supabaseMessagingService.getUserThreads(
-        { id: currentUser.id, name: currentUser.name || "" },
-        { limit: PAGE_SIZE, page: 0, category: "marketplace" }
-      );
-      setMpThreads(rows);
+      const participant = { id: currentUser.id, name: currentUser.name || "" };
+      const [{ threads: rows }, unreadResult] = await Promise.all([
+        supabaseMessagingService.getUserThreads(participant, {
+          limit: PAGE_SIZE,
+          page: 0,
+          category: "marketplace",
+        }),
+        supabaseMessagingService.getUnreadThreads(participant, {
+          limit: 50,
+          page: 0,
+          category: "marketplace",
+        }),
+      ]);
+      setMpThreads(mergeUnreadCounts(rows, unreadResult.threads));
       setMpLoaded(true);
     } finally {
       setMpLoading(false);
@@ -415,11 +479,26 @@ export default function ChatSidebar({
                 page: 0,
               })
             : await supabaseMessagingService.getUnreadThreads(participant, {
-                limit: PAGE_SIZE,
+                // Header badge counts unread across general + TradeHub chats.
+                // Existing /api/chat/threads/unread already supports omitting category.
+                limit: 50,
                 page: 0,
-                category: "general",
               });
-        if (!cancelled) setFilterThreads(rows);
+        if (!cancelled) {
+          setFilterThreads(rows);
+          if (filter === "unread") {
+            const unreadById = new Map(rows.map((thread) => [thread.id, readUnreadCount(thread.unread_count)]));
+            const applyUnreadRows = (prev: ChatThread[]) =>
+              prev.map((thread) =>
+                unreadById.has(thread.id)
+                  ? { ...thread, unread_count: unreadById.get(thread.id) ?? 0 }
+                  : thread
+              );
+            setThreads(applyUnreadRows);
+            setMpThreads(applyUnreadRows);
+            inboxCountsStore.refresh();
+          }
+        }
       } catch {
         if (!cancelled) setFilterThreads([]);
       } finally {
@@ -576,6 +655,15 @@ export default function ChatSidebar({
       setMpThreads((prev) =>
         prev.map((t) => (t.id === tid ? { ...t, unread_count: 0 } : t))
       );
+      setFilterThreads((prev) =>
+        prev.map((t) => (t.id === tid ? { ...t, unread_count: 0 } : t))
+      );
+      setLocallyReadIds((prev) => {
+        if (prev.has(tid)) return prev;
+        const next = new Set(prev);
+        next.add(tid);
+        return next;
+      });
     };
     const onPreviewUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{
@@ -601,8 +689,17 @@ export default function ChatSidebar({
           unread_count: Math.max(0, (t.unread_count ?? 0) + unreadDelta),
         };
       };
+      if ((detail.unreadDelta ?? 0) > 0) {
+        setLocallyReadIds((prev) => {
+          if (!prev.has(tid)) return prev;
+          const next = new Set(prev);
+          next.delete(tid);
+          return next;
+        });
+      }
       setThreads((prev) => prev.map(patch));
       setMpThreads((prev) => prev.map(patch));
+      setFilterThreads((prev) => prev.map(patch));
     };
     window.addEventListener(CHAT_THREAD_MARKED_READ_EVENT, onMarkedRead as EventListener);
     window.addEventListener("chatThreadPreviewUpdated", onPreviewUpdated as EventListener);
@@ -611,6 +708,54 @@ export default function ChatSidebar({
       window.removeEventListener("chatThreadPreviewUpdated", onPreviewUpdated as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const applyUnread = (threadId: string, unreadCount: number) => {
+      const patch = (prev: ChatThread[]) =>
+        prev.map((thread) =>
+          thread.id === threadId ? { ...thread, unread_count: unreadCount } : thread
+        );
+      setThreads(patch);
+      setMpThreads(patch);
+      setFilterThreads(patch);
+      if (unreadCount > 0) {
+        setLocallyReadIds((prev) => {
+          if (!prev.has(threadId)) return prev;
+          const next = new Set(prev);
+          next.delete(threadId);
+          return next;
+        });
+      }
+    };
+    const channel = supabase
+      .channel(`sidebar_unread:${currentUser.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "chat_participants",
+          filter: `user_id=eq.${currentUser.id}`,
+        },
+        (payload) => {
+          const row = (payload.new || {}) as { thread_id?: string; unread_count?: unknown };
+          const threadId = typeof row.thread_id === "string" ? row.thread_id : "";
+          if (!threadId) return;
+          const unreadCount = readUnreadCount(row.unread_count);
+          if (unreadCount > 0 && locallyReadIdsRef.current.has(threadId)) return;
+          applyUnread(threadId, unreadCount);
+        }
+      )
+      .subscribe();
+    return () => {
+      try {
+        supabase.removeChannel(channel);
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [currentUser?.id]);
 
   useEffect(() => {
     if (!menuThreadId) return;
@@ -633,8 +778,7 @@ export default function ChatSidebar({
       last_message_preview:
         ctx.last_message_preview !== undefined ? ctx.last_message_preview : local.last_message_preview,
       last_message_at: ctx.last_message_at || local.last_message_at,
-      unread_count:
-        typeof ctx.unread_count === "number" ? ctx.unread_count : local.unread_count,
+      unread_count: local.unread_count,
       disappearing_duration_sec:
         ctx.disappearing_duration_sec !== undefined
           ? ctx.disappearing_duration_sec
@@ -649,7 +793,14 @@ export default function ChatSidebar({
     // pool overlays live fields (unread, last message); keep local prefs.
     const ctxById = new Map(contextThreads.map((t) => [t.id, t]));
     return threads
-      .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
+      .map((t) => {
+        const overlaid = overlayLiveThreadFields(t, ctxById.get(t.id));
+        if (locallyReadIds.has(t.id)) return { ...overlaid, unread_count: 0 };
+        return {
+          ...overlaid,
+          unread_count: readUnreadCount(t.unread_count),
+        };
+      })
       .sort((a, b) => {
         const pinA = a.pinned ? 1 : 0;
         const pinB = b.pinned ? 1 : 0;
@@ -663,20 +814,27 @@ export default function ChatSidebar({
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [threads, contextThreads, overlayLiveThreadFields]);
+  }, [threads, contextThreads, overlayLiveThreadFields, locallyReadIds]);
 
   const marketplaceThreads = useMemo(() => {
     // Membership from the API (marketplace category); overlay live fields by id.
     const ctxById = new Map(contextThreads.map((t) => [t.id, t]));
     return mpThreads
-      .map((t) => overlayLiveThreadFields(t, ctxById.get(t.id)))
+      .map((t) => {
+        const overlaid = overlayLiveThreadFields(t, ctxById.get(t.id));
+        if (locallyReadIds.has(t.id)) return { ...overlaid, unread_count: 0 };
+        return {
+          ...overlaid,
+          unread_count: readUnreadCount(t.unread_count),
+        };
+      })
       .filter((t) => !t.archived && !t.is_block && !t.is_locked)
       .sort((a, b) => {
         const aTime = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
         const bTime = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
         return bTime - aTime;
       });
-  }, [mpThreads, contextThreads, overlayLiveThreadFields]);
+  }, [mpThreads, contextThreads, overlayLiveThreadFields, locallyReadIds]);
 
   const matchesSearch = useCallback(
     (t: ChatThread) => matchesThreadSearch(t, query, currentUser?.id),
@@ -748,23 +906,35 @@ export default function ChatSidebar({
     const pool = new Map<string, ChatThread>();
     for (const t of contextThreads) pool.set(t.id, t);
     for (const t of threads) pool.set(t.id, t);
+    for (const t of mpThreads) pool.set(t.id, t);
     return filterThreads
       .map((t) => {
-        const full = pool.get(t.id) ?? (t.participants ? t : null);
+        const pooled = pool.get(t.id);
+        const full = pooled ?? (t.participants ? t : null);
         if (!full) return null;
-        return overlayLiveThreadFields(full, pool.get(t.id));
+        const overlaid = overlayLiveThreadFields(
+          full.participants ? full : t.participants ? t : full,
+          pooled
+        );
+        if (filter !== "unread") return overlaid;
+        // Keep the unread-endpoint count. The All inbox is paged and can still
+        // hold a stale 0, which previously hid every unread chat.
+        if (locallyReadIds.has(t.id)) {
+          return { ...overlaid, unread_count: 0 };
+        }
+        return {
+          ...overlaid,
+          unread_count: readUnreadCount(t.unread_count),
+        };
       })
       .filter((t): t is ChatThread => Boolean(t))
       .filter((t) => !t.archived && !t.is_block && !t.is_locked)
       .filter((t) => (filter === "unread" ? (t.unread_count ?? 0) > 0 : true))
       .filter(matchesSearch)
       .sort(sortThreadsByPinnedRecency);
-  }, [filter, filterThreads, contextThreads, threads, matchesSearch, overlayLiveThreadFields]);
+  }, [filter, filterThreads, contextThreads, threads, mpThreads, matchesSearch, overlayLiveThreadFields, locallyReadIds]);
 
-  const unreadChatCount = useMemo(
-    () => activeThreads.filter((t) => (t.unread_count ?? 0) > 0).length,
-    [activeThreads]
-  );
+  const unreadChatCount = unreadMessages;
 
   const dropdownLists = useMemo(
     () => chatLists.filter((list) => list.slug !== "unread"),
@@ -773,15 +943,13 @@ export default function ChatSidebar({
 
   const visibleActive = useMemo(() => {
     if (query) {
+      if (filter === "unread" || filter === "groups" || filter === "list") {
+        return filteredFilterThreads;
+      }
       return activeThreads
         .filter((thread) => {
           if (filter === "all") return true;
           if (filter === "favourites") return Boolean(thread.is_favourite);
-          if (filter === "groups") return isGroupThread(thread, currentUser?.id);
-          if (filter === "unread") return (thread.unread_count ?? 0) > 0;
-          if (filter === "list") {
-            return filteredFilterThreads.some((t) => t.id === thread.id);
-          }
           return true;
         })
         .filter(matchesSearch);
@@ -793,7 +961,6 @@ export default function ChatSidebar({
     query,
     activeThreads,
     filter,
-    currentUser?.id,
     filteredFilterThreads,
     matchesSearch,
     filteredActive,
@@ -1918,10 +2085,17 @@ export default function ChatSidebar({
                           onOpenStory={openStoryViewer}
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="truncate text-[15px] font-medium text-content">
                               {displayName}
                             </span>
+                            {readUnreadCount(thread.unread_count) > 0 ? (
+                              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1 text-[11px] font-semibold text-white">
+                                {readUnreadCount(thread.unread_count) > 99
+                                  ? "99+"
+                                  : readUnreadCount(thread.unread_count)}
+                              </span>
+                            ) : null}
                           </div>
                           <p className="truncate text-sm text-content-secondary">
                             <ThreadPreview

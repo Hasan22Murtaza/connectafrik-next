@@ -996,23 +996,26 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
       })
       .map((msg: ChatMessage) => msg.id)
 
-    let priorUnreadFromState = 0
-    setThreads((prev) => {
-      const idx = prev.findIndex((t) => t.id === threadId)
-      if (idx < 0) return prev
-      priorUnreadFromState = prev[idx].unread_count ?? 0
-      if (priorUnreadFromState === 0) return prev
-      const next = [...prev]
-      next[idx] = { ...prev[idx], unread_count: 0 }
-      return next
-    })
+    const priorUnreadFromState = Math.max(
+      0,
+      Number(threadsRef.current.find((t) => t.id === threadId)?.unread_count) || 0
+    )
+    if (priorUnreadFromState > 0) {
+      setThreads((prev) => {
+        const idx = prev.findIndex((t) => t.id === threadId)
+        if (idx < 0) return prev
+        const next = [...prev]
+        next[idx] = { ...prev[idx], unread_count: 0 }
+        return next
+      })
+    }
 
-    if (
-      typeof window !== 'undefined' &&
-      (unreadMessageIds.length > 0 || priorUnreadFromState > 0)
-    ) {
+    const clearedCount = Math.max(priorUnreadFromState, unreadMessageIds.length)
+    if (typeof window !== 'undefined' && clearedCount > 0) {
       window.dispatchEvent(
-        new CustomEvent(CHAT_THREAD_MARKED_READ_EVENT, { detail: { threadId } })
+        new CustomEvent(CHAT_THREAD_MARKED_READ_EVENT, {
+          detail: { threadId, clearedCount },
+        })
       )
     }
 
@@ -1038,6 +1041,13 @@ export const ProductionChatProvider: React.FC<{ children: React.ReactNode }> = (
         })
       } else if (priorUnreadFromState > 0) {
         await supabaseMessagingService.recalculateThreadUnreadForMe(threadId)
+      }
+      if (typeof window !== 'undefined' && clearedCount > 0) {
+        window.dispatchEvent(
+          new CustomEvent(CHAT_THREAD_MARKED_READ_EVENT, {
+            detail: { threadId, clearedCount: 0 },
+          })
+        )
       }
     } catch (error) {
       console.error('Error marking thread as read:', error)

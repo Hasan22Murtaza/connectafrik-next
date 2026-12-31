@@ -1714,10 +1714,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   ]);
 
   useEffect(() => {
-    if (thread && !minimizedThreadIds.includes(threadId)) {
+    if (thread && !minimizedThreadIds.includes(threadId) && !isMessagesLoading) {
       void markThreadRead(threadId);
     }
-  }, [threadId, thread, minimizedThreadIds, messages.length, markThreadRead]);
+  }, [threadId, thread, minimizedThreadIds, messages.length, markThreadRead, isMessagesLoading]);
 
   // Capture unread count before markThreadRead clears it (render-phase snapshot on thread switch)
   const unreadThreadKeyRef = useRef(threadId);

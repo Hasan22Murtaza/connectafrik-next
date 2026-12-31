@@ -26,7 +26,10 @@ export async function getTotalUnreadMessageCount(
 
   return rows
     .filter((r) => accessibleSet.has(r.thread_id as string))
-    .reduce((sum, r) => sum + (typeof r.unread_count === 'number' ? r.unread_count : 0), 0)
+    .reduce((sum, r) => {
+      const count = Number(r.unread_count)
+      return sum + (Number.isFinite(count) ? Math.max(0, count) : 0)
+    }, 0)
 }
 
 /** Incoming missed/declined calls the user did not initiate (optionally after `since`). */
