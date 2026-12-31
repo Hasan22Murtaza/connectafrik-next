@@ -20,12 +20,12 @@ const ThemeToggle: React.FC = () => {
       onClick={toggleTheme}
       className="rounded-full p-1 sm:p-1.5 lg:p-2 text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? 'Dark mode' : 'Light mode'}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
       {activeTheme === 'dark' ? (
-        <Moon className="w-4 h-4 sm:w-5 sm:h-5" />
-      ) : (
         <Sun className="w-4 h-4 sm:w-5 sm:h-5" />
+      ) : (
+        <Moon className="w-4 h-4 sm:w-5 sm:h-5" />
       )}
     </button>
   )

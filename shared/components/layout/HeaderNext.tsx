@@ -3,6 +3,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import MobileSearchModal from "@/shared/components/search/MobileSearchModal";
 import SearchResultsDropdown from "@/shared/components/search/SearchResultsDropdown";
+import InstallAppButton from "@/shared/components/layout/InstallAppButton";
 import ThemeToggle from "@/shared/components/theme/ThemeToggle";
 import UserMenu from "@/shared/components/theme/UserMenu";
 import NotificationDropdown from "@/shared/components/ui/NotificationDropdown";
@@ -17,10 +18,8 @@ import {
   Menu,
   MessageCircle,
   Search,
-  Store,
   UserRound,
   Users,
-  Video
 } from "@/shared/icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -157,14 +156,14 @@ const Header: React.FC<HeaderProps> = ({
                 : "flex w-full items-center justify-between gap-4"
             }
           >
-            <div className="flex items-center flex-1 min-w-0 gap-3 sm:gap-4">
+            <div className="flex items-center flex-1 min-w-0 gap-2">
               {/* Logo: full wordmark when there's room; icon-only on narrow screens */}
               <Link href="/" className="flex-shrink-0" aria-label="CribsTalk home">
                 <span className="hidden sm:block">
-                  <Logo variant="full" size="md" />
+                  <Logo variant="full" size="lg" />
                 </span>
                 <span className="sm:hidden">
-                  <Logo variant="icon" size="md" />
+                  <Logo variant="icon" size="lg" />
                 </span>
               </Link>
 
@@ -241,7 +240,22 @@ const Header: React.FC<HeaderProps> = ({
 
 
 
+                  <InstallAppButton />
+
                   <ThemeToggle />
+
+                  <Link
+                    href="/friends"
+                    className="relative rounded-full p-1 sm:p-1.5 lg:p-2 text-content-tertiary transition-colors hover:bg-surface-hover hover:text-content"
+                    aria-label="Friends"
+                  >
+                    <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+                    {friendRequestCount > 0 && (
+                      <span className="absolute -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 sm:p-1 p-0.5 sm:text-xs text-[10px] font-medium text-white tabular-nums right-0">
+                        {friendRequestCount > 99 ? "99+" : friendRequestCount}
+                      </span>
+                    )}
+                  </Link>
 
                   <Link
                     href="/chat"
@@ -322,9 +336,10 @@ const Header: React.FC<HeaderProps> = ({
                 </div>
               </>
             ) : showAuthedChrome ? (
-              <div className="relative flex items-center space-x-2 sm:space-x-2 border-border-subtle" aria-hidden>
+              <div className="relative flex items-center space-x-2 sm:space-x-2 border-border-subtle">
+                <InstallAppButton />
                 <ThemeToggle />
-                <div className="h-8 w-8 sm:h-10 sm:w-10 animate-pulse rounded-full bg-surface-tertiary" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 animate-pulse rounded-full bg-surface-tertiary" aria-hidden />
               </div>
             ) : (
               <div className="flex items-center gap-2 sm:gap-3">

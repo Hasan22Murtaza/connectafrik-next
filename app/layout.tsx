@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Caveat, Geist, Geist_Mono, Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -67,6 +67,16 @@ export const metadata: Metadata = {
       { url: "/assets/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
+  manifest: "/assets/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: SEO_SITE_NAME,
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f38516",
 };
 
 export default function RootLayout({
