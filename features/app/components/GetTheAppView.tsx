@@ -1,18 +1,29 @@
-import { Smartphone } from 'lucide-react'
+'use client'
 
-const PLAY_STORE_URL =
-  process.env.NEXT_PUBLIC_PLAY_STORE_URL?.trim() ||
-  'https://play.google.com/store/apps/details?id=com.alora.cribsTalk&pcampaignid=web_share'
-
-const GOOGLE_PLAY_BADGE_SRC =
-  'https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'
+import { useState } from 'react'
+import { Monitor, Smartphone } from 'lucide-react'
+import GooglePlayBadge from '@/features/app/components/GooglePlayBadge'
+import { usePwaInstall } from '@/shared/hooks/usePwaInstall'
 
 const PLAY_STORE_QR_SRC = '/assets/images/cribstalk-play-store-qr.png'
 
 export default function GetTheAppView() {
+  const { canInstall, isIosGuide, installed, install } = usePwaInstall()
+  const [showHelp, setShowHelp] = useState(false)
+
+  const handleInstallClick = async () => {
+    const outcome = await install()
+    if (outcome === 'accepted') {
+      setShowHelp(false)
+      return
+    }
+    if (outcome === 'dismissed') return
+    setShowHelp(true)
+  }
+
   return (
     <div className="bg-surface px-4 py-5 text-content sm:py-6">
-      <div className="mx-auto flex w-full max-w-md flex-col items-center text-center">
+      <div className="mx-auto flex w-full max-w-lg flex-col items-center text-center">
         <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 ring-1 ring-primary-100 dark:bg-primary-50/10 dark:ring-primary-200/20">
           <Smartphone className="h-5 w-5" strokeWidth={1.75} aria-hidden />
         </div>
@@ -24,23 +35,9 @@ export default function GetTheAppView() {
           Posts, Reels, chats, calls, and communities all in one Android app.
         </p>
 
-        <a
-          href={PLAY_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex transition hover:opacity-90"
-          aria-label="Get CribsTalk on Google Play"
-        >
-          <img
-            src={GOOGLE_PLAY_BADGE_SRC}
-            alt="Get it on Google Play"
-            width={155}
-            height={60}
-            className="h-[52px] w-auto"
-          />
-        </a>
+        <GooglePlayBadge className="mt-5" />
 
-        <div className="mt-4 w-full max-w-[240px] overflow-hidden rounded-2xl border border-border bg-surface p-3">
+        <div className="mt-5 w-full max-w-[240px] overflow-hidden rounded-2xl border border-border bg-surface p-3">
           <div className="rounded-xl bg-white p-2">
             <img
               src={PLAY_STORE_QR_SRC}
@@ -56,16 +53,46 @@ export default function GetTheAppView() {
           </p>
         </div>
 
-        <a
-          href={PLAY_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-primary-500 px-5 text-sm font-semibold text-white transition hover:bg-primary-600"
-        >
-          Download for Android
-        </a>
+        {canInstall && !installed ? (
+          <div className="mt-8 w-full rounded-2xl border border-border bg-surface px-5 py-6 text-left sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <Monitor className="h-5 w-5 shrink-0 text-[#F97316]" strokeWidth={1.75} aria-hidden />
+              <h2 className="text-lg font-semibold tracking-tight text-content">
+                Use CribsTalk on this computer
+              </h2>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-content-secondary">
+              Install CribsTalk as an app: it opens in its own window, with no browser tabs.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                void handleInstallClick()
+              }}
+              className="mt-5 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#F97316] px-7 py-3 text-base font-semibold text-white transition hover:bg-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]/40"
+            >
+              Install CribsTalk
+            </button>
+            {showHelp ? (
+              <p className="mt-3 text-sm leading-6 text-content-secondary">
+                {isIosGuide ? (
+                  <>
+                    Tap the Share button in Safari, then choose{' '}
+                    <span className="font-medium text-content">Add to Home Screen</span>.
+                  </>
+                ) : (
+                  <>
+                    Use Chrome or Edge, then choose{' '}
+                    <span className="font-medium text-content">Install app</span> from the address
+                    bar or browser menu.
+                  </>
+                )}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
-        <p className="mt-4 max-w-sm text-[11px] leading-5 text-content-tertiary">
+        <p className="mt-6 max-w-md text-[11px] leading-5 text-content-tertiary">
           Google Play and the Google Play logo are trademarks of Google LLC.
         </p>
       </div>

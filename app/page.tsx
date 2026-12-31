@@ -19,6 +19,7 @@ import {
 } from "@/shared/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { SEO_SITE_TAGLINE, SEO_SITE_TAGLINE_SHORT } from "@/lib/seo/config";
+import GooglePlayBadge from "@/features/app/components/GooglePlayBadge";
 
 /* ------------------------------------------------------------------ */
 /*  Preview content (visual only - no API calls)                       */
@@ -226,23 +227,6 @@ const SecondaryCta: React.FC<{
   >
     {children}
   </Link>
-);
-
-const PLAY_STORE_URL =
-  process.env.NEXT_PUBLIC_PLAY_STORE_URL?.trim() ||
-  "https://play.google.com/store/apps/details?id=com.alora.cribsTalk&pcampaignid=web_share";
-
-const DownloadAndroidCta: React.FC<{ className?: string }> = ({
-  className = "",
-}) => (
-  <a
-    href={PLAY_STORE_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    className={`inline-flex min-h-12 items-center justify-center rounded-full bg-[#F97316] px-7 py-3 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EA580C] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950 sm:text-base ${className}`}
-  >
-    Download for Android
-  </a>
 );
 
 const SectionHeading: React.FC<{
@@ -899,7 +883,7 @@ const Home: React.FC = () => {
                 ))}
               </ul>
               <div className="mt-8">
-                <DownloadAndroidCta />
+                <GooglePlayBadge />
               </div>
             </Reveal>
 
