@@ -8,6 +8,7 @@ import {
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { canCall } from '@/lib/privacy/access'
 import { privacyDecisionResponse } from '@/lib/privacy/http'
+import { profileDisplayName } from '@/lib/profileDisplayName'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -133,10 +134,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const { data: profile } = include_participant_token
+      ? await createServiceClient()
+          .from('profiles')
+          .select('full_name, username')
+          .eq('id', authedUserId)
+          .maybeSingle()
+      : { data: null }
+    const displayName = profileDisplayName(profile) || display_name
+
     const credentials = await createCallRoom({
       userId: authedUserId,
       includeParticipantToken: include_participant_token,
-      ...(display_name ? { displayName: display_name } : {}),
+      ...(displayName ? { displayName } : {}),
       ...(avatar_url ? { avatarUrl: avatar_url } : {}),
     })
 

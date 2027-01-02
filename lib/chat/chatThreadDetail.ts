@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase-server'
+import { withDisplayName } from '@/lib/profileDisplayName'
 import { getThreadBlockState } from '@/lib/chat/chatThreadBlock'
 
 export const CHAT_THREAD_DETAIL_SELECT = `
@@ -85,15 +86,20 @@ export function threadToResponseBody(
     group_banner,
     banner_url: threadBanner,
     archived: _omitArchivedFromThread,
+    chat_participants: participants,
     ...threadRest
   } = thread as {
     group_banner?: { banner_url?: string | null } | null
     banner_url?: string | null
     archived?: unknown
+    chat_participants?: unknown
   }
   return {
     data: {
       ...threadRest,
+      ...(Array.isArray(participants)
+        ? { chat_participants: participants.map((p) => (p?.user ? { ...p, user: withDisplayName(p.user) } : p)) }
+        : {}),
       banner_url: threadBanner ?? group_banner?.banner_url ?? null,
       unread_count: prefs.unread_count,
       pinned: prefs.pinned,

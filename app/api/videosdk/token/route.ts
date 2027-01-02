@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recipientHasSealedKey } from '@/lib/call-e2ee/persist';
+import { profileDisplayName } from '@/lib/profileDisplayName'
 import { CALL_E2EE_JOIN_ERROR, isE2eeSessionRecord } from '@/lib/call-e2ee/protocol';
 import { issueCallToken } from '@/lib/call-media/provider';
 import { parseProviderName } from '@/lib/call-media/resolve';
@@ -140,8 +141,7 @@ async function authorizeForRoom(
     .maybeSingle()
 
   const displayName =
-    (typeof profile?.full_name === 'string' && profile.full_name.trim()) ||
-    (typeof profile?.username === 'string' && profile.username.trim()) ||
+    profileDisplayName(profile) ||
     (typeof user.user_metadata?.full_name === 'string' &&
       user.user_metadata.full_name.trim()) ||
     undefined

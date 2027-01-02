@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
+import { withDisplayName } from '@/lib/profileDisplayName'
 import { filterThreadIdsAccessibleToUser } from '@/lib/chat/chatThreadAccess'
 import { getBlockStatesForThreads } from '@/lib/chat/chatThreadBlock'
 import { getRelationships } from '@/lib/privacy/access'
@@ -180,12 +181,13 @@ async function sanitizeThreadsPresence(threads: any[], viewerId: string): Promis
       chat_participants: thread.chat_participants.map((p: any) => {
         const id = p.user_id || p.user?.id
         const rel = id ? rels.get(id) : undefined
-        if (!p.user || !rel) return p
+        if (!p.user) return p
+        if (!rel) return { ...p, user: withDisplayName(p.user) }
         const presence = sanitizePresenceFields(p.user, viewerId, rel)
         return {
           ...p,
           user: {
-            ...p.user,
+            ...withDisplayName(p.user),
             status: presence.status,
             last_seen: presence.last_seen,
           },
