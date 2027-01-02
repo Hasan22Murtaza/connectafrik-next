@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
+import { profileDisplayName, withDisplayName } from '@/lib/profileDisplayName'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { requireChatThreadAccess } from '@/lib/chat/chatThreadAccess'
 import { persistAcceptedOnAnotherDeviceChatMessage } from '@/lib/chat/persistAcceptedOnAnotherDeviceMessage'
@@ -318,7 +319,7 @@ async function resolveActorName(serviceClient: ReturnType<typeof createServiceCl
     .select('full_name, username')
     .eq('id', userId)
     .maybeSingle()
-  return (data?.full_name || data?.username || 'Someone') as string
+  return profileDisplayName(data) || 'Someone'
 }
 
 async function resolveActorAvatar(
@@ -345,7 +346,7 @@ async function resolveParticipantProfiles(
     loadFriendMaps(viewerId, ids, serviceClient),
   ])
   return (data || []).map((profile) => ({
-    ...profile,
+    ...withDisplayName(profile),
     is_friend: profile.id !== viewerId && friendMaps.accepted.has(profile.id),
   }))
 }
@@ -607,18 +608,22 @@ export async function POST(request: NextRequest, context: RouteContext) {
         )
       }
     }
-    const caller_name = typeof body.caller_name === 'string' ? body.caller_name : user.email || 'Someone'
-    let caller_avatar_url = typeof body.caller_avatar_url === 'string' ? body.caller_avatar_url.trim() : ''
-    if (!caller_avatar_url) {
-      const { data: prof } = await serviceClient
-        .from('profiles')
-        .select('avatar_url')
-        .eq('id', user.id)
-        .maybeSingle()
-      if (prof?.avatar_url && typeof prof.avatar_url === 'string') {
-        caller_avatar_url = prof.avatar_url.trim()
-      }
-    }
+    const { data: callerProfile } = await serviceClient
+      .from('profiles')
+      .select('full_name, username, avatar_url')
+      .eq('id', user.id)
+      .maybeSingle()
+    // Ring with the same name the call shows once it is answered. The apps send a username
+    // when the profile has no separate first and last name.
+    const caller_name =
+      profileDisplayName(callerProfile) ||
+      (typeof body.caller_name === 'string' && body.caller_name.trim()) ||
+      user.email ||
+      'Someone'
+    const caller_avatar_url =
+      (typeof body.caller_avatar_url === 'string' && body.caller_avatar_url.trim()) ||
+      (typeof callerProfile?.avatar_url === 'string' && callerProfile.avatar_url.trim()) ||
+      ''
 
     if (!call_id || !call_type || !room_id) {
       return errorResponse('call_id, call_type, and room_id are required', 400)

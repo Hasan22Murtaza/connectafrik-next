@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
+import { profileDisplayName } from '@/lib/profileDisplayName'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { filterThreadIdsAccessibleToUser } from '@/lib/chat/chatThreadAccess'
 import { getFamilyParentUserIds } from '@/lib/family'
@@ -290,7 +291,7 @@ export async function GET(request: NextRequest) {
       const profile = profileMap.get(id)
       return {
         id,
-        name: profile?.full_name || profile?.username || 'Unknown',
+        name: profileDisplayName(profile) || 'Unknown',
         avatar_url: profile?.avatar_url || null,
         joined,
         is_self: id === user.id,
@@ -330,8 +331,7 @@ export async function GET(request: NextRequest) {
         null
       const otherProfile = otherId ? profileMap.get(otherId) : null
       const contactName =
-        otherProfile?.full_name ||
-        otherProfile?.username ||
+        profileDisplayName(otherProfile) ||
         thread?.title ||
         thread?.name ||
         'Unknown'

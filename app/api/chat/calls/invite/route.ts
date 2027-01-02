@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getAuthenticatedUser, createServiceClient } from '@/lib/supabase-server'
+import { profileDisplayName } from '@/lib/profileDisplayName'
 import { jsonResponse, errorResponse, unauthorizedResponse } from '@/lib/api-utils'
 import { listLiveKitParticipantIdentities } from '@/lib/call-media/livekit'
 import { isOnCall } from '@/lib/call-media/room-access'
@@ -206,12 +207,6 @@ export async function POST(request: NextRequest) {
     const call_type = body.call_type === 'video' ? 'video' : body.call_type === 'audio' ? 'audio' : ''
     const provider =
       body.provider === 'livekit' || body.provider === 'videosdk' ? body.provider : undefined
-    const caller_name =
-      typeof body.caller_name === 'string' && body.caller_name.trim()
-        ? body.caller_name.trim()
-        : user.email || 'Someone'
-    let caller_avatar_url =
-      typeof body.caller_avatar_url === 'string' ? body.caller_avatar_url.trim() : ''
 
     if (!call_id || !room_id || !target_user_id || !call_type) {
       return errorResponse('call_id, room_id, target_user_id, and call_type are required', 400)
@@ -234,16 +229,20 @@ export async function POST(request: NextRequest) {
     if (screenDenied) return screenDenied
     void recordActivityEvent(serviceClient, user.id, 'call', 1, { call_id })
 
-    if (!caller_avatar_url) {
-      const { data: prof } = await serviceClient
-        .from('profiles')
-        .select('avatar_url')
-        .eq('id', user.id)
-        .maybeSingle()
-      if (prof?.avatar_url && typeof prof.avatar_url === 'string') {
-        caller_avatar_url = prof.avatar_url.trim()
-      }
-    }
+    const { data: callerProfile } = await serviceClient
+      .from('profiles')
+      .select('full_name, username, avatar_url')
+      .eq('id', user.id)
+      .maybeSingle()
+    const caller_name =
+      profileDisplayName(callerProfile) ||
+      (typeof body.caller_name === 'string' && body.caller_name.trim()) ||
+      user.email ||
+      'Someone'
+    const caller_avatar_url =
+      (typeof body.caller_avatar_url === 'string' && body.caller_avatar_url.trim()) ||
+      (typeof callerProfile?.avatar_url === 'string' && callerProfile.avatar_url.trim()) ||
+      ''
 
     const { data: liveRows, error: liveError } = await serviceClient
       .from('call_sessions')
